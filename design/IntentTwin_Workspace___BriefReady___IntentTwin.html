@@ -1,0 +1,1098 @@
+<!DOCTYPE html><html lang="en"><head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>IntentTwin Workspace — BriefReady – IntentTwin</title>
+  <script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+  <script id="tailwind-config" data-stitch-original-src="87dadb26b35319c2===../../tailwind.config.js">/** @type {import('tailwindcss').Config} */
+globalThis.tailwind = globalThis.tailwind || {};
+globalThis.tailwind.config = {
+  darkMode: 'class',
+  theme: {
+    extend: {
+      colors: {
+        'primary': '#0F766E',
+        'on-primary': '#FFFFFF',
+        'primary-teal': '#0D9488',
+        'on-primary-teal': '#00201D',
+        'mint-accent': '#CCFBF1',
+        'on-mint-accent': '#003733',
+        'mint-tint': '#F2FFFC',
+        'surface': '#F8FAFC',
+        'on-surface': '#0F172A',
+        'surface-card': '#FFFFFF',
+        'on-surface-card': '#0F172A',
+        'surface-subtle': '#EEF1F0',
+        'on-surface-muted': '#64748B',
+        'outline': '#E2E8F0',
+        'outline-strong': '#CBD5E1',
+        'confirmed': '#16A34A',
+        'confirmed-bg': '#DCFCE7',
+        'on-confirmed-bg': '#14532D',
+        'unclear': '#D97706',
+        'unclear-bg': '#FEF3C7',
+        'on-unclear-bg': '#78350F',
+        'missing': '#DC2626',
+        'missing-bg': '#FEE2E2',
+        'on-missing-bg': '#7F1D1D',
+        'information': '#2563EB',
+        'information-bg': '#DBEAFE',
+        'on-information-bg': '#1E3A8A',
+        'conflict-bg': '#FFF1F2',
+        'on-conflict-bg': '#9F1239',
+      },
+      borderRadius: {
+        'sm': '8px',
+        'DEFAULT': '12px',
+        'md': '12px',
+        'lg': '16px',
+        'xl': '20px',
+        'full': '9999px',
+      },
+      spacing: {
+        'gutter-xs': '4px',
+        'gutter-sm': '8px',
+        'gutter-md': '16px',
+        'gutter-lg': '24px',
+        'gutter-xl': '32px',
+        'section': '64px',
+        'page-margin': '24px',
+      },
+      fontFamily: {
+        'display': ['"Plus Jakarta Sans"', 'sans-serif'],
+        'headline': ['"Plus Jakarta Sans"', 'sans-serif'],
+        'title': ['"Plus Jakarta Sans"', 'sans-serif'],
+        'body': ['"Inter"', 'sans-serif'],
+        'label': ['"Inter"', 'sans-serif'],
+      },
+      fontSize: {
+        'display-lg': ['52px', { lineHeight: '60px', letterSpacing: '-1.2px', fontWeight: '800' }],
+        'display-lg-mobile': ['32px', { lineHeight: '40px', letterSpacing: '-0.6px', fontWeight: '800' }],
+        'display-md': ['40px', { lineHeight: '48px', letterSpacing: '-0.8px', fontWeight: '700' }],
+        'display-md-mobile': ['28px', { lineHeight: '36px', letterSpacing: '-0.4px', fontWeight: '700' }],
+        'headline-lg': ['34px', { lineHeight: '42px', letterSpacing: '-0.6px', fontWeight: '700' }],
+        'headline-lg-mobile': ['24px', { lineHeight: '32px', letterSpacing: '-0.3px', fontWeight: '700' }],
+        'headline-md': ['24px', { lineHeight: '32px', letterSpacing: '-0.3px', fontWeight: '700' }],
+        'headline-sm': ['20px', { lineHeight: '28px', letterSpacing: '-0.2px', fontWeight: '600' }],
+        'title-lg': ['18px', { lineHeight: '26px', letterSpacing: '-0.1px', fontWeight: '600' }],
+        'title-md': ['16px', { lineHeight: '24px', letterSpacing: '0px', fontWeight: '600' }],
+        'body-lg': ['18px', { lineHeight: '28px', letterSpacing: '0px', fontWeight: '400' }],
+        'body-md': ['15px', { lineHeight: '24px', letterSpacing: '0px', fontWeight: '400' }],
+        'body-sm': ['13px', { lineHeight: '20px', letterSpacing: '0px', fontWeight: '400' }],
+        'label-lg': ['14px', { lineHeight: '20px', letterSpacing: '0px', fontWeight: '600' }],
+        'label-md': ['13px', { lineHeight: '18px', letterSpacing: '0px', fontWeight: '500' }],
+        'label-sm': ['12px', { lineHeight: '16px', letterSpacing: '0.2px', fontWeight: '600' }],
+      },
+      transitionDuration: {
+        'state-change': '180ms',
+        'surface-enter': '300ms',
+        'hero-flow': '750ms',
+      },
+      transitionDelay: {
+        'state-change': '0ms',
+        'surface-enter': '0ms',
+        'hero-flow': '100ms',
+      },
+      transitionTimingFunction: {
+        'state-change': 'ease-out',
+        'surface-enter': 'cubic-bezier(0.2, 0, 0, 1)',
+        'hero-flow': 'cubic-bezier(0.16, 1, 0.3, 1)',
+      },
+    },
+  },
+};
+if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
+</script>
+  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@600;700;800&amp;display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&amp;display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=block" rel="stylesheet">
+  <style data-stitch-original-href="032ae370233b64ea===../../motion.css">/* BriefReady – IntentTwin Shared Motion & Micro-Interaction System
+ * Micro-interactions: 150–250ms
+ * Component transitions: 250–400ms
+ * Hero illustrations: 600–1000ms
+ * Zero layout-shift transforms & full prefers-reduced-motion support.
+ */
+
+/* --- Keyframes --- */
+@keyframes brFadeSlideUp {
+  from {
+    opacity: 0;
+    transform: translateY(10px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@keyframes brHeroEnter {
+  from {
+    opacity: 0;
+    transform: translateY(16px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@keyframes brFadeIn {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+
+@keyframes brScaleIn {
+  from {
+    opacity: 0;
+    transform: scale(0.96) translateY(6px);
+  }
+  to {
+    opacity: 1;
+    transform: scale(1) translateY(0);
+  }
+}
+
+@keyframes brToastIn {
+  from {
+    opacity: 0;
+    transform: translateY(12px) scale(0.97);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+@keyframes brExpandReveal {
+  from {
+    opacity: 0;
+    transform: translateY(-4px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@keyframes brFloatSlow {
+  0%, 100% { transform: translateY(0px); }
+  50% { transform: translateY(-6px); }
+}
+
+@keyframes brPulseDot {
+  0%, 100% { opacity: 0.45; transform: scale(0.95); }
+  50% { opacity: 1; transform: scale(1.08); }
+}
+
+@keyframes brSkeletonShimmer {
+  0% { background-position: 200% 0; }
+  100% { background-position: -200% 0; }
+}
+
+@keyframes brDrawCheck {
+  from { stroke-dashoffset: 32; }
+  to { stroke-dashoffset: 0; }
+}
+
+@keyframes brDrawLine {
+  from { stroke-dashoffset: 120; }
+  to { stroke-dashoffset: 0; }
+}
+
+@keyframes brEvidencePulse {
+  0% { box-shadow: 0 0 0 0 rgba(13, 148, 136, 0.45); }
+  60% { box-shadow: 0 0 0 6px rgba(13, 148, 136, 0); }
+  100% { box-shadow: 0 0 0 0 rgba(13, 148, 136, 0); }
+}
+
+@keyframes brSavePulse {
+  0% { transform: scale(0.92); opacity: 0.6; }
+  50% { transform: scale(1.04); opacity: 1; }
+  100% { transform: scale(1); opacity: 1; }
+}
+
+/* --- Page & Section Entrance --- */
+.animate-enter {
+  animation: brFadeSlideUp 300ms cubic-bezier(0.2, 0, 0, 1) both;
+}
+
+.animate-hero {
+  animation: brHeroEnter 700ms cubic-bezier(0.16, 1, 0.3, 1) both;
+}
+
+.animate-enter-delay-1 { animation-delay: 80ms; }
+.animate-enter-delay-2 { animation-delay: 160ms; }
+.animate-enter-delay-3 { animation-delay: 240ms; }
+
+.animate-stagger {
+  animation: brFadeSlideUp 300ms cubic-bezier(0.2, 0, 0, 1) both;
+  animation-delay: calc(var(--stagger, 0) * 45ms);
+}
+
+.animate-float {
+  animation: brFloatSlow 5s ease-in-out infinite;
+}
+
+.animate-flow-dot {
+  animation: brPulseDot 2.2s ease-in-out infinite;
+}
+
+/* --- Interactive Micro-Interactions (150-250ms) --- */
+button,
+[role="button"],
+a[class*="bg-"],
+a[class*="border"] {
+  transition:
+    transform 160ms ease-out,
+    background-color 180ms ease-out,
+    border-color 180ms ease-out,
+    color 180ms ease-out,
+    box-shadow 180ms ease-out,
+    opacity 180ms ease-out;
+}
+
+button:active:not(:disabled),
+[role="button"]:active:not([aria-disabled="true"]),
+.btn-press:active {
+  transform: scale(0.98);
+}
+
+/* Animated Input Focus States */
+input:not([type="checkbox"]):not([type="radio"]),
+textarea,
+select {
+  transition:
+    border-color 180ms ease-out,
+    box-shadow 180ms ease-out,
+    background-color 180ms ease-out;
+}
+
+input:not([type="checkbox"]):not([type="radio"]):focus,
+textarea:focus,
+select:focus {
+  box-shadow: 0 0 0 3px rgba(13, 148, 136, 0.14);
+}
+
+/* Subtle Card Hover Elevation */
+.card-hover {
+  transition:
+    transform 200ms cubic-bezier(0.2, 0, 0, 1),
+    box-shadow 200ms cubic-bezier(0.2, 0, 0, 1),
+    border-color 200ms ease-out;
+}
+
+.card-hover:hover {
+  transform: translateY(-2px);
+  box-shadow: 0 8px 20px -6px rgba(15, 23, 42, 0.08), 0 2px 6px -2px rgba(15, 23, 42, 0.04);
+}
+
+/* --- Sidebar Smooth Expansion --- */
+#app-sidebar {
+  transition:
+    width 280ms cubic-bezier(0.2, 0, 0, 1),
+    transform 280ms cubic-bezier(0.2, 0, 0, 1);
+}
+
+#app-sidebar .sidebar-label {
+  transition: opacity 200ms ease-out;
+}
+
+/* --- Skeleton Loading Shimmer --- */
+.skeleton-shimmer {
+  background: linear-gradient(90deg, #EEF1F0 25%, #F8FAFC 50%, #EEF1F0 75%);
+  background-size: 200% 100%;
+  animation: brSkeletonShimmer 1.4s ease-in-out infinite;
+}
+
+/* --- Expandable Sections & Accordions --- */
+.expand-panel:not([hidden]) {
+  animation: brExpandReveal 240ms cubic-bezier(0.2, 0, 0, 1) both;
+}
+
+.chevron-rotate {
+  transition: transform 220ms cubic-bezier(0.2, 0, 0, 1);
+}
+
+/* --- Modals & Toasts (250-350ms) --- */
+.modal-backdrop:not([hidden]) {
+  animation: brFadeIn 200ms ease-out both;
+}
+
+.modal-panel {
+  animation: brScaleIn 260ms cubic-bezier(0.2, 0, 0, 1) both;
+}
+
+.toast-enter:not([hidden]) {
+  animation: brToastIn 260ms cubic-bezier(0.2, 0, 0, 1) both;
+}
+
+/* --- Evidence Highlighting & Conflict Reveal --- */
+.evidence-highlight {
+  transition: background-color 220ms ease-out, box-shadow 220ms ease-out;
+}
+
+.evidence-highlight.is-active {
+  animation: brEvidencePulse 900ms ease-out 1;
+}
+
+.comparison-reveal:not([hidden]) {
+  animation: brScaleIn 320ms cubic-bezier(0.2, 0, 0, 1) both;
+}
+
+.connector-line {
+  stroke-dasharray: 120;
+  stroke-dashoffset: 0;
+  animation: brDrawLine 400ms cubic-bezier(0.2, 0, 0, 1) both;
+}
+
+/* --- Success Checkmark & Save Feedback --- */
+.check-draw path,
+.check-draw polyline {
+  stroke-dasharray: 32;
+  stroke-dashoffset: 0;
+  animation: brDrawCheck 340ms cubic-bezier(0.2, 0, 0, 1) both;
+}
+
+.save-feedback-pulse {
+  animation: brSavePulse 300ms cubic-bezier(0.2, 0, 0, 1) both;
+}
+
+/* --- Progress & Step Indicators --- */
+.progress-fill {
+  transition: width 380ms cubic-bezier(0.2, 0, 0, 1);
+}
+
+.step-dot {
+  transition:
+    background-color 220ms ease-out,
+    border-color 220ms ease-out,
+    color 220ms ease-out,
+    transform 220ms cubic-bezier(0.2, 0, 0, 1);
+}
+
+/* --- Accessibility: Respect Reduced Motion --- */
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}
+</style>
+  <style>
+    .material-symbols-outlined, .material-symbols-rounded, .material-symbols-sharp, .material-icons {
+      display: inline-block;
+      width: 1em;
+      height: 1em;
+      line-height: 1 !important;
+      box-sizing: content-box;
+      overflow: hidden;
+      white-space: nowrap;
+      direction: ltr;
+      vertical-align: middle;
+    }
+    [hidden] { display: none !important; }
+
+    @keyframes dashFlow {
+      to {
+        stroke-dashoffset: -24;
+      }
+    }
+
+    @keyframes pulseRing {
+      0%, 100% {
+        transform: scale(1);
+        opacity: 0.9;
+      }
+      50% {
+        transform: scale(1.06);
+        opacity: 1;
+      }
+    }
+
+    .animate-dash-flow {
+      stroke-dasharray: 6 6;
+      animation: dashFlow 1.2s linear infinite;
+    }
+
+    .animate-compare-badge {
+      animation: pulseRing 2.2s ease-in-out infinite;
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      .animate-dash-flow,
+      .animate-compare-badge {
+        animation: none !important;
+        transition: none !important;
+      }
+    }
+  </style>
+</head>
+<body class="bg-surface text-on-surface font-body antialiased selection:bg-mint-accent selection:text-on-mint-accent">
+  <div class="min-h-screen flex bg-surface">
+
+    <!-- Mobile Sidebar Backdrop -->
+    <div id="mobile-sidebar-backdrop" hidden class="fixed inset-0 z-40 bg-on-surface/40 backdrop-blur-xs lg:hidden"></div>
+
+    <!-- Collapsible Authenticated Sidebar (Shell Parity) -->
+    <aside id="app-sidebar" aria-label="Workspace Navigation" class="fixed inset-y-0 left-0 z-50 w-64 bg-surface-card border-r border-outline min-h-screen flex flex-col justify-between transition-transform duration-surface-enter -translate-x-full lg:static lg:translate-x-0 shrink-0">
+      <div class="flex flex-col gap-gutter-md p-gutter-md">
+        <div class="flex items-center justify-between gap-gutter-sm px-1 py-1">
+          <a href="../landing-page/LandingPage.html" class="flex items-center gap-gutter-sm min-w-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary-teal rounded-sm">
+            <div class="w-9 h-9 rounded-md bg-gradient-to-br from-primary to-primary-teal flex items-center justify-center shadow-sm shrink-0">
+              <svg width="20" height="20" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+                <rect x="4" y="4" width="11" height="14" rx="2.5" stroke="#FFFFFF" stroke-width="2"></rect>
+                <path d="M9 9H12M9 13H11" stroke="#CCFBF1" stroke-width="2" stroke-linecap="round"></path>
+                <rect x="10" y="7" width="10" height="13" rx="2.5" fill="#0F766E" stroke="#CCFBF1" stroke-width="1.75"></rect>
+                <path d="M13 12L14.5 13.5L17.5 10.5" stroke="#FFFFFF" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"></path>
+              </svg>
+            </div>
+            <div class="sidebar-label flex items-baseline gap-1.5 truncate">
+              <span class="font-title text-title-md text-on-surface" data-design-text-token="title-md">BriefReady</span>
+            </div>
+          </a>
+
+          <button id="sidebar-collapse-btn" type="button" aria-label="Collapse sidebar" class="hidden lg:inline-flex items-center justify-center w-8 h-8 rounded-sm text-on-surface-muted hover:text-on-surface hover:bg-surface-subtle focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary-teal">
+            <span class="material-symbols-outlined text-[18px]">dock_to_right</span>
+          </button>
+
+          <button id="mobile-sidebar-close" type="button" aria-label="Close navigation menu" class="lg:hidden inline-flex items-center justify-center w-8 h-8 rounded-sm text-on-surface-muted hover:text-on-surface hover:bg-surface-subtle">
+            <span class="material-symbols-outlined text-[20px]">close</span>
+          </button>
+        </div>
+
+        <nav class="flex flex-col gap-1" aria-label="Main">
+          <a href="../user-dashboard/UserDashboard.html" class="flex items-center gap-gutter-sm px-3 py-2.5 rounded-md text-on-surface-muted hover:text-on-surface hover:bg-surface-subtle font-label text-label-md transition-colors duration-state-change">
+            <span class="material-symbols-outlined text-[20px] shrink-0" aria-hidden="true">dashboard</span>
+            <span class="sidebar-label" data-design-text-token="label-md">Overview</span>
+          </a>
+          <a href="../request-analyzer/RequestAnalyzer.html" class="flex items-center gap-gutter-sm px-3 py-2.5 rounded-md text-on-surface-muted hover:text-on-surface hover:bg-surface-subtle font-label text-label-md transition-colors duration-state-change">
+            <span class="material-symbols-outlined text-[20px] shrink-0" aria-hidden="true">add_box</span>
+            <span class="sidebar-label" data-design-text-token="label-md">New Project</span>
+          </a>
+          <a href="../project-history/ProjectHistory.html" class="flex items-center gap-gutter-sm px-3 py-2.5 rounded-md text-on-surface-muted hover:text-on-surface hover:bg-surface-subtle font-label text-label-md transition-colors duration-state-change">
+            <span class="material-symbols-outlined text-[20px] shrink-0" aria-hidden="true">folder_open</span>
+            <span class="sidebar-label" data-design-text-token="label-md">Project History</span>
+          </a>
+          <a href="../intenttwin-workspace/IntentTwinWorkspace.html" aria-current="page" class="flex items-center gap-gutter-sm px-3 py-2.5 rounded-md bg-mint-accent/70 text-on-mint-accent font-label text-label-md">
+            <span class="material-symbols-outlined text-[20px] shrink-0" aria-hidden="true">compare_arrows</span>
+            <span class="sidebar-label" data-design-text-token="label-md">IntentTwin</span>
+          </a>
+          <a href="../settings/Settings.html" class="flex items-center gap-gutter-sm px-3 py-2.5 rounded-md text-on-surface-muted hover:text-on-surface hover:bg-surface-subtle font-label text-label-md transition-colors duration-state-change">
+            <span class="material-symbols-outlined text-[20px] shrink-0" aria-hidden="true">settings</span>
+            <span class="sidebar-label" data-design-text-token="label-md">Settings</span>
+          </a>
+          <a href="../help-center/HelpCenter.html" class="flex items-center gap-gutter-sm px-3 py-2.5 rounded-md text-on-surface-muted hover:text-on-surface hover:bg-surface-subtle font-label text-label-md transition-colors duration-state-change">
+            <span class="material-symbols-outlined text-[20px] shrink-0" aria-hidden="true">help</span>
+            <span class="sidebar-label" data-design-text-token="label-md">Help Center</span>
+          </a>
+        </nav>
+      </div>
+
+      <div class="p-gutter-md border-t border-outline">
+        <div class="flex items-center justify-between gap-gutter-sm p-2 rounded-md bg-surface border border-outline">
+          <div class="flex items-center gap-gutter-sm min-w-0">
+            <div class="w-8 h-8 rounded-full bg-primary text-on-primary flex items-center justify-center font-label text-label-sm shrink-0">
+              <span data-design-text-token="label-sm">ML</span>
+            </div>
+            <div class="sidebar-label flex flex-col min-w-0">
+              <span class="font-label text-label-md text-on-surface truncate" data-design-text-token="label-md">Maya Lin</span>
+              <span class="font-body text-body-sm text-on-surface-muted truncate" data-design-text-token="body-sm">Freelancer</span>
+            </div>
+          </div>
+          <a href="../login/Login.html" aria-label="Account menu" class="sidebar-label text-on-surface-muted hover:text-on-surface p-1 rounded-sm">
+            <span class="material-symbols-outlined text-[18px]">unfold_more</span>
+          </a>
+        </div>
+      </div>
+    </aside>
+
+    <!-- Main Workspace Column -->
+    <div class="flex-1 flex flex-col min-w-0">
+
+      <!-- Top Navigation Bar -->
+      <header class="sticky top-0 z-30 h-16 bg-surface-card/90 backdrop-blur-md border-b border-outline px-gutter-md md:px-gutter-lg flex items-center justify-between gap-gutter-md">
+        <div class="flex items-center gap-gutter-sm min-w-0">
+          <button id="mobile-sidebar-toggle" type="button" aria-label="Open navigation menu" class="lg:hidden inline-flex items-center justify-center w-10 h-10 rounded-md border border-outline bg-surface-card text-on-surface hover:bg-surface-subtle shrink-0">
+            <span class="material-symbols-outlined text-[22px]">menu</span>
+          </button>
+          <span class="font-label text-label-md text-on-surface-muted truncate" data-design-text-token="label-md">Workspace / IntentTwin Alignment</span>
+        </div>
+
+        <div class="flex items-center gap-gutter-sm shrink-0">
+          <span class="hidden sm:inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-mint-tint border border-mint-accent text-on-mint-accent font-label text-label-sm" data-design-text-token="label-sm">
+            <span class="material-symbols-outlined text-[14px]" aria-hidden="true">visibility_off</span>
+            Independent Blind Review
+          </span>
+        </div>
+      </header>
+
+      <!-- Main Content -->
+      <main class="flex-1 max-w-[1440px] w-full mx-auto px-gutter-md md:px-gutter-lg py-gutter-lg flex flex-col gap-gutter-lg">
+
+        <!-- IntentTwin Header & Alignment Summary Strip -->
+        <section aria-labelledby="intenttwin-heading" class="bg-surface-card border border-outline rounded-xl p-gutter-md md:p-gutter-lg shadow-xs flex flex-col gap-gutter-md">
+          <div class="flex flex-col xl:flex-row xl:items-center xl:justify-between gap-gutter-md">
+            <div class="flex flex-col gap-1">
+              <div class="flex flex-wrap items-center gap-gutter-sm">
+                <span class="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full bg-mint-accent text-on-mint-accent font-label text-label-sm" data-design-text-token="label-sm">
+                  <span class="material-symbols-outlined text-[14px]" aria-hidden="true">compare_arrows</span>
+                  IntentTwin Alignment
+                </span>
+                <span class="font-body text-body-sm text-on-surface-muted" data-design-text-token="body-sm">Same-Device Sequential Review Mode</span>
+              </div>
+              <h1 id="intenttwin-heading" class="font-headline text-headline-lg-mobile md:text-headline-lg text-on-surface" data-design-text-token="headline-lg">
+                Northstar Clinic — Scenario Alignment
+              </h1>
+            </div>
+
+            <!-- Overall Alignment Counters -->
+            <div class="grid grid-cols-3 gap-gutter-sm shrink-0">
+              <div class="px-3 py-2 rounded-lg bg-confirmed-bg/60 border border-confirmed/20 flex flex-col">
+                <span class="font-label text-label-sm text-on-confirmed-bg" data-design-text-token="label-sm">Matching</span>
+                <span id="total-matching" class="font-title text-title-lg text-on-confirmed-bg" data-design-text-token="title-lg">1</span>
+              </div>
+              <div class="px-3 py-2 rounded-lg bg-conflict-bg border border-missing/20 flex flex-col">
+                <span class="font-label text-label-sm text-on-conflict-bg" data-design-text-token="label-sm">Conflicts</span>
+                <span id="total-conflicts" class="font-title text-title-lg text-on-conflict-bg" data-design-text-token="title-lg">1</span>
+              </div>
+              <div class="px-3 py-2 rounded-lg bg-unclear-bg/60 border border-unclear/20 flex flex-col">
+                <span class="font-label text-label-sm text-on-unclear-bg" data-design-text-token="label-sm">Unanswered</span>
+                <span id="total-unanswered" class="font-title text-title-lg text-on-unclear-bg" data-design-text-token="title-lg">1</span>
+              </div>
+            </div>
+          </div>
+
+          <!-- Scenario Switcher & Sequential Mode Bar -->
+          <div class="pt-gutter-md border-t border-outline flex flex-col lg:flex-row lg:items-center lg:justify-between gap-gutter-md">
+            <!-- Scenario Tabs -->
+            <div class="flex flex-wrap items-center gap-1.5" role="tablist" aria-label="Alignment Scenarios">
+              <button type="button" data-scenario="0" class="scenario-tab px-3 py-1.5 rounded-full bg-primary text-on-primary font-label text-label-sm transition-colors">
+                1. 4 PM Booking Status
+              </button>
+              <button type="button" data-scenario="1" class="scenario-tab px-3 py-1.5 rounded-full bg-surface-subtle text-on-surface hover:bg-outline font-label text-label-sm transition-colors">
+                2. Guest vs. Account
+              </button>
+              <button type="button" data-scenario="2" class="scenario-tab px-3 py-1.5 rounded-full bg-surface-subtle text-on-surface hover:bg-outline font-label text-label-sm transition-colors">
+                3. 24-Hour Reschedule
+              </button>
+            </div>
+
+            <!-- Sequential Mode Switcher -->
+            <div class="flex flex-wrap items-center gap-1.5 p-1 rounded-lg bg-surface border border-outline" role="group" aria-label="Same-device sequential review mode">
+              <button type="button" data-review-mode="client" class="mode-btn px-3 py-1.5 rounded-md font-label text-label-sm text-on-surface hover:bg-surface-card transition-colors">
+                1. Client Turn
+              </button>
+              <button type="button" data-review-mode="developer" class="mode-btn px-3 py-1.5 rounded-md font-label text-label-sm text-on-surface hover:bg-surface-card transition-colors">
+                2. Developer Turn
+              </button>
+              <button type="button" data-review-mode="reveal" class="mode-btn px-3 py-1.5 rounded-md bg-surface-card shadow-xs font-label text-label-sm text-primary transition-colors">
+                3. Reveal Comparison
+              </button>
+            </div>
+          </div>
+        </section>
+
+        <!-- Original Requirement Banner (Above Two Participant Panels) -->
+        <section aria-labelledby="orig-req-heading" class="bg-mint-tint/70 border border-primary-teal/30 rounded-xl p-gutter-md md:p-gutter-lg flex flex-col gap-gutter-sm">
+          <div class="flex flex-wrap items-center justify-between gap-gutter-sm">
+            <div class="flex items-center gap-2">
+              <span class="material-symbols-outlined text-[20px] text-primary" aria-hidden="true">format_quote</span>
+              <h2 id="orig-req-heading" class="font-title text-title-md text-on-mint-accent" data-design-text-token="title-md">Original Requirement Under Review</h2>
+            </div>
+            <span id="scenario-category-pill" class="px-2.5 py-0.5 rounded-full bg-surface-card border border-outline font-label text-label-sm text-on-surface" data-design-text-token="label-sm">Deliverables • Booking Flow</span>
+          </div>
+          <p id="original-req-quote" class="font-body text-body-md text-on-surface italic" data-design-text-token="body-md">
+            “We need a patient appointment booking portal with a 3-step booking flow (specialty, clinician, time slot) and automated confirmation emails.”
+          </p>
+          <div class="pt-1 flex flex-col sm:flex-row sm:items-center gap-1.5">
+            <span class="font-label text-label-sm text-on-mint-accent shrink-0" data-design-text-token="label-sm">Scenario Prompt:</span>
+            <span id="scenario-question-text" class="font-title text-title-md text-on-surface" data-design-text-token="title-md">
+              A customer books an available appointment at 4 PM. What should the system do?
+            </span>
+          </div>
+        </section>
+
+        <!-- Animated Comparison Bridge & Result Banner (Visible in Reveal Mode) -->
+        <section id="comparison-bridge" aria-live="polite" class="bg-surface-card border border-outline rounded-xl p-gutter-md md:p-gutter-lg shadow-xs flex flex-col gap-gutter-md">
+          <div class="flex flex-col md:flex-row items-center justify-between gap-gutter-md">
+            <!-- Client Summary Pill -->
+            <div class="flex items-center gap-2 px-3 py-2 rounded-lg bg-surface border border-outline w-full md:w-auto justify-center md:justify-start">
+              <span class="w-2.5 h-2.5 rounded-full bg-primary shrink-0"></span>
+              <span class="font-label text-label-sm text-on-surface-muted shrink-0" data-design-text-token="label-sm">Client:</span>
+              <span id="bridge-client-choice" class="font-label text-label-sm text-on-surface" data-design-text-token="label-sm">Confirm immediately</span>
+            </div>
+
+            <!-- Animated SVG Connecting Line + Status Badge -->
+            <div class="flex-1 flex items-center justify-center gap-2 w-full">
+              <svg class="hidden md:block flex-1 h-4" viewBox="0 0 120 16" fill="none" aria-hidden="true">
+                <line id="line-left" x1="0" y1="8" x2="120" y2="8" stroke="#DC2626" stroke-width="2" class="animate-dash-flow"></line>
+              </svg>
+
+              <div id="comparison-status-badge" class="animate-compare-badge inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-full bg-conflict-bg text-on-conflict-bg border border-missing/30 font-label text-label-md shrink-0">
+                <span id="comparison-status-icon" class="material-symbols-outlined text-[18px]" aria-hidden="true">warning</span>
+                <span id="comparison-status-label" data-design-text-token="label-md">Conflict Detected</span>
+              </div>
+
+              <svg class="hidden md:block flex-1 h-4" viewBox="0 0 120 16" fill="none" aria-hidden="true">
+                <line id="line-right" x1="0" y1="8" x2="120" y2="8" stroke="#DC2626" stroke-width="2" class="animate-dash-flow"></line>
+              </svg>
+            </div>
+
+            <!-- Developer Summary Pill -->
+            <div class="flex items-center gap-2 px-3 py-2 rounded-lg bg-surface border border-outline w-full md:w-auto justify-center md:justify-end">
+              <span class="w-2.5 h-2.5 rounded-full bg-primary-teal shrink-0"></span>
+              <span class="font-label text-label-sm text-on-surface-muted shrink-0" data-design-text-token="label-sm">Developer:</span>
+              <span id="bridge-dev-choice" class="font-label text-label-sm text-on-surface" data-design-text-token="label-sm">Pending staff approval</span>
+            </div>
+          </div>
+
+          <div id="comparison-explanation-row" class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-gutter-sm pt-gutter-sm border-t border-outline">
+            <p id="comparison-explanation-text" class="font-body text-body-sm text-on-surface-muted" data-design-text-token="body-sm">
+              Meaningful difference detected: Client expects instant confirmation, while Developer expects staff approval. IntentTwin never auto-picks a winner—align together before building.
+            </p>
+            <button id="resolve-conflict-btn" type="button" class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-md bg-primary text-on-primary hover:bg-primary-teal font-label text-label-sm shrink-0" data-design-text-token="label-sm">
+              <span class="material-symbols-outlined text-[16px]" aria-hidden="true">handshake</span>
+              Open Conflict Resolution
+            </button>
+          </div>
+        </section>
+
+        <!-- Action Feedback Toast -->
+        <div id="action-toast" hidden role="status" class="flex items-center justify-between gap-gutter-sm px-gutter-md py-3 rounded-lg bg-mint-tint border border-primary-teal/40 text-on-mint-accent">
+          <div class="flex items-center gap-gutter-sm">
+            <span class="material-symbols-outlined text-[18px]" aria-hidden="true">check_circle</span>
+            <span id="action-toast-text" class="font-label text-label-md" data-design-text-token="label-md">Saved.</span>
+          </div>
+          <button id="action-toast-close" type="button" aria-label="Dismiss notice" class="text-on-mint-accent hover:opacity-75">
+            <span class="material-symbols-outlined text-[18px]">close</span>
+          </button>
+        </div>
+
+        <!-- TWO PARTICIPANT PANELS -->
+        <div class="grid grid-cols-1 lg:grid-cols-2 gap-gutter-lg items-stretch">
+
+          <!-- LEFT PANEL: Client Perspective -->
+          <section aria-labelledby="client-panel-heading" class="relative bg-surface-card border border-outline rounded-xl p-gutter-md md:p-gutter-lg shadow-xs flex flex-col gap-gutter-md">
+            <div class="flex items-center justify-between gap-gutter-sm pb-gutter-sm border-b border-outline">
+              <div class="flex items-center gap-gutter-sm">
+                <div class="w-9 h-9 rounded-full bg-mint-accent text-on-mint-accent flex items-center justify-center font-label text-label-sm shrink-0">
+                  <span data-design-text-token="label-sm">EV</span>
+                </div>
+                <div class="flex flex-col">
+                  <h2 id="client-panel-heading" class="font-title text-title-lg text-on-surface" data-design-text-token="title-lg">Client Perspective</h2>
+                  <span class="font-body text-body-sm text-on-surface-muted" data-design-text-token="body-sm">Dr. Elena Vance • Northstar Clinic</span>
+                </div>
+              </div>
+              <span id="client-status-pill" class="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full bg-confirmed-bg text-on-confirmed-bg font-label text-label-sm shrink-0" data-design-text-token="label-sm">
+                Submitted
+              </span>
+            </div>
+
+            <!-- Client Options Container -->
+            <div id="client-options-list" class="flex flex-col gap-gutter-sm">
+              <!-- Options rendered dynamically with visual status previews -->
+            </div>
+
+            <!-- Client Blinded Overlay (Shown during Developer Turn) -->
+            <div id="client-blind-overlay" hidden class="absolute inset-0 z-10 rounded-xl bg-surface-card/95 backdrop-blur-sm border border-outline flex flex-col items-center justify-center text-center p-gutter-lg gap-gutter-sm">
+              <div class="w-12 h-12 rounded-full bg-surface-subtle text-on-surface-muted flex items-center justify-center">
+                <span class="material-symbols-outlined text-[24px]" aria-hidden="true">lock</span>
+              </div>
+              <p class="font-title text-title-md text-on-surface" data-design-text-token="title-md">Client Answer Sealed</p>
+              <p class="font-body text-body-sm text-on-surface-muted max-w-xs" data-design-text-token="body-sm">
+                Hidden during Developer Turn so the developer answers independently without bias.
+              </p>
+            </div>
+          </section>
+
+          <!-- RIGHT PANEL: Developer Perspective -->
+          <section aria-labelledby="dev-panel-heading" class="relative bg-surface-card border border-outline rounded-xl p-gutter-md md:p-gutter-lg shadow-xs flex flex-col gap-gutter-md">
+            <div class="flex items-center justify-between gap-gutter-sm pb-gutter-sm border-b border-outline">
+              <div class="flex items-center gap-gutter-sm">
+                <div class="w-9 h-9 rounded-full bg-primary text-on-primary flex items-center justify-center font-label text-label-sm shrink-0">
+                  <span data-design-text-token="label-sm">ML</span>
+                </div>
+                <div class="flex flex-col">
+                  <h2 id="dev-panel-heading" class="font-title text-title-lg text-on-surface" data-design-text-token="title-lg">Developer Perspective</h2>
+                  <span class="font-body text-body-sm text-on-surface-muted" data-design-text-token="body-sm">Maya Lin • Lead Developer</span>
+                </div>
+              </div>
+              <span id="dev-status-pill" class="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full bg-confirmed-bg text-on-confirmed-bg font-label text-label-sm shrink-0" data-design-text-token="label-sm">
+                Submitted
+              </span>
+            </div>
+
+            <!-- Developer Options Container -->
+            <div id="dev-options-list" class="flex flex-col gap-gutter-sm">
+              <!-- Options rendered dynamically with visual status previews -->
+            </div>
+
+            <!-- Developer Blinded Overlay (Shown during Client Turn) -->
+            <div id="dev-blind-overlay" hidden class="absolute inset-0 z-10 rounded-xl bg-surface-card/95 backdrop-blur-sm border border-outline flex flex-col items-center justify-center text-center p-gutter-lg gap-gutter-sm">
+              <div class="w-12 h-12 rounded-full bg-surface-subtle text-on-surface-muted flex items-center justify-center">
+                <span class="material-symbols-outlined text-[24px]" aria-hidden="true">visibility_off</span>
+              </div>
+              <p class="font-title text-title-md text-on-surface" data-design-text-token="title-md">Developer Panel Hidden</p>
+              <p class="font-body text-body-sm text-on-surface-muted max-w-xs" data-design-text-token="body-sm">
+                Both participants answer independently before viewing the other&#39;s expectation. Switch to Developer Turn when ready.
+              </p>
+            </div>
+          </section>
+
+        </div>
+
+      </main>
+    </div>
+  </div>
+
+  <script>
+    (function () {
+      // Sidebar toggle parity
+      var sidebar = document.getElementById('app-sidebar');
+      var backdrop = document.getElementById('mobile-sidebar-backdrop');
+      var openBtn = document.getElementById('mobile-sidebar-toggle');
+      var closeBtn = document.getElementById('mobile-sidebar-close');
+      var collapseBtn = document.getElementById('sidebar-collapse-btn');
+      var collapsed = false;
+
+      function openMobileSidebar() {
+        sidebar.classList.remove('-translate-x-full');
+        backdrop.removeAttribute('hidden');
+      }
+      function closeMobileSidebar() {
+        sidebar.classList.add('-translate-x-full');
+        backdrop.setAttribute('hidden', '');
+      }
+
+      if (openBtn) openBtn.addEventListener('click', openMobileSidebar);
+      if (closeBtn) closeBtn.addEventListener('click', closeMobileSidebar);
+      if (backdrop) backdrop.addEventListener('click', closeMobileSidebar);
+
+      if (collapseBtn) {
+        collapseBtn.addEventListener('click', function () {
+          collapsed = !collapsed;
+          sidebar.classList.toggle('w-64', !collapsed);
+          sidebar.classList.toggle('w-20', collapsed);
+          document.querySelectorAll('.sidebar-label').forEach(function (el) {
+            el.classList.toggle('hidden', collapsed);
+          });
+        });
+      }
+
+      // Scenarios Data (Includes exact example scenario from prompt + 2 more real scenarios from Northstar Clinic)
+      var scenarios = [
+        {
+          id: 'sc-1',
+          category: 'Deliverables • Booking Flow',
+          quote: '“We need a patient appointment booking portal with a 3-step booking flow (specialty, clinician, time slot) and automated confirmation emails.”',
+          question: 'A customer books an available appointment at 4 PM. What should the system do?',
+          clientAnswer: 'confirm_immediately',
+          devAnswer: 'pending_approval',
+          options: [
+            {
+              id: 'confirm_immediately',
+              label: 'Confirm the booking immediately',
+              previewTitle: 'Booking Confirmed • 4:00 PM',
+              previewBadge: 'Confirmed',
+              previewBadgeClass: 'bg-confirmed-bg text-on-confirmed-bg border border-confirmed/30',
+              previewIcon: 'event_available',
+              previewDesc: 'Slot is locked immediately and confirmation email is sent.'
+            },
+            {
+              id: 'pending_approval',
+              label: 'Keep the booking pending until staff approval',
+              previewTitle: 'Awaiting Staff Review • 4:00 PM',
+              previewBadge: 'Pending Approval',
+              previewBadgeClass: 'bg-unclear-bg text-on-unclear-bg border border-unclear/30',
+              previewIcon: 'hourglass_top',
+              previewDesc: 'Slot is held temporarily until front-desk staff approves.'
+            },
+            {
+              id: 'other_discuss',
+              label: 'Other / Need to discuss',
+              previewTitle: 'Custom Rule • 4:00 PM',
+              previewBadge: 'Needs Alignment',
+              previewBadgeClass: 'bg-information-bg text-on-information-bg border border-information/30',
+              previewIcon: 'forum',
+              previewDesc: 'Depends on appointment type (e.g., new vs. returning patient).'
+            }
+          ]
+        },
+        {
+          id: 'sc-2',
+          category: 'Features • Patient Access',
+          quote: '“Patients should be able to view upcoming appointments and reschedule up to 24 hours before their visit.”',
+          question: 'How should a first-time patient access the portal to book and reschedule?',
+          clientAnswer: 'guest_link',
+          devAnswer: 'guest_link',
+          options: [
+            {
+              id: 'guest_link',
+              label: 'Guest booking with secure email/SMS magic link',
+              previewTitle: 'Magic Link Access',
+              previewBadge: 'No Password',
+              previewBadgeClass: 'bg-confirmed-bg text-on-confirmed-bg border border-confirmed/30',
+              previewIcon: 'mark_email_read',
+              previewDesc: 'Low friction; patients manage visits via a verified link.'
+            },
+            {
+              id: 'full_account',
+              label: 'Require full patient account & password registration',
+              previewTitle: 'Account Sign-Up Required',
+              previewBadge: 'Registered User',
+              previewBadgeClass: 'bg-unclear-bg text-on-unclear-bg border border-unclear/30',
+              previewIcon: 'person_add',
+              previewDesc: 'Patients create a profile before viewing slots.'
+            },
+            {
+              id: 'other_discuss',
+              label: 'Other / Need to discuss',
+              previewTitle: 'Hybrid Access',
+              previewBadge: 'Needs Alignment',
+              previewBadgeClass: 'bg-information-bg text-on-information-bg border border-information/30',
+              previewIcon: 'forum',
+              previewDesc: 'Allow guest booking, optional account creation afterward.'
+            }
+          ]
+        },
+        {
+          id: 'sc-3',
+          category: 'Features • Reschedule Cutoff',
+          quote: '“...reschedule up to 24 hours before their visit.”',
+          question: 'A patient tries to reschedule 10 hours before their appointment. What should appear?',
+          clientAnswer: 'show_phone',
+          devAnswer: null,
+          options: [
+            {
+              id: 'show_phone',
+              label: 'Disable online reschedule & show clinic phone number',
+              previewTitle: 'Call Clinic to Reschedule',
+              previewBadge: 'Cutoff Reached',
+              previewBadgeClass: 'bg-unclear-bg text-on-unclear-bg border border-unclear/30',
+              previewIcon: 'call',
+              previewDesc: 'Self-service locked within 24h; directs patient to front desk.'
+            },
+            {
+              id: 'allow_fee',
+              label: 'Allow reschedule with a late-change notice',
+              previewTitle: 'Late Reschedule Notice',
+              previewBadge: 'Allowed with Flag',
+              previewBadgeClass: 'bg-confirmed-bg text-on-confirmed-bg border border-confirmed/30',
+              previewIcon: 'info',
+              previewDesc: 'Permits change but flags the booking for clinic staff.'
+            },
+            {
+              id: 'other_discuss',
+              label: 'Other / Need to discuss',
+              previewTitle: 'Policy Review',
+              previewBadge: 'Needs Alignment',
+              previewBadgeClass: 'bg-information-bg text-on-information-bg border border-information/30',
+              previewIcon: 'forum',
+              previewDesc: 'Discuss cancellation vs. reschedule fee rules.'
+            }
+          ]
+        }
+      ];
+
+      var activeScenarioIdx = 0;
+      var reviewMode = 'reveal'; // 'client' | 'developer' | 'reveal'
+
+      function showToast(msg) {
+        var toast = document.getElementById('action-toast');
+        document.getElementById('action-toast-text').textContent = msg;
+        toast.removeAttribute('hidden');
+      }
+
+      document.getElementById('action-toast-close').addEventListener('click', function () {
+        document.getElementById('action-toast').setAttribute('hidden', '');
+      });
+
+      function updateGlobalCounters() {
+        var matching = 0, conflicts = 0, unanswered = 0;
+        scenarios.forEach(function (s) {
+          if (!s.clientAnswer || !s.devAnswer) {
+            unanswered++;
+          } else if (s.clientAnswer === s.devAnswer) {
+            matching++;
+          } else {
+            conflicts++;
+          }
+        });
+        document.getElementById('total-matching').textContent = matching;
+        document.getElementById('total-conflicts').textContent = conflicts;
+        document.getElementById('total-unanswered').textContent = unanswered;
+      }
+
+      function renderOptionsForRole(role, containerId, scenario) {
+        var container = document.getElementById(containerId);
+        container.innerHTML = '';
+        var selectedVal = role === 'client' ? scenario.clientAnswer : scenario.devAnswer;
+
+        scenario.options.forEach(function (opt) {
+          var isSelected = selectedVal === opt.id;
+          var btn = document.createElement('button');
+          btn.type = 'button';
+          btn.setAttribute('aria-pressed', isSelected ? 'true' : 'false');
+          btn.className = 'w-full text-left rounded-xl p-gutter-md border transition-all flex flex-col gap-gutter-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary-teal ' +
+            (isSelected ? 'border-primary-teal bg-mint-tint/60 ring-2 ring-primary-teal/20' : 'border-outline bg-surface hover:border-outline-strong');
+
+          btn.innerHTML =
+            '<div class="flex items-start justify-between gap-2">' +
+              '<div class="flex items-center gap-2">' +
+                '<span class="w-4 h-4 rounded-full border-2 flex items-center justify-center shrink-0 ' + (isSelected ? 'border-primary bg-primary' : 'border-outline-strong bg-surface-card') + '">' +
+                  (isSelected ? '<span class="w-1.5 h-1.5 rounded-full bg-on-primary"></span>' : '') +
+                '</span>' +
+                '<span class="font-title text-title-md text-on-surface" data-design-text-token="title-md">' + opt.label + '</span>' +
+              '</div>' +
+            '</div>' +
+            '<div class="ml-6 p-2.5 rounded-lg bg-surface-card border border-outline flex flex-wrap items-center justify-between gap-2">' +
+              '<div class="flex items-center gap-2 min-w-0">' +
+                '<span class="material-symbols-outlined text-[18px] text-primary shrink-0" aria-hidden="true">' + opt.previewIcon + '</span>' +
+                '<div class="flex flex-col min-w-0">' +
+                  '<span class="font-label text-label-sm text-on-surface truncate" data-design-text-token="label-sm">' + opt.previewTitle + '</span>' +
+                  '<span class="font-body text-body-sm text-on-surface-muted" data-design-text-token="body-sm">' + opt.previewDesc + '</span>' +
+                '</div>' +
+              '</div>' +
+              '<span class="inline-flex items-center px-2 py-0.5 rounded-full font-label text-label-sm shrink-0 ' + opt.previewBadgeClass + '" data-design-text-token="label-sm">' +
+                opt.previewBadge +
+              '</span>' +
+            '</div>';
+
+          btn.addEventListener('click', function () {
+            if (role === 'client') {
+              scenario.clientAnswer = opt.id;
+            } else {
+              scenario.devAnswer = opt.id;
+            }
+            updateGlobalCounters();
+            renderScenario();
+            showToast((role === 'client' ? 'Client' : 'Developer') + ' expectation recorded.');
+          });
+
+          container.appendChild(btn);
+        });
+      }
+
+      function renderComparisonBridge(scenario) {
+        var bridge = document.getElementById('comparison-bridge');
+        if (reviewMode !== 'reveal') {
+          bridge.setAttribute('hidden', '');
+          return;
+        }
+        bridge.removeAttribute('hidden');
+
+        var clientOpt = scenario.options.find(function (o) { return o.id === scenario.clientAnswer; });
+        var devOpt = scenario.options.find(function (o) { return o.id === scenario.devAnswer; });
+
+        document.getElementById('bridge-client-choice').textContent = clientOpt ? clientOpt.previewBadge : 'Not answered yet';
+        document.getElementById('bridge-dev-choice').textContent = devOpt ? devOpt.previewBadge : 'Not answered yet';
+
+        var badge = document.getElementById('comparison-status-badge');
+        var icon = document.getElementById('comparison-status-icon');
+        var label = document.getElementById('comparison-status-label');
+        var exp = document.getElementById('comparison-explanation-text');
+        var resolveBtn = document.getElementById('resolve-conflict-btn');
+        var lineL = document.getElementById('line-left');
+        var lineR = document.getElementById('line-right');
+
+        if (!clientOpt || !devOpt) {
+          badge.className = 'animate-compare-badge inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-full bg-unclear-bg text-on-unclear-bg border border-unclear/30 font-label text-label-md shrink-0';
+          icon.textContent = 'hourglass_empty';
+          label.textContent = 'Unanswered Decision';
+          exp.textContent = 'Waiting for both participants to submit an expectation before IntentTwin can compare results.';
+          resolveBtn.setAttribute('hidden', '');
+          lineL.setAttribute('stroke', '#D97706');
+          lineR.setAttribute('stroke', '#D97706');
+        } else if (clientOpt.id === devOpt.id) {
+          badge.className = 'animate-compare-badge inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-full bg-confirmed-bg text-on-confirmed-bg border border-confirmed/30 font-label text-label-md shrink-0';
+          icon.textContent = 'check_circle';
+          label.textContent = 'Matching Expectations';
+          exp.textContent = 'Both Client and Developer independently selected the same behavior. Ready to approve into the project brief.';
+          resolveBtn.setAttribute('hidden', '');
+          lineL.setAttribute('stroke', '#16A34A');
+          lineR.setAttribute('stroke', '#16A34A');
+        } else {
+          badge.className = 'animate-compare-badge inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-full bg-conflict-bg text-on-conflict-bg border border-missing/30 font-label text-label-md shrink-0';
+          icon.textContent = 'warning';
+          label.textContent = 'Conflict Detected';
+          exp.textContent = 'Meaningful difference detected between Client and Developer expectations. IntentTwin never auto-picks a winner—align together before building.';
+          resolveBtn.removeAttribute('hidden');
+          lineL.setAttribute('stroke', '#DC2626');
+          lineR.setAttribute('stroke', '#DC2626');
+        }
+      }
+
+      function renderScenario() {
+        var scenario = scenarios[activeScenarioIdx];
+        document.getElementById('scenario-category-pill').textContent = scenario.category;
+        document.getElementById('original-req-quote').textContent = scenario.quote;
+        document.getElementById('scenario-question-text').textContent = scenario.question;
+
+        var clientPill = document.getElementById('client-status-pill');
+        clientPill.textContent = scenario.clientAnswer ? 'Submitted' : 'Pending';
+        clientPill.className = 'inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full font-label text-label-sm shrink-0 ' +
+          (scenario.clientAnswer ? 'bg-confirmed-bg text-on-confirmed-bg' : 'bg-unclear-bg text-on-unclear-bg');
+
+        var devPill = document.getElementById('dev-status-pill');
+        devPill.textContent = scenario.devAnswer ? 'Submitted' : 'Pending';
+        devPill.className = 'inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full font-label text-label-sm shrink-0 ' +
+          (scenario.devAnswer ? 'bg-confirmed-bg text-on-confirmed-bg' : 'bg-unclear-bg text-on-unclear-bg');
+
+        // Blinding overlays based on reviewMode
+        var clientOverlay = document.getElementById('client-blind-overlay');
+        var devOverlay = document.getElementById('dev-blind-overlay');
+        if (reviewMode === 'client') {
+          clientOverlay.setAttribute('hidden', '');
+          devOverlay.removeAttribute('hidden');
+        } else if (reviewMode === 'developer') {
+          clientOverlay.removeAttribute('hidden');
+          devOverlay.setAttribute('hidden', '');
+        } else {
+          clientOverlay.setAttribute('hidden', '');
+          devOverlay.setAttribute('hidden', '');
+        }
+
+        renderOptionsForRole('client', 'client-options-list', scenario);
+        renderOptionsForRole('developer', 'dev-options-list', scenario);
+        renderComparisonBridge(scenario);
+      }
+
+      // Wire Scenario Tabs
+      document.querySelectorAll('.scenario-tab').forEach(function (tab) {
+        tab.addEventListener('click', function () {
+          activeScenarioIdx = parseInt(tab.getAttribute('data-scenario'), 10);
+          document.querySelectorAll('.scenario-tab').forEach(function (t, i) {
+            t.className = (i === activeScenarioIdx)
+              ? 'scenario-tab px-3 py-1.5 rounded-full bg-primary text-on-primary font-label text-label-sm transition-colors'
+              : 'scenario-tab px-3 py-1.5 rounded-full bg-surface-subtle text-on-surface hover:bg-outline font-label text-label-sm transition-colors';
+          });
+          renderScenario();
+        });
+      });
+
+      // Wire Review Mode Switcher
+      document.querySelectorAll('.mode-btn').forEach(function (btn) {
+        btn.addEventListener('click', function () {
+          reviewMode = btn.getAttribute('data-review-mode');
+          document.querySelectorAll('.mode-btn').forEach(function (b) {
+            var isMatch = b.getAttribute('data-review-mode') === reviewMode;
+            b.className = isMatch
+              ? 'mode-btn px-3 py-1.5 rounded-md bg-surface-card shadow-xs font-label text-label-sm text-primary transition-colors'
+              : 'mode-btn px-3 py-1.5 rounded-md font-label text-label-sm text-on-surface hover:bg-surface-card transition-colors';
+          });
+          renderScenario();
+        });
+      });
+
+      document.getElementById('resolve-conflict-btn').addEventListener('click', function () {
+        showToast('Opening Conflict Resolution Center for "' + scenarios[activeScenarioIdx].question + '"');
+      });
+
+      updateGlobalCounters();
+      renderScenario();
+    })();
+  </script>
+
+
+</body></html>

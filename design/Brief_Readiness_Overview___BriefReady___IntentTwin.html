@@ -1,0 +1,756 @@
+<!DOCTYPE html><html lang="en"><head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Brief Readiness Overview — BriefReady – IntentTwin</title>
+  <script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+  <script id="tailwind-config" data-stitch-original-src="87dadb26b35319c2===../../tailwind.config.js">/** @type {import('tailwindcss').Config} */
+globalThis.tailwind = globalThis.tailwind || {};
+globalThis.tailwind.config = {
+  darkMode: 'class',
+  theme: {
+    extend: {
+      colors: {
+        'primary': '#0F766E',
+        'on-primary': '#FFFFFF',
+        'primary-teal': '#0D9488',
+        'on-primary-teal': '#00201D',
+        'mint-accent': '#CCFBF1',
+        'on-mint-accent': '#003733',
+        'mint-tint': '#F2FFFC',
+        'surface': '#F8FAFC',
+        'on-surface': '#0F172A',
+        'surface-card': '#FFFFFF',
+        'on-surface-card': '#0F172A',
+        'surface-subtle': '#EEF1F0',
+        'on-surface-muted': '#64748B',
+        'outline': '#E2E8F0',
+        'outline-strong': '#CBD5E1',
+        'confirmed': '#16A34A',
+        'confirmed-bg': '#DCFCE7',
+        'on-confirmed-bg': '#14532D',
+        'unclear': '#D97706',
+        'unclear-bg': '#FEF3C7',
+        'on-unclear-bg': '#78350F',
+        'missing': '#DC2626',
+        'missing-bg': '#FEE2E2',
+        'on-missing-bg': '#7F1D1D',
+        'information': '#2563EB',
+        'information-bg': '#DBEAFE',
+        'on-information-bg': '#1E3A8A',
+        'conflict-bg': '#FFF1F2',
+        'on-conflict-bg': '#9F1239',
+      },
+      borderRadius: {
+        'sm': '8px',
+        'DEFAULT': '12px',
+        'md': '12px',
+        'lg': '16px',
+        'xl': '20px',
+        'full': '9999px',
+      },
+      spacing: {
+        'gutter-xs': '4px',
+        'gutter-sm': '8px',
+        'gutter-md': '16px',
+        'gutter-lg': '24px',
+        'gutter-xl': '32px',
+        'section': '64px',
+        'page-margin': '24px',
+      },
+      fontFamily: {
+        'display': ['"Plus Jakarta Sans"', 'sans-serif'],
+        'headline': ['"Plus Jakarta Sans"', 'sans-serif'],
+        'title': ['"Plus Jakarta Sans"', 'sans-serif'],
+        'body': ['"Inter"', 'sans-serif'],
+        'label': ['"Inter"', 'sans-serif'],
+      },
+      fontSize: {
+        'display-lg': ['52px', { lineHeight: '60px', letterSpacing: '-1.2px', fontWeight: '800' }],
+        'display-lg-mobile': ['32px', { lineHeight: '40px', letterSpacing: '-0.6px', fontWeight: '800' }],
+        'display-md': ['40px', { lineHeight: '48px', letterSpacing: '-0.8px', fontWeight: '700' }],
+        'display-md-mobile': ['28px', { lineHeight: '36px', letterSpacing: '-0.4px', fontWeight: '700' }],
+        'headline-lg': ['34px', { lineHeight: '42px', letterSpacing: '-0.6px', fontWeight: '700' }],
+        'headline-lg-mobile': ['24px', { lineHeight: '32px', letterSpacing: '-0.3px', fontWeight: '700' }],
+        'headline-md': ['24px', { lineHeight: '32px', letterSpacing: '-0.3px', fontWeight: '700' }],
+        'headline-sm': ['20px', { lineHeight: '28px', letterSpacing: '-0.2px', fontWeight: '600' }],
+        'title-lg': ['18px', { lineHeight: '26px', letterSpacing: '-0.1px', fontWeight: '600' }],
+        'title-md': ['16px', { lineHeight: '24px', letterSpacing: '0px', fontWeight: '600' }],
+        'body-lg': ['18px', { lineHeight: '28px', letterSpacing: '0px', fontWeight: '400' }],
+        'body-md': ['15px', { lineHeight: '24px', letterSpacing: '0px', fontWeight: '400' }],
+        'body-sm': ['13px', { lineHeight: '20px', letterSpacing: '0px', fontWeight: '400' }],
+        'label-lg': ['14px', { lineHeight: '20px', letterSpacing: '0px', fontWeight: '600' }],
+        'label-md': ['13px', { lineHeight: '18px', letterSpacing: '0px', fontWeight: '500' }],
+        'label-sm': ['12px', { lineHeight: '16px', letterSpacing: '0.2px', fontWeight: '600' }],
+      },
+      transitionDuration: {
+        'state-change': '180ms',
+        'surface-enter': '300ms',
+        'hero-flow': '750ms',
+      },
+      transitionDelay: {
+        'state-change': '0ms',
+        'surface-enter': '0ms',
+        'hero-flow': '100ms',
+      },
+      transitionTimingFunction: {
+        'state-change': 'ease-out',
+        'surface-enter': 'cubic-bezier(0.2, 0, 0, 1)',
+        'hero-flow': 'cubic-bezier(0.16, 1, 0.3, 1)',
+      },
+    },
+  },
+};
+if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
+</script>
+  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@600;700;800&amp;display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&amp;display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=block" rel="stylesheet">
+  <style data-stitch-original-href="032ae370233b64ea===../../motion.css">/* BriefReady – IntentTwin Shared Motion & Micro-Interaction System
+ * Micro-interactions: 150–250ms
+ * Component transitions: 250–400ms
+ * Hero illustrations: 600–1000ms
+ * Zero layout-shift transforms & full prefers-reduced-motion support.
+ */
+
+/* --- Keyframes --- */
+@keyframes brFadeSlideUp {
+  from {
+    opacity: 0;
+    transform: translateY(10px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@keyframes brHeroEnter {
+  from {
+    opacity: 0;
+    transform: translateY(16px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@keyframes brFadeIn {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+
+@keyframes brScaleIn {
+  from {
+    opacity: 0;
+    transform: scale(0.96) translateY(6px);
+  }
+  to {
+    opacity: 1;
+    transform: scale(1) translateY(0);
+  }
+}
+
+@keyframes brToastIn {
+  from {
+    opacity: 0;
+    transform: translateY(12px) scale(0.97);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+@keyframes brExpandReveal {
+  from {
+    opacity: 0;
+    transform: translateY(-4px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@keyframes brFloatSlow {
+  0%, 100% { transform: translateY(0px); }
+  50% { transform: translateY(-6px); }
+}
+
+@keyframes brPulseDot {
+  0%, 100% { opacity: 0.45; transform: scale(0.95); }
+  50% { opacity: 1; transform: scale(1.08); }
+}
+
+@keyframes brSkeletonShimmer {
+  0% { background-position: 200% 0; }
+  100% { background-position: -200% 0; }
+}
+
+@keyframes brDrawCheck {
+  from { stroke-dashoffset: 32; }
+  to { stroke-dashoffset: 0; }
+}
+
+@keyframes brDrawLine {
+  from { stroke-dashoffset: 120; }
+  to { stroke-dashoffset: 0; }
+}
+
+@keyframes brEvidencePulse {
+  0% { box-shadow: 0 0 0 0 rgba(13, 148, 136, 0.45); }
+  60% { box-shadow: 0 0 0 6px rgba(13, 148, 136, 0); }
+  100% { box-shadow: 0 0 0 0 rgba(13, 148, 136, 0); }
+}
+
+@keyframes brSavePulse {
+  0% { transform: scale(0.92); opacity: 0.6; }
+  50% { transform: scale(1.04); opacity: 1; }
+  100% { transform: scale(1); opacity: 1; }
+}
+
+/* --- Page & Section Entrance --- */
+.animate-enter {
+  animation: brFadeSlideUp 300ms cubic-bezier(0.2, 0, 0, 1) both;
+}
+
+.animate-hero {
+  animation: brHeroEnter 700ms cubic-bezier(0.16, 1, 0.3, 1) both;
+}
+
+.animate-enter-delay-1 { animation-delay: 80ms; }
+.animate-enter-delay-2 { animation-delay: 160ms; }
+.animate-enter-delay-3 { animation-delay: 240ms; }
+
+.animate-stagger {
+  animation: brFadeSlideUp 300ms cubic-bezier(0.2, 0, 0, 1) both;
+  animation-delay: calc(var(--stagger, 0) * 45ms);
+}
+
+.animate-float {
+  animation: brFloatSlow 5s ease-in-out infinite;
+}
+
+.animate-flow-dot {
+  animation: brPulseDot 2.2s ease-in-out infinite;
+}
+
+/* --- Interactive Micro-Interactions (150-250ms) --- */
+button,
+[role="button"],
+a[class*="bg-"],
+a[class*="border"] {
+  transition:
+    transform 160ms ease-out,
+    background-color 180ms ease-out,
+    border-color 180ms ease-out,
+    color 180ms ease-out,
+    box-shadow 180ms ease-out,
+    opacity 180ms ease-out;
+}
+
+button:active:not(:disabled),
+[role="button"]:active:not([aria-disabled="true"]),
+.btn-press:active {
+  transform: scale(0.98);
+}
+
+/* Animated Input Focus States */
+input:not([type="checkbox"]):not([type="radio"]),
+textarea,
+select {
+  transition:
+    border-color 180ms ease-out,
+    box-shadow 180ms ease-out,
+    background-color 180ms ease-out;
+}
+
+input:not([type="checkbox"]):not([type="radio"]):focus,
+textarea:focus,
+select:focus {
+  box-shadow: 0 0 0 3px rgba(13, 148, 136, 0.14);
+}
+
+/* Subtle Card Hover Elevation */
+.card-hover {
+  transition:
+    transform 200ms cubic-bezier(0.2, 0, 0, 1),
+    box-shadow 200ms cubic-bezier(0.2, 0, 0, 1),
+    border-color 200ms ease-out;
+}
+
+.card-hover:hover {
+  transform: translateY(-2px);
+  box-shadow: 0 8px 20px -6px rgba(15, 23, 42, 0.08), 0 2px 6px -2px rgba(15, 23, 42, 0.04);
+}
+
+/* --- Sidebar Smooth Expansion --- */
+#app-sidebar {
+  transition:
+    width 280ms cubic-bezier(0.2, 0, 0, 1),
+    transform 280ms cubic-bezier(0.2, 0, 0, 1);
+}
+
+#app-sidebar .sidebar-label {
+  transition: opacity 200ms ease-out;
+}
+
+/* --- Skeleton Loading Shimmer --- */
+.skeleton-shimmer {
+  background: linear-gradient(90deg, #EEF1F0 25%, #F8FAFC 50%, #EEF1F0 75%);
+  background-size: 200% 100%;
+  animation: brSkeletonShimmer 1.4s ease-in-out infinite;
+}
+
+/* --- Expandable Sections & Accordions --- */
+.expand-panel:not([hidden]) {
+  animation: brExpandReveal 240ms cubic-bezier(0.2, 0, 0, 1) both;
+}
+
+.chevron-rotate {
+  transition: transform 220ms cubic-bezier(0.2, 0, 0, 1);
+}
+
+/* --- Modals & Toasts (250-350ms) --- */
+.modal-backdrop:not([hidden]) {
+  animation: brFadeIn 200ms ease-out both;
+}
+
+.modal-panel {
+  animation: brScaleIn 260ms cubic-bezier(0.2, 0, 0, 1) both;
+}
+
+.toast-enter:not([hidden]) {
+  animation: brToastIn 260ms cubic-bezier(0.2, 0, 0, 1) both;
+}
+
+/* --- Evidence Highlighting & Conflict Reveal --- */
+.evidence-highlight {
+  transition: background-color 220ms ease-out, box-shadow 220ms ease-out;
+}
+
+.evidence-highlight.is-active {
+  animation: brEvidencePulse 900ms ease-out 1;
+}
+
+.comparison-reveal:not([hidden]) {
+  animation: brScaleIn 320ms cubic-bezier(0.2, 0, 0, 1) both;
+}
+
+.connector-line {
+  stroke-dasharray: 120;
+  stroke-dashoffset: 0;
+  animation: brDrawLine 400ms cubic-bezier(0.2, 0, 0, 1) both;
+}
+
+/* --- Success Checkmark & Save Feedback --- */
+.check-draw path,
+.check-draw polyline {
+  stroke-dasharray: 32;
+  stroke-dashoffset: 0;
+  animation: brDrawCheck 340ms cubic-bezier(0.2, 0, 0, 1) both;
+}
+
+.save-feedback-pulse {
+  animation: brSavePulse 300ms cubic-bezier(0.2, 0, 0, 1) both;
+}
+
+/* --- Progress & Step Indicators --- */
+.progress-fill {
+  transition: width 380ms cubic-bezier(0.2, 0, 0, 1);
+}
+
+.step-dot {
+  transition:
+    background-color 220ms ease-out,
+    border-color 220ms ease-out,
+    color 220ms ease-out,
+    transform 220ms cubic-bezier(0.2, 0, 0, 1);
+}
+
+/* --- Accessibility: Respect Reduced Motion --- */
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}
+</style>
+  <style>
+    .material-symbols-outlined, .material-symbols-rounded, .material-symbols-sharp, .material-icons {
+      display: inline-block;
+      width: 1em;
+      height: 1em;
+      line-height: 1 !important;
+      box-sizing: content-box;
+      overflow: hidden;
+      white-space: nowrap;
+      direction: ltr;
+      vertical-align: middle;
+    }
+    [hidden] { display: none !important; }
+  </style>
+</head>
+<body class="bg-surface text-on-surface font-body antialiased selection:bg-mint-accent selection:text-on-mint-accent">
+  <div class="min-h-screen flex bg-surface">
+
+    <!-- Mobile Sidebar Backdrop -->
+    <div id="mobile-sidebar-backdrop" hidden class="fixed inset-0 z-40 bg-on-surface/40 backdrop-blur-xs lg:hidden"></div>
+
+    <!-- Collapsible Authenticated Sidebar (Shell Parity) -->
+    <aside id="app-sidebar" aria-label="Workspace Navigation" class="fixed inset-y-0 left-0 z-50 w-64 bg-surface-card border-r border-outline min-h-screen flex flex-col justify-between transition-transform duration-surface-enter -translate-x-full lg:static lg:translate-x-0 shrink-0">
+      <div class="flex flex-col gap-gutter-md p-gutter-md">
+        <div class="flex items-center justify-between gap-gutter-sm px-1 py-1">
+          <a href="../landing-page/LandingPage.html" class="flex items-center gap-gutter-sm min-w-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary-teal rounded-sm">
+            <div class="w-9 h-9 rounded-md bg-gradient-to-br from-primary to-primary-teal flex items-center justify-center shadow-sm shrink-0">
+              <svg width="20" height="20" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+                <rect x="4" y="4" width="11" height="14" rx="2.5" stroke="#FFFFFF" stroke-width="2"></rect>
+                <path d="M9 9H12M9 13H11" stroke="#CCFBF1" stroke-width="2" stroke-linecap="round"></path>
+                <rect x="10" y="7" width="10" height="13" rx="2.5" fill="#0F766E" stroke="#CCFBF1" stroke-width="1.75"></rect>
+                <path d="M13 12L14.5 13.5L17.5 10.5" stroke="#FFFFFF" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"></path>
+              </svg>
+            </div>
+            <div class="sidebar-label flex items-baseline gap-1.5 truncate">
+              <span class="font-title text-title-md text-on-surface" data-design-text-token="title-md">BriefReady</span>
+            </div>
+          </a>
+
+          <button id="sidebar-collapse-btn" type="button" aria-label="Collapse sidebar" class="hidden lg:inline-flex items-center justify-center w-8 h-8 rounded-sm text-on-surface-muted hover:text-on-surface hover:bg-surface-subtle focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary-teal">
+            <span class="material-symbols-outlined text-[18px]">dock_to_right</span>
+          </button>
+
+          <button id="mobile-sidebar-close" type="button" aria-label="Close navigation menu" class="lg:hidden inline-flex items-center justify-center w-8 h-8 rounded-sm text-on-surface-muted hover:text-on-surface hover:bg-surface-subtle">
+            <span class="material-symbols-outlined text-[20px]">close</span>
+          </button>
+        </div>
+
+        <nav class="flex flex-col gap-1" aria-label="Main">
+          <a href="../user-dashboard/UserDashboard.html" class="flex items-center gap-gutter-sm px-3 py-2.5 rounded-md text-on-surface-muted hover:text-on-surface hover:bg-surface-subtle font-label text-label-md transition-colors duration-state-change">
+            <span class="material-symbols-outlined text-[20px] shrink-0" aria-hidden="true">dashboard</span>
+            <span class="sidebar-label" data-design-text-token="label-md">Overview</span>
+          </a>
+          <a href="../request-analyzer/RequestAnalyzer.html" aria-current="page" class="flex items-center gap-gutter-sm px-3 py-2.5 rounded-md bg-mint-accent/70 text-on-mint-accent font-label text-label-md">
+            <span class="material-symbols-outlined text-[20px] shrink-0" aria-hidden="true">add_box</span>
+            <span class="sidebar-label" data-design-text-token="label-md">New Project</span>
+          </a>
+          <a href="../project-history/ProjectHistory.html" class="flex items-center gap-gutter-sm px-3 py-2.5 rounded-md text-on-surface-muted hover:text-on-surface hover:bg-surface-subtle font-label text-label-md transition-colors duration-state-change">
+            <span class="material-symbols-outlined text-[20px] shrink-0" aria-hidden="true">folder_open</span>
+            <span class="sidebar-label" data-design-text-token="label-md">Project History</span>
+          </a>
+          <a href="../intenttwin-workspace/IntentTwinWorkspace.html" class="flex items-center gap-gutter-sm px-3 py-2.5 rounded-md text-on-surface-muted hover:text-on-surface hover:bg-surface-subtle font-label text-label-md transition-colors duration-state-change">
+            <span class="material-symbols-outlined text-[20px] shrink-0" aria-hidden="true">compare_arrows</span>
+            <span class="sidebar-label" data-design-text-token="label-md">IntentTwin</span>
+          </a>
+          <a href="../settings/Settings.html" class="flex items-center gap-gutter-sm px-3 py-2.5 rounded-md text-on-surface-muted hover:text-on-surface hover:bg-surface-subtle font-label text-label-md transition-colors duration-state-change">
+            <span class="material-symbols-outlined text-[20px] shrink-0" aria-hidden="true">settings</span>
+            <span class="sidebar-label" data-design-text-token="label-md">Settings</span>
+          </a>
+          <a href="../help-center/HelpCenter.html" class="flex items-center gap-gutter-sm px-3 py-2.5 rounded-md text-on-surface-muted hover:text-on-surface hover:bg-surface-subtle font-label text-label-md transition-colors duration-state-change">
+            <span class="material-symbols-outlined text-[20px] shrink-0" aria-hidden="true">help</span>
+            <span class="sidebar-label" data-design-text-token="label-md">Help Center</span>
+          </a>
+        </nav>
+      </div>
+
+      <div class="p-gutter-md border-t border-outline">
+        <div class="flex items-center justify-between gap-gutter-sm p-2 rounded-md bg-surface border border-outline">
+          <div class="flex items-center gap-gutter-sm min-w-0">
+            <div class="w-8 h-8 rounded-full bg-primary text-on-primary flex items-center justify-center font-label text-label-sm shrink-0">
+              <span data-design-text-token="label-sm">ML</span>
+            </div>
+            <div class="sidebar-label flex flex-col min-w-0">
+              <span class="font-label text-label-md text-on-surface truncate" data-design-text-token="label-md">Maya Lin</span>
+              <span class="font-body text-body-sm text-on-surface-muted truncate" data-design-text-token="body-sm">Freelancer</span>
+            </div>
+          </div>
+          <a href="../login/Login.html" aria-label="Account menu" class="sidebar-label text-on-surface-muted hover:text-on-surface p-1 rounded-sm">
+            <span class="material-symbols-outlined text-[18px]">unfold_more</span>
+          </a>
+        </div>
+      </div>
+    </aside>
+
+    <!-- Main Workspace Column -->
+    <div class="flex-1 flex flex-col min-w-0">
+
+      <!-- Top Navigation Bar -->
+      <header class="sticky top-0 z-30 h-16 bg-surface-card/90 backdrop-blur-md border-b border-outline px-gutter-md md:px-gutter-lg flex items-center justify-between gap-gutter-md">
+        <div class="flex items-center gap-gutter-sm min-w-0">
+          <button id="mobile-sidebar-toggle" type="button" aria-label="Open navigation menu" class="lg:hidden inline-flex items-center justify-center w-10 h-10 rounded-md border border-outline bg-surface-card text-on-surface hover:bg-surface-subtle shrink-0">
+            <span class="material-symbols-outlined text-[22px]">menu</span>
+          </button>
+          <span class="font-label text-label-md text-on-surface-muted truncate" data-design-text-token="label-md">Workspace / Brief Readiness Overview</span>
+        </div>
+
+        <a href="../requirement-analysis/RequirementAnalysis.html" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-md border border-outline bg-surface-card text-on-surface hover:bg-surface-subtle font-label text-label-sm shrink-0" data-design-text-token="label-sm">
+          <span class="material-symbols-outlined text-[16px]" aria-hidden="true">arrow_back</span>
+          Back to Analysis
+        </a>
+      </header>
+
+      <!-- Main Content -->
+      <main class="flex-1 max-w-6xl w-full mx-auto px-gutter-md md:px-gutter-lg py-gutter-lg flex flex-col gap-gutter-lg">
+
+        <!-- Header & Overall Decision Resolution Progress -->
+        <section aria-labelledby="readiness-heading" class="bg-surface-card border border-outline rounded-xl p-gutter-md md:p-gutter-lg shadow-xs flex flex-col gap-gutter-lg">
+          <div class="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-gutter-md">
+            <div class="flex flex-col gap-1">
+              <div class="flex flex-wrap items-center gap-gutter-sm">
+                <span class="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full bg-unclear-bg text-on-unclear-bg font-label text-label-sm" data-design-text-token="label-sm">
+                  <span class="material-symbols-outlined text-[14px]" aria-hidden="true">fact_check</span>
+                  Decision Completion Tracker
+                </span>
+                <span class="font-body text-body-sm text-on-surface-muted" data-design-text-token="body-sm">Northstar Clinic — Patient Booking Portal</span>
+              </div>
+              <h1 id="readiness-heading" class="font-headline text-headline-lg-mobile md:text-headline-lg text-on-surface" data-design-text-token="headline-lg">
+                Brief Readiness Overview
+              </h1>
+            </div>
+
+            <div class="flex flex-wrap items-center gap-gutter-sm shrink-0">
+              <button id="open-brief-btn" type="button" class="inline-flex items-center gap-1.5 px-4 py-2.5 rounded-md bg-primary text-on-primary hover:bg-primary-teal font-label text-label-md shadow-xs transition-colors" data-design-text-token="label-md">
+                <span class="material-symbols-outlined text-[18px]" aria-hidden="true">edit_document</span>
+                Open Editable Project Brief
+              </button>
+            </div>
+          </div>
+
+          <!-- Visual Progress Bar -->
+          <div class="p-gutter-md rounded-xl bg-surface border border-outline flex flex-col gap-gutter-sm">
+            <div class="flex flex-wrap items-baseline justify-between gap-gutter-sm">
+              <div class="flex items-baseline gap-2">
+                <span id="readiness-pct" class="font-display text-display-md-mobile md:text-display-md text-on-surface" data-design-text-token="display-md">36%</span>
+                <span class="font-title text-title-md text-on-surface-muted" data-design-text-token="title-md">of identified decisions resolved</span>
+              </div>
+              <span id="readiness-ratio" class="font-label text-label-md text-primary" data-design-text-token="label-md">4 of 11 items resolved</span>
+            </div>
+
+            <div class="w-full h-3.5 rounded-full bg-surface-subtle overflow-hidden flex" role="progressbar" aria-valuenow="36" aria-valuemin="0" aria-valuemax="100" aria-label="Proportion of identified decisions resolved">
+              <div id="progress-fill" class="h-full bg-gradient-to-r from-primary to-primary-teal transition-all duration-300" style="width: 36%;"></div>
+            </div>
+
+            <p class="font-body text-body-sm text-on-surface-muted" data-design-text-token="body-sm">
+              You can generate a draft brief at any time; unresolved items will remain clearly flagged as <strong>To be confirmed</strong>.
+            </p>
+          </div>
+
+          <!-- 5 Actual Calculated Metric Cards -->
+          <div class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-gutter-sm">
+            <div class="p-3.5 rounded-lg bg-confirmed-bg/50 border border-confirmed/20 flex flex-col gap-1">
+              <span class="font-label text-label-sm text-on-confirmed-bg" data-design-text-token="label-sm">Confirmed Requirements</span>
+              <span id="cnt-confirmed" class="font-headline text-headline-md text-on-confirmed-bg" data-design-text-token="headline-md">3</span>
+            </div>
+
+            <div class="p-3.5 rounded-lg bg-mint-tint border border-primary-teal/30 flex flex-col gap-1">
+              <span class="font-label text-label-sm text-on-mint-accent" data-design-text-token="label-sm">Mutually Approved</span>
+              <span id="cnt-approved" class="font-headline text-headline-md text-on-mint-accent" data-design-text-token="headline-md">1</span>
+            </div>
+
+            <div class="p-3.5 rounded-lg bg-unclear-bg/60 border border-unclear/20 flex flex-col gap-1">
+              <span class="font-label text-label-sm text-on-unclear-bg" data-design-text-token="label-sm">Unclear Requirements</span>
+              <span id="cnt-unclear" class="font-headline text-headline-md text-on-unclear-bg" data-design-text-token="headline-md">3</span>
+            </div>
+
+            <div class="p-3.5 rounded-lg bg-missing-bg/50 border border-missing/20 flex flex-col gap-1">
+              <span class="font-label text-label-sm text-on-missing-bg" data-design-text-token="label-sm">Missing Decisions</span>
+              <span id="cnt-missing" class="font-headline text-headline-md text-on-missing-bg" data-design-text-token="headline-md">3</span>
+            </div>
+
+            <div class="col-span-2 sm:col-span-1 p-3.5 rounded-lg bg-conflict-bg border border-missing/20 flex flex-col gap-1">
+              <span class="font-label text-label-sm text-on-conflict-bg" data-design-text-token="label-sm">Unresolved Conflicts</span>
+              <span id="cnt-conflicts" class="font-headline text-headline-md text-on-conflict-bg" data-design-text-token="headline-md">1</span>
+            </div>
+          </div>
+        </section>
+
+        <!-- Two-Column Lower Section: Unresolved Items (Left) + Methodology Explanation (Right) -->
+        <div class="grid grid-cols-1 lg:grid-cols-12 gap-gutter-lg items-start">
+
+          <!-- Direct Links to Unresolved Items (7 cols) -->
+          <section aria-labelledby="unresolved-heading" class="lg:col-span-7 bg-surface-card border border-outline rounded-xl p-gutter-md md:p-gutter-lg shadow-xs flex flex-col gap-gutter-md">
+            <div class="flex flex-wrap items-center justify-between gap-gutter-sm pb-gutter-sm border-b border-outline">
+              <div>
+                <h2 id="unresolved-heading" class="font-title text-title-lg text-on-surface" data-design-text-token="title-lg">Unresolved Items Requiring Attention</h2>
+                <p class="font-body text-body-sm text-on-surface-muted" data-design-text-token="body-sm">Open any item directly in its workspace to confirm or align with stakeholders.</p>
+              </div>
+              <span id="unresolved-total-pill" class="px-2.5 py-0.5 rounded-full bg-unclear-bg text-on-unclear-bg font-label text-label-sm shrink-0" data-design-text-token="label-sm">7 remaining</span>
+            </div>
+
+            <div id="unresolved-list" class="flex flex-col gap-gutter-sm">
+              <!-- Populated dynamically -->
+            </div>
+          </section>
+
+          <!-- Transparent Calculation Explanation (5 cols) -->
+          <aside aria-labelledby="calc-heading" class="lg:col-span-5 bg-surface-card border border-outline rounded-xl p-gutter-md md:p-gutter-lg shadow-xs flex flex-col gap-gutter-md">
+            <div class="flex items-center gap-2 pb-gutter-sm border-b border-outline">
+              <span class="material-symbols-outlined text-[20px] text-primary" aria-hidden="true">calculate</span>
+              <h2 id="calc-heading" class="font-title text-title-lg text-on-surface" data-design-text-token="title-lg">How Readiness Is Calculated</h2>
+            </div>
+
+            <div class="p-3.5 rounded-lg bg-surface border border-outline flex flex-col gap-2">
+              <span class="font-label text-label-sm text-on-surface" data-design-text-token="label-sm">Formula</span>
+              <p class="font-body text-body-sm text-on-surface" data-design-text-token="body-sm">
+                <strong>Readiness %</strong> = (Confirmed Requirements + Mutually Approved Decisions) ÷ Total Identified Items
+              </p>
+              <div class="pt-2 border-t border-outline font-body text-body-sm text-on-surface-muted flex flex-col gap-1">
+                <span>• Resolved: <strong id="calc-resolved">4</strong> (3 Confirmed + 1 Mutually Approved)</span>
+                <span>• Unresolved: <strong id="calc-unresolved">7</strong> (3 Unclear + 3 Missing + 1 Conflict)</span>
+                <span>• Total Identified: <strong id="calc-total">11</strong></span>
+              </div>
+            </div>
+
+            <div class="p-3.5 rounded-lg bg-information-bg/60 border border-information/20 flex items-start gap-2.5">
+              <span class="material-symbols-outlined text-[18px] text-on-information-bg shrink-0 mt-0.5" aria-hidden="true">info</span>
+              <div class="flex flex-col gap-1">
+                <span class="font-label text-label-sm text-on-information-bg" data-design-text-token="label-sm">Not an AI Accuracy Score</span>
+                <p class="font-body text-body-sm text-on-information-bg" data-design-text-token="body-sm">
+                  This metric is a transparent workflow completion tracker based on your explicit confirmations and IntentTwin approvals—not a scientifically validated AI confidence or accuracy score.
+                </p>
+              </div>
+            </div>
+          </aside>
+
+        </div>
+
+      </main>
+    </div>
+  </div>
+
+  <script>
+    (function () {
+      // Sidebar toggle parity
+      var sidebar = document.getElementById('app-sidebar');
+      var backdrop = document.getElementById('mobile-sidebar-backdrop');
+      var openBtn = document.getElementById('mobile-sidebar-toggle');
+      var closeBtn = document.getElementById('mobile-sidebar-close');
+      var collapseBtn = document.getElementById('sidebar-collapse-btn');
+      var collapsed = false;
+
+      function openMobileSidebar() {
+        sidebar.classList.remove('-translate-x-full');
+        backdrop.removeAttribute('hidden');
+      }
+      function closeMobileSidebar() {
+        sidebar.classList.add('-translate-x-full');
+        backdrop.setAttribute('hidden', '');
+      }
+
+      if (openBtn) openBtn.addEventListener('click', openMobileSidebar);
+      if (closeBtn) closeBtn.addEventListener('click', closeMobileSidebar);
+      if (backdrop) backdrop.addEventListener('click', closeMobileSidebar);
+
+      if (collapseBtn) {
+        collapseBtn.addEventListener('click', function () {
+          collapsed = !collapsed;
+          sidebar.classList.toggle('w-64', !collapsed);
+          sidebar.classList.toggle('w-20', collapsed);
+          document.querySelectorAll('.sidebar-label').forEach(function (el) {
+            el.classList.toggle('hidden', collapsed);
+          });
+        });
+      }
+
+      var unresolvedItems = [
+        {
+          type: 'Conflict',
+          badgeClass: 'bg-conflict-bg text-on-conflict-bg border border-missing/30',
+          title: '4:00 PM Appointment Booking Status (Instant vs. Staff Approval)',
+          detail: 'Client expects immediate confirmation; Developer expects pending staff review.',
+          cta: 'Open in Conflict Resolution',
+          href: '../conflict-resolution/ConflictResolution.html'
+        },
+        {
+          type: 'Unclear',
+          badgeClass: 'bg-unclear-bg text-on-unclear-bg border border-unclear/30',
+          title: 'Mobile Support & Healthcare Privacy Scope',
+          detail: '"Pass basic healthcare privacy checks" needs exact compliance standard (HIPAA / PIPEDA).',
+          cta: 'Review in Clarification Center',
+          href: '../clarification-center/ClarificationCenter.html'
+        },
+        {
+          type: 'Unclear',
+          badgeClass: 'bg-unclear-bg text-on-unclear-bg border border-unclear/30',
+          title: 'Target Launch Window ("Before Spring Campaign")',
+          detail: 'Relative timeframe needs a fixed calendar milestone and UAT buffer.',
+          cta: 'Review in Requirement Analysis',
+          href: '../requirement-analysis/RequirementAnalysis.html'
+        },
+        {
+          type: 'Unclear',
+          badgeClass: 'bg-unclear-bg text-on-unclear-bg border border-unclear/30',
+          title: 'Visual Direction & Branding Interpretation',
+          detail: '"Clean, trustworthy, and modern" needs 1–2 reference examples.',
+          cta: 'Review in Requirement Analysis',
+          href: '../requirement-analysis/RequirementAnalysis.html'
+        },
+        {
+          type: 'Missing',
+          badgeClass: 'bg-missing-bg text-on-missing-bg border border-missing/30',
+          title: 'Patient Authentication & Guest Booking Policy',
+          detail: 'To be confirmed — no mention of whether accounts are mandatory or guest booking is allowed.',
+          cta: 'Resolve in Clarification Center',
+          href: '../clarification-center/ClarificationCenter.html'
+        },
+        {
+          type: 'Missing',
+          badgeClass: 'bg-missing-bg text-on-missing-bg border border-missing/30',
+          title: 'Clinic Content Handoff Format & Multilingual Needs',
+          detail: 'To be confirmed — English-only vs. bilingual support not specified.',
+          cta: 'Resolve in Clarification Center',
+          href: '../clarification-center/ClarificationCenter.html'
+        },
+        {
+          type: 'Missing',
+          badgeClass: 'bg-missing-bg text-on-missing-bg border border-missing/30',
+          title: 'Sign-Off & Launch Acceptance Criteria',
+          detail: 'To be confirmed — browser matrix and stakeholder sign-off criteria missing.',
+          cta: 'Resolve in Clarification Center',
+          href: '../clarification-center/ClarificationCenter.html'
+        }
+      ];
+
+      var list = document.getElementById('unresolved-list');
+      unresolvedItems.forEach(function (item) {
+        var row = document.createElement('div');
+        row.className = 'card-hover p-3.5 rounded-lg bg-surface border border-outline flex flex-col sm:flex-row sm:items-center justify-between gap-gutter-sm';
+        row.innerHTML =
+          '<div class="flex flex-col gap-1 min-w-0">' +
+            '<div class="flex items-center gap-2">' +
+              '<span class="inline-flex items-center px-2 py-0.5 rounded-full font-label text-label-sm shrink-0 ' + item.badgeClass + '" data-design-text-token="label-sm">' + item.type + '</span>' +
+              '<span class="font-title text-title-md text-on-surface" data-design-text-token="title-md">' + item.title + '</span>' +
+            '</div>' +
+            '<p class="font-body text-body-sm text-on-surface-muted" data-design-text-token="body-sm">' + item.detail + '</p>' +
+          '</div>' +
+          '<a href="' + item.href + '" class="inline-flex items-center gap-1 px-3 py-1.5 rounded-md border border-outline bg-surface-card text-primary hover:bg-mint-tint font-label text-label-sm shrink-0 transition-colors" data-design-text-token="label-sm">' +
+            item.cta +
+            '<span class="material-symbols-outlined text-[15px]" aria-hidden="true">arrow_forward</span>' +
+          '</a>';
+        list.appendChild(row);
+      });
+
+      // Animate actual calculated metric counters on load
+      var reduceMotion = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+      if (!reduceMotion) {
+        ['cnt-confirmed', 'cnt-approved', 'cnt-unclear', 'cnt-missing', 'cnt-conflicts'].forEach(function (id) {
+          var el = document.getElementById(id);
+          if (!el) return;
+          var target = parseInt(el.textContent, 10);
+          if (isNaN(target)) return;
+          var start = performance.now();
+          function tick(now) {
+            var p = Math.min(1, (now - start) / 360);
+            el.textContent = String(Math.round(target * (1 - Math.pow(1 - p, 3))));
+            if (p < 1) requestAnimationFrame(tick);
+          }
+          requestAnimationFrame(tick);
+        });
+      }
+    })();
+  </script>
+
+
+</body></html>

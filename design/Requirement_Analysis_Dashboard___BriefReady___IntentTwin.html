@@ -1,0 +1,1243 @@
+<!DOCTYPE html><html lang="en"><head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Requirement Analysis Dashboard — BriefReady – IntentTwin</title>
+  <script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+  <script id="tailwind-config" data-stitch-original-src="87dadb26b35319c2===../../tailwind.config.js">/** @type {import('tailwindcss').Config} */
+globalThis.tailwind = globalThis.tailwind || {};
+globalThis.tailwind.config = {
+  darkMode: 'class',
+  theme: {
+    extend: {
+      colors: {
+        'primary': '#0F766E',
+        'on-primary': '#FFFFFF',
+        'primary-teal': '#0D9488',
+        'on-primary-teal': '#00201D',
+        'mint-accent': '#CCFBF1',
+        'on-mint-accent': '#003733',
+        'mint-tint': '#F2FFFC',
+        'surface': '#F8FAFC',
+        'on-surface': '#0F172A',
+        'surface-card': '#FFFFFF',
+        'on-surface-card': '#0F172A',
+        'surface-subtle': '#EEF1F0',
+        'on-surface-muted': '#64748B',
+        'outline': '#E2E8F0',
+        'outline-strong': '#CBD5E1',
+        'confirmed': '#16A34A',
+        'confirmed-bg': '#DCFCE7',
+        'on-confirmed-bg': '#14532D',
+        'unclear': '#D97706',
+        'unclear-bg': '#FEF3C7',
+        'on-unclear-bg': '#78350F',
+        'missing': '#DC2626',
+        'missing-bg': '#FEE2E2',
+        'on-missing-bg': '#7F1D1D',
+        'information': '#2563EB',
+        'information-bg': '#DBEAFE',
+        'on-information-bg': '#1E3A8A',
+        'conflict-bg': '#FFF1F2',
+        'on-conflict-bg': '#9F1239',
+      },
+      borderRadius: {
+        'sm': '8px',
+        'DEFAULT': '12px',
+        'md': '12px',
+        'lg': '16px',
+        'xl': '20px',
+        'full': '9999px',
+      },
+      spacing: {
+        'gutter-xs': '4px',
+        'gutter-sm': '8px',
+        'gutter-md': '16px',
+        'gutter-lg': '24px',
+        'gutter-xl': '32px',
+        'section': '64px',
+        'page-margin': '24px',
+      },
+      fontFamily: {
+        'display': ['"Plus Jakarta Sans"', 'sans-serif'],
+        'headline': ['"Plus Jakarta Sans"', 'sans-serif'],
+        'title': ['"Plus Jakarta Sans"', 'sans-serif'],
+        'body': ['"Inter"', 'sans-serif'],
+        'label': ['"Inter"', 'sans-serif'],
+      },
+      fontSize: {
+        'display-lg': ['52px', { lineHeight: '60px', letterSpacing: '-1.2px', fontWeight: '800' }],
+        'display-lg-mobile': ['32px', { lineHeight: '40px', letterSpacing: '-0.6px', fontWeight: '800' }],
+        'display-md': ['40px', { lineHeight: '48px', letterSpacing: '-0.8px', fontWeight: '700' }],
+        'display-md-mobile': ['28px', { lineHeight: '36px', letterSpacing: '-0.4px', fontWeight: '700' }],
+        'headline-lg': ['34px', { lineHeight: '42px', letterSpacing: '-0.6px', fontWeight: '700' }],
+        'headline-lg-mobile': ['24px', { lineHeight: '32px', letterSpacing: '-0.3px', fontWeight: '700' }],
+        'headline-md': ['24px', { lineHeight: '32px', letterSpacing: '-0.3px', fontWeight: '700' }],
+        'headline-sm': ['20px', { lineHeight: '28px', letterSpacing: '-0.2px', fontWeight: '600' }],
+        'title-lg': ['18px', { lineHeight: '26px', letterSpacing: '-0.1px', fontWeight: '600' }],
+        'title-md': ['16px', { lineHeight: '24px', letterSpacing: '0px', fontWeight: '600' }],
+        'body-lg': ['18px', { lineHeight: '28px', letterSpacing: '0px', fontWeight: '400' }],
+        'body-md': ['15px', { lineHeight: '24px', letterSpacing: '0px', fontWeight: '400' }],
+        'body-sm': ['13px', { lineHeight: '20px', letterSpacing: '0px', fontWeight: '400' }],
+        'label-lg': ['14px', { lineHeight: '20px', letterSpacing: '0px', fontWeight: '600' }],
+        'label-md': ['13px', { lineHeight: '18px', letterSpacing: '0px', fontWeight: '500' }],
+        'label-sm': ['12px', { lineHeight: '16px', letterSpacing: '0.2px', fontWeight: '600' }],
+      },
+      transitionDuration: {
+        'state-change': '180ms',
+        'surface-enter': '300ms',
+        'hero-flow': '750ms',
+      },
+      transitionDelay: {
+        'state-change': '0ms',
+        'surface-enter': '0ms',
+        'hero-flow': '100ms',
+      },
+      transitionTimingFunction: {
+        'state-change': 'ease-out',
+        'surface-enter': 'cubic-bezier(0.2, 0, 0, 1)',
+        'hero-flow': 'cubic-bezier(0.16, 1, 0.3, 1)',
+      },
+    },
+  },
+};
+if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
+</script>
+  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@600;700;800&amp;display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&amp;display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=block" rel="stylesheet">
+  <style data-stitch-original-href="032ae370233b64ea===../../motion.css">/* BriefReady – IntentTwin Shared Motion & Micro-Interaction System
+ * Micro-interactions: 150–250ms
+ * Component transitions: 250–400ms
+ * Hero illustrations: 600–1000ms
+ * Zero layout-shift transforms & full prefers-reduced-motion support.
+ */
+
+/* --- Keyframes --- */
+@keyframes brFadeSlideUp {
+  from {
+    opacity: 0;
+    transform: translateY(10px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@keyframes brHeroEnter {
+  from {
+    opacity: 0;
+    transform: translateY(16px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@keyframes brFadeIn {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+
+@keyframes brScaleIn {
+  from {
+    opacity: 0;
+    transform: scale(0.96) translateY(6px);
+  }
+  to {
+    opacity: 1;
+    transform: scale(1) translateY(0);
+  }
+}
+
+@keyframes brToastIn {
+  from {
+    opacity: 0;
+    transform: translateY(12px) scale(0.97);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+@keyframes brExpandReveal {
+  from {
+    opacity: 0;
+    transform: translateY(-4px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@keyframes brFloatSlow {
+  0%, 100% { transform: translateY(0px); }
+  50% { transform: translateY(-6px); }
+}
+
+@keyframes brPulseDot {
+  0%, 100% { opacity: 0.45; transform: scale(0.95); }
+  50% { opacity: 1; transform: scale(1.08); }
+}
+
+@keyframes brSkeletonShimmer {
+  0% { background-position: 200% 0; }
+  100% { background-position: -200% 0; }
+}
+
+@keyframes brDrawCheck {
+  from { stroke-dashoffset: 32; }
+  to { stroke-dashoffset: 0; }
+}
+
+@keyframes brDrawLine {
+  from { stroke-dashoffset: 120; }
+  to { stroke-dashoffset: 0; }
+}
+
+@keyframes brEvidencePulse {
+  0% { box-shadow: 0 0 0 0 rgba(13, 148, 136, 0.45); }
+  60% { box-shadow: 0 0 0 6px rgba(13, 148, 136, 0); }
+  100% { box-shadow: 0 0 0 0 rgba(13, 148, 136, 0); }
+}
+
+@keyframes brSavePulse {
+  0% { transform: scale(0.92); opacity: 0.6; }
+  50% { transform: scale(1.04); opacity: 1; }
+  100% { transform: scale(1); opacity: 1; }
+}
+
+/* --- Page & Section Entrance --- */
+.animate-enter {
+  animation: brFadeSlideUp 300ms cubic-bezier(0.2, 0, 0, 1) both;
+}
+
+.animate-hero {
+  animation: brHeroEnter 700ms cubic-bezier(0.16, 1, 0.3, 1) both;
+}
+
+.animate-enter-delay-1 { animation-delay: 80ms; }
+.animate-enter-delay-2 { animation-delay: 160ms; }
+.animate-enter-delay-3 { animation-delay: 240ms; }
+
+.animate-stagger {
+  animation: brFadeSlideUp 300ms cubic-bezier(0.2, 0, 0, 1) both;
+  animation-delay: calc(var(--stagger, 0) * 45ms);
+}
+
+.animate-float {
+  animation: brFloatSlow 5s ease-in-out infinite;
+}
+
+.animate-flow-dot {
+  animation: brPulseDot 2.2s ease-in-out infinite;
+}
+
+/* --- Interactive Micro-Interactions (150-250ms) --- */
+button,
+[role="button"],
+a[class*="bg-"],
+a[class*="border"] {
+  transition:
+    transform 160ms ease-out,
+    background-color 180ms ease-out,
+    border-color 180ms ease-out,
+    color 180ms ease-out,
+    box-shadow 180ms ease-out,
+    opacity 180ms ease-out;
+}
+
+button:active:not(:disabled),
+[role="button"]:active:not([aria-disabled="true"]),
+.btn-press:active {
+  transform: scale(0.98);
+}
+
+/* Animated Input Focus States */
+input:not([type="checkbox"]):not([type="radio"]),
+textarea,
+select {
+  transition:
+    border-color 180ms ease-out,
+    box-shadow 180ms ease-out,
+    background-color 180ms ease-out;
+}
+
+input:not([type="checkbox"]):not([type="radio"]):focus,
+textarea:focus,
+select:focus {
+  box-shadow: 0 0 0 3px rgba(13, 148, 136, 0.14);
+}
+
+/* Subtle Card Hover Elevation */
+.card-hover {
+  transition:
+    transform 200ms cubic-bezier(0.2, 0, 0, 1),
+    box-shadow 200ms cubic-bezier(0.2, 0, 0, 1),
+    border-color 200ms ease-out;
+}
+
+.card-hover:hover {
+  transform: translateY(-2px);
+  box-shadow: 0 8px 20px -6px rgba(15, 23, 42, 0.08), 0 2px 6px -2px rgba(15, 23, 42, 0.04);
+}
+
+/* --- Sidebar Smooth Expansion --- */
+#app-sidebar {
+  transition:
+    width 280ms cubic-bezier(0.2, 0, 0, 1),
+    transform 280ms cubic-bezier(0.2, 0, 0, 1);
+}
+
+#app-sidebar .sidebar-label {
+  transition: opacity 200ms ease-out;
+}
+
+/* --- Skeleton Loading Shimmer --- */
+.skeleton-shimmer {
+  background: linear-gradient(90deg, #EEF1F0 25%, #F8FAFC 50%, #EEF1F0 75%);
+  background-size: 200% 100%;
+  animation: brSkeletonShimmer 1.4s ease-in-out infinite;
+}
+
+/* --- Expandable Sections & Accordions --- */
+.expand-panel:not([hidden]) {
+  animation: brExpandReveal 240ms cubic-bezier(0.2, 0, 0, 1) both;
+}
+
+.chevron-rotate {
+  transition: transform 220ms cubic-bezier(0.2, 0, 0, 1);
+}
+
+/* --- Modals & Toasts (250-350ms) --- */
+.modal-backdrop:not([hidden]) {
+  animation: brFadeIn 200ms ease-out both;
+}
+
+.modal-panel {
+  animation: brScaleIn 260ms cubic-bezier(0.2, 0, 0, 1) both;
+}
+
+.toast-enter:not([hidden]) {
+  animation: brToastIn 260ms cubic-bezier(0.2, 0, 0, 1) both;
+}
+
+/* --- Evidence Highlighting & Conflict Reveal --- */
+.evidence-highlight {
+  transition: background-color 220ms ease-out, box-shadow 220ms ease-out;
+}
+
+.evidence-highlight.is-active {
+  animation: brEvidencePulse 900ms ease-out 1;
+}
+
+.comparison-reveal:not([hidden]) {
+  animation: brScaleIn 320ms cubic-bezier(0.2, 0, 0, 1) both;
+}
+
+.connector-line {
+  stroke-dasharray: 120;
+  stroke-dashoffset: 0;
+  animation: brDrawLine 400ms cubic-bezier(0.2, 0, 0, 1) both;
+}
+
+/* --- Success Checkmark & Save Feedback --- */
+.check-draw path,
+.check-draw polyline {
+  stroke-dasharray: 32;
+  stroke-dashoffset: 0;
+  animation: brDrawCheck 340ms cubic-bezier(0.2, 0, 0, 1) both;
+}
+
+.save-feedback-pulse {
+  animation: brSavePulse 300ms cubic-bezier(0.2, 0, 0, 1) both;
+}
+
+/* --- Progress & Step Indicators --- */
+.progress-fill {
+  transition: width 380ms cubic-bezier(0.2, 0, 0, 1);
+}
+
+.step-dot {
+  transition:
+    background-color 220ms ease-out,
+    border-color 220ms ease-out,
+    color 220ms ease-out,
+    transform 220ms cubic-bezier(0.2, 0, 0, 1);
+}
+
+/* --- Accessibility: Respect Reduced Motion --- */
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}
+</style>
+  <style>
+    .material-symbols-outlined, .material-symbols-rounded, .material-symbols-sharp, .material-icons {
+      display: inline-block;
+      width: 1em;
+      height: 1em;
+      line-height: 1 !important;
+      box-sizing: content-box;
+      overflow: hidden;
+      white-space: nowrap;
+      direction: ltr;
+      vertical-align: middle;
+    }
+    [hidden] { display: none !important; }
+
+    @keyframes staggerFadeUp {
+      from {
+        opacity: 0;
+        transform: translateY(10px);
+      }
+      to {
+        opacity: 1;
+        transform: translateY(0);
+      }
+    }
+
+    @keyframes evidencePulse {
+      0%, 100% {
+        box-shadow: 0 0 0 0 rgba(13, 148, 136, 0.35);
+      }
+      50% {
+        box-shadow: 0 0 0 5px rgba(13, 148, 136, 0.15);
+      }
+    }
+
+    .req-card-animate {
+      animation: staggerFadeUp 0.36s cubic-bezier(0.16, 1, 0.3, 1) both;
+    }
+
+    .evidence-active {
+      outline: 2px solid #0D9488;
+      outline-offset: 2px;
+      border-radius: 4px;
+      animation: evidencePulse 1.4s ease-in-out 2;
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      .req-card-animate,
+      .evidence-active {
+        animation: none !important;
+        transition: none !important;
+      }
+    }
+  </style>
+</head>
+<body class="bg-surface text-on-surface font-body antialiased selection:bg-mint-accent selection:text-on-mint-accent">
+  <div class="min-h-screen flex bg-surface">
+
+    <!-- Mobile Sidebar Backdrop -->
+    <div id="mobile-sidebar-backdrop" hidden class="fixed inset-0 z-40 bg-on-surface/40 backdrop-blur-xs lg:hidden"></div>
+
+    <!-- Collapsible Authenticated Sidebar (Shell Parity) -->
+    <aside id="app-sidebar" aria-label="Workspace Navigation" class="fixed inset-y-0 left-0 z-50 w-64 bg-surface-card border-r border-outline min-h-screen flex flex-col justify-between transition-transform duration-surface-enter -translate-x-full lg:static lg:translate-x-0 shrink-0">
+      <div class="flex flex-col gap-gutter-md p-gutter-md">
+        <div class="flex items-center justify-between gap-gutter-sm px-1 py-1">
+          <a href="../landing-page/LandingPage.html" class="flex items-center gap-gutter-sm min-w-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary-teal rounded-sm">
+            <div class="w-9 h-9 rounded-md bg-gradient-to-br from-primary to-primary-teal flex items-center justify-center shadow-sm shrink-0">
+              <svg width="20" height="20" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+                <rect x="4" y="4" width="11" height="14" rx="2.5" stroke="#FFFFFF" stroke-width="2"></rect>
+                <path d="M9 9H12M9 13H11" stroke="#CCFBF1" stroke-width="2" stroke-linecap="round"></path>
+                <rect x="10" y="7" width="10" height="13" rx="2.5" fill="#0F766E" stroke="#CCFBF1" stroke-width="1.75"></rect>
+                <path d="M13 12L14.5 13.5L17.5 10.5" stroke="#FFFFFF" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"></path>
+              </svg>
+            </div>
+            <div class="sidebar-label flex items-baseline gap-1.5 truncate">
+              <span class="font-title text-title-md text-on-surface" data-design-text-token="title-md">BriefReady</span>
+            </div>
+          </a>
+
+          <button id="sidebar-collapse-btn" type="button" aria-label="Collapse sidebar" class="hidden lg:inline-flex items-center justify-center w-8 h-8 rounded-sm text-on-surface-muted hover:text-on-surface hover:bg-surface-subtle focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary-teal">
+            <span class="material-symbols-outlined text-[18px]">dock_to_right</span>
+          </button>
+
+          <button id="mobile-sidebar-close" type="button" aria-label="Close navigation menu" class="lg:hidden inline-flex items-center justify-center w-8 h-8 rounded-sm text-on-surface-muted hover:text-on-surface hover:bg-surface-subtle">
+            <span class="material-symbols-outlined text-[20px]">close</span>
+          </button>
+        </div>
+
+        <nav class="flex flex-col gap-1" aria-label="Main">
+          <a href="../user-dashboard/UserDashboard.html" class="flex items-center gap-gutter-sm px-3 py-2.5 rounded-md text-on-surface-muted hover:text-on-surface hover:bg-surface-subtle font-label text-label-md transition-colors duration-state-change">
+            <span class="material-symbols-outlined text-[20px] shrink-0" aria-hidden="true">dashboard</span>
+            <span class="sidebar-label" data-design-text-token="label-md">Overview</span>
+          </a>
+          <a href="../request-analyzer/RequestAnalyzer.html" aria-current="page" class="flex items-center gap-gutter-sm px-3 py-2.5 rounded-md bg-mint-accent/70 text-on-mint-accent font-label text-label-md">
+            <span class="material-symbols-outlined text-[20px] shrink-0" aria-hidden="true">add_box</span>
+            <span class="sidebar-label" data-design-text-token="label-md">New Project</span>
+          </a>
+          <a href="../project-history/ProjectHistory.html" class="flex items-center gap-gutter-sm px-3 py-2.5 rounded-md text-on-surface-muted hover:text-on-surface hover:bg-surface-subtle font-label text-label-md transition-colors duration-state-change">
+            <span class="material-symbols-outlined text-[20px] shrink-0" aria-hidden="true">folder_open</span>
+            <span class="sidebar-label" data-design-text-token="label-md">Project History</span>
+          </a>
+          <a href="../intenttwin-workspace/IntentTwinWorkspace.html" class="flex items-center gap-gutter-sm px-3 py-2.5 rounded-md text-on-surface-muted hover:text-on-surface hover:bg-surface-subtle font-label text-label-md transition-colors duration-state-change">
+            <span class="material-symbols-outlined text-[20px] shrink-0" aria-hidden="true">compare_arrows</span>
+            <span class="sidebar-label" data-design-text-token="label-md">IntentTwin</span>
+          </a>
+          <a href="../settings/Settings.html" class="flex items-center gap-gutter-sm px-3 py-2.5 rounded-md text-on-surface-muted hover:text-on-surface hover:bg-surface-subtle font-label text-label-md transition-colors duration-state-change">
+            <span class="material-symbols-outlined text-[20px] shrink-0" aria-hidden="true">settings</span>
+            <span class="sidebar-label" data-design-text-token="label-md">Settings</span>
+          </a>
+          <a href="../help-center/HelpCenter.html" class="flex items-center gap-gutter-sm px-3 py-2.5 rounded-md text-on-surface-muted hover:text-on-surface hover:bg-surface-subtle font-label text-label-md transition-colors duration-state-change">
+            <span class="material-symbols-outlined text-[20px] shrink-0" aria-hidden="true">help</span>
+            <span class="sidebar-label" data-design-text-token="label-md">Help Center</span>
+          </a>
+        </nav>
+      </div>
+
+      <div class="p-gutter-md border-t border-outline">
+        <div class="flex items-center justify-between gap-gutter-sm p-2 rounded-md bg-surface border border-outline">
+          <div class="flex items-center gap-gutter-sm min-w-0">
+            <div class="w-8 h-8 rounded-full bg-primary text-on-primary flex items-center justify-center font-label text-label-sm shrink-0">
+              <span data-design-text-token="label-sm">ML</span>
+            </div>
+            <div class="sidebar-label flex flex-col min-w-0">
+              <span class="font-label text-label-md text-on-surface truncate" data-design-text-token="label-md">Maya Lin</span>
+              <span class="font-body text-body-sm text-on-surface-muted truncate" data-design-text-token="body-sm">Freelancer</span>
+            </div>
+          </div>
+          <a href="../login/Login.html" aria-label="Account menu" class="sidebar-label text-on-surface-muted hover:text-on-surface p-1 rounded-sm">
+            <span class="material-symbols-outlined text-[18px]">unfold_more</span>
+          </a>
+        </div>
+      </div>
+    </aside>
+
+    <!-- Main Workspace Column -->
+    <div class="flex-1 flex flex-col min-w-0">
+
+      <!-- Top Navigation Bar -->
+      <header class="sticky top-0 z-30 h-16 bg-surface-card/90 backdrop-blur-md border-b border-outline px-gutter-md md:px-gutter-lg flex items-center justify-between gap-gutter-md">
+        <div class="flex items-center gap-gutter-sm min-w-0">
+          <button id="mobile-sidebar-toggle" type="button" aria-label="Open navigation menu" class="lg:hidden inline-flex items-center justify-center w-10 h-10 rounded-md border border-outline bg-surface-card text-on-surface hover:bg-surface-subtle shrink-0">
+            <span class="material-symbols-outlined text-[22px]">menu</span>
+          </button>
+          <span class="font-label text-label-md text-on-surface-muted truncate" data-design-text-token="label-md">Workspace / Requirement Analysis</span>
+        </div>
+
+        <div class="flex items-center gap-gutter-sm shrink-0">
+          <span class="hidden sm:inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-mint-tint border border-mint-accent text-on-mint-accent font-label text-label-sm" data-design-text-token="label-sm">
+            <span class="material-symbols-outlined text-[14px]" aria-hidden="true">verified_user</span>
+            Evidence-Backed
+          </span>
+        </div>
+      </header>
+
+      <!-- Main Content -->
+      <main class="flex-1 max-w-[1440px] w-full mx-auto px-gutter-md md:px-gutter-lg py-gutter-lg flex flex-col gap-gutter-lg">
+
+        <!-- Project Header & Primary Workflow Actions -->
+        <section aria-labelledby="analysis-heading" class="bg-surface-card border border-outline rounded-xl p-gutter-md md:p-gutter-lg shadow-xs flex flex-col gap-gutter-md">
+          <div class="flex flex-col xl:flex-row xl:items-center xl:justify-between gap-gutter-md">
+            <div class="flex flex-col gap-1">
+              <div class="flex flex-wrap items-center gap-gutter-sm">
+                <span class="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full bg-information-bg text-on-information-bg font-label text-label-sm" data-design-text-token="label-sm">
+                  <span class="material-symbols-outlined text-[14px]" aria-hidden="true">science</span>
+                  Illustrative Analysis
+                </span>
+                <span class="font-body text-body-sm text-on-surface-muted" data-design-text-token="body-sm">Appointment Booking • Analyzed just now</span>
+              </div>
+              <h1 id="analysis-heading" class="font-headline text-headline-lg-mobile md:text-headline-lg text-on-surface" data-design-text-token="headline-lg">
+                Northstar Clinic — Patient Booking Portal
+              </h1>
+            </div>
+
+            <!-- Action Toolbar -->
+            <div class="flex flex-wrap items-center gap-gutter-sm">
+              <button id="copy-reqs-btn" type="button" class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-md border border-outline bg-surface-card text-on-surface hover:bg-surface-subtle font-label text-label-md transition-colors duration-state-change focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary-teal">
+                <span class="material-symbols-outlined text-[18px]" aria-hidden="true">content_copy</span>
+                <span id="copy-reqs-label" data-design-text-token="label-md">Copy Requirements</span>
+              </button>
+
+              <button id="clarification-btn" type="button" class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-md border border-outline bg-surface-card text-on-surface hover:bg-surface-subtle font-label text-label-md transition-colors duration-state-change focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary-teal">
+                <span class="material-symbols-outlined text-[18px] text-on-unclear-bg" aria-hidden="true">quiz</span>
+                <span data-design-text-token="label-md">Review Clarification Questions</span>
+              </button>
+
+              <button id="open-intenttwin-btn" type="button" class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-md border border-primary-teal/40 bg-mint-tint text-on-mint-accent hover:bg-mint-accent/60 font-label text-label-md transition-colors duration-state-change focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary-teal">
+                <span class="material-symbols-outlined text-[18px]" aria-hidden="true">compare_arrows</span>
+                <span data-design-text-token="label-md">Open IntentTwin</span>
+              </button>
+
+              <button id="generate-brief-btn" type="button" class="inline-flex items-center gap-1.5 px-4 py-2 rounded-md bg-primary text-on-primary hover:bg-primary-teal font-label text-label-md shadow-xs transition-colors duration-state-change focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary-teal">
+                <span class="material-symbols-outlined text-[18px]" aria-hidden="true">description</span>
+                <span data-design-text-token="label-md">Generate Draft Brief</span>
+              </button>
+            </div>
+          </div>
+
+          <!-- Requirements Summary Visualization (Calculated Dynamically) -->
+          <div class="pt-gutter-md border-t border-outline flex flex-col gap-gutter-sm">
+            <div class="flex flex-wrap items-center justify-between gap-gutter-sm">
+              <div class="flex items-center gap-gutter-sm">
+                <span class="font-title text-title-md text-on-surface" data-design-text-token="title-md">Analysis Summary</span>
+                <span id="summary-total-badge" class="px-2 py-0.5 rounded-full bg-surface-subtle text-on-surface font-label text-label-sm" data-design-text-token="label-sm">10 items extracted</span>
+              </div>
+              <span class="font-body text-body-sm text-on-surface-muted" data-design-text-token="body-sm">AI never promotes assumptions—unclear or missing items require confirmation.</span>
+            </div>
+
+            <!-- Proportional Stacked Bar -->
+            <div id="summary-bar" class="w-full h-3 rounded-full bg-surface-subtle overflow-hidden flex gap-0.5" role="img" aria-label="Requirements classification breakdown">
+              <div id="bar-confirmed" class="h-full bg-confirmed transition-all duration-300" style="width: 30%;"></div>
+              <div id="bar-unclear" class="h-full bg-unclear transition-all duration-300" style="width: 30%;"></div>
+              <div id="bar-missing" class="h-full bg-missing transition-all duration-300" style="width: 30%;"></div>
+              <div id="bar-excluded" class="h-full bg-on-surface-muted transition-all duration-300" style="width: 10%;"></div>
+            </div>
+
+            <!-- Legend & Live Counts -->
+            <div class="grid grid-cols-2 sm:grid-cols-4 gap-gutter-sm pt-1">
+              <div class="flex items-center justify-between gap-2 px-3 py-2 rounded-md bg-confirmed-bg/50 border border-confirmed/20">
+                <div class="flex items-center gap-2">
+                  <span class="w-2.5 h-2.5 rounded-full bg-confirmed shrink-0"></span>
+                  <span class="font-label text-label-sm text-on-confirmed-bg" data-design-text-token="label-sm">Confirmed</span>
+                </div>
+                <span id="stat-confirmed" class="font-title text-title-md text-on-confirmed-bg" data-design-text-token="title-md">3</span>
+              </div>
+
+              <div class="flex items-center justify-between gap-2 px-3 py-2 rounded-md bg-unclear-bg/60 border border-unclear/20">
+                <div class="flex items-center gap-2">
+                  <span class="w-2.5 h-2.5 rounded-full bg-unclear shrink-0"></span>
+                  <span class="font-label text-label-sm text-on-unclear-bg" data-design-text-token="label-sm">Unclear</span>
+                </div>
+                <span id="stat-unclear" class="font-title text-title-md text-on-unclear-bg" data-design-text-token="title-md">3</span>
+              </div>
+
+              <div class="flex items-center justify-between gap-2 px-3 py-2 rounded-md bg-missing-bg/50 border border-missing/20">
+                <div class="flex items-center gap-2">
+                  <span class="w-2.5 h-2.5 rounded-full bg-missing shrink-0"></span>
+                  <span class="font-label text-label-sm text-on-missing-bg" data-design-text-token="label-sm">Missing</span>
+                </div>
+                <span id="stat-missing" class="font-title text-title-md text-on-missing-bg" data-design-text-token="title-md">3</span>
+              </div>
+
+              <div class="flex items-center justify-between gap-2 px-3 py-2 rounded-md bg-surface-subtle border border-outline">
+                <div class="flex items-center gap-2">
+                  <span class="w-2.5 h-2.5 rounded-full bg-on-surface-muted shrink-0"></span>
+                  <span class="font-label text-label-sm text-on-surface" data-design-text-token="label-sm">Excluded</span>
+                </div>
+                <span id="stat-excluded" class="font-title text-title-md text-on-surface" data-design-text-token="title-md">1</span>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <!-- Action Feedback Banner (Hidden by default) -->
+        <div id="action-toast" hidden role="status" class="flex items-center justify-between gap-gutter-sm px-gutter-md py-3 rounded-lg bg-mint-tint border border-primary-teal/40 text-on-mint-accent">
+          <div class="flex items-center gap-gutter-sm">
+            <span class="material-symbols-outlined text-[18px]" aria-hidden="true">check_circle</span>
+            <span id="action-toast-text" class="font-label text-label-md" data-design-text-token="label-md">Action completed.</span>
+          </div>
+          <button id="action-toast-close" type="button" aria-label="Dismiss notice" class="text-on-mint-accent hover:opacity-75">
+            <span class="material-symbols-outlined text-[18px]">close</span>
+          </button>
+        </div>
+
+        <!-- Split-Screen Workspace -->
+        <div class="grid grid-cols-1 lg:grid-cols-12 gap-gutter-lg items-start">
+
+          <!-- LEFT PANEL: Original Request with Evidence Highlights -->
+          <section aria-labelledby="left-panel-heading" class="lg:col-span-5 bg-surface-card border border-outline rounded-xl shadow-xs flex flex-col lg:sticky lg:top-20 lg:max-h-[calc(100vh-6rem)]">
+            <div class="p-gutter-md border-b border-outline flex flex-col gap-gutter-sm shrink-0">
+              <div class="flex flex-wrap items-center justify-between gap-gutter-sm">
+                <div class="flex items-center gap-gutter-sm min-w-0">
+                  <span class="material-symbols-outlined text-[20px] text-primary shrink-0" aria-hidden="true">article</span>
+                  <h2 id="left-panel-heading" class="font-title text-title-lg text-on-surface truncate" data-design-text-token="title-lg">Original Client Request</h2>
+                </div>
+                <span class="font-label text-label-sm text-on-surface-muted shrink-0" data-design-text-token="label-sm">Source Evidence</span>
+              </div>
+
+              <!-- Highlight Legend -->
+              <div class="flex flex-wrap items-center gap-gutter-md text-body-sm font-body text-on-surface-muted">
+                <span class="inline-flex items-center gap-1.5">
+                  <span class="w-3 h-3 rounded-xs bg-confirmed-bg border border-confirmed inline-block"></span>
+                  <span class="text-on-confirmed-bg font-label text-label-sm" data-design-text-token="label-sm">Confirmed evidence</span>
+                </span>
+                <span class="inline-flex items-center gap-1.5">
+                  <span class="w-3 h-3 rounded-xs bg-unclear-bg border border-unclear inline-block"></span>
+                  <span class="text-on-unclear-bg font-label text-label-sm" data-design-text-token="label-sm">Unclear expression</span>
+                </span>
+              </div>
+            </div>
+
+            <!-- Scrollable Client Message Body -->
+            <div id="original-request-body" class="p-gutter-md md:p-gutter-lg overflow-y-auto flex flex-col gap-gutter-md font-body text-body-md text-on-surface leading-relaxed">
+              <p class="text-label-sm font-label text-on-surface-muted uppercase tracking-wider" data-design-text-token="label-sm">From: Dr. Elena Vance (Northstar Clinic) — Email</p>
+
+              <p>
+                Hi Maya, thanks for hopping on the intro call earlier. We need to replace our outdated clinic website with a
+                <mark id="ev-1" data-req-id="req-1" class="px-1 py-0.5 rounded-xs bg-confirmed-bg text-on-confirmed-bg border-b-2 border-confirmed cursor-pointer transition-all">patient appointment booking portal with a 3-step booking flow (specialty, clinician, time slot)</mark>
+                and automated confirmation emails.
+              </p>
+
+              <p>
+                Patients should be able to
+                <mark id="ev-2" data-req-id="req-2" class="px-1 py-0.5 rounded-xs bg-confirmed-bg text-on-confirmed-bg border-b-2 border-confirmed cursor-pointer transition-all">view upcoming appointments and reschedule up to 24 hours before their visit</mark>.
+                For the visual style, we want it to feel
+                <mark id="ev-3" data-req-id="req-3" class="px-1 py-0.5 rounded-xs bg-unclear-bg text-on-unclear-bg border-b-2 border-unclear cursor-pointer transition-all">clean, trustworthy, and modern like top healthcare apps</mark>,
+                using our existing teal and white clinic branding.
+              </p>
+
+              <p>
+                <mark id="ev-4" data-req-id="req-4" class="px-1 py-0.5 rounded-xs bg-confirmed-bg text-on-confirmed-bg border-b-2 border-confirmed cursor-pointer transition-all">Our internal team will provide all clinic photos, doctor bios, and service descriptions</mark>
+                before development starts. Also, please note that
+                <mark id="ev-5" data-req-id="req-5" class="px-1 py-0.5 rounded-xs bg-confirmed-bg text-on-confirmed-bg border-b-2 border-confirmed cursor-pointer transition-all">we do not need online insurance claims processing or telehealth video calls in this phase</mark>.
+              </p>
+
+              <p>
+                We are hoping to
+                <mark id="ev-6" data-req-id="req-6" class="px-1 py-0.5 rounded-xs bg-unclear-bg text-on-unclear-bg border-b-2 border-unclear cursor-pointer transition-all">launch sometime before our spring campaign kicks off</mark>,
+                and the site needs to
+                <mark id="ev-7" data-req-id="req-7" class="px-1 py-0.5 rounded-xs bg-unclear-bg text-on-unclear-bg border-b-2 border-unclear cursor-pointer transition-all">work smoothly on phones and pass basic healthcare privacy checks</mark>.
+                Let us know what you need from us to get started!
+              </p>
+
+              <div id="no-quote-notice" hidden class="mt-2 p-3 rounded-md bg-missing-bg/70 border border-missing/30 text-on-missing-bg flex items-start gap-2">
+                <span class="material-symbols-outlined text-[18px] shrink-0 mt-0.5" aria-hidden="true">info</span>
+                <span class="font-body text-body-sm" data-design-text-token="body-sm">Selected item is a <strong>Missing Decision</strong>—no source quotation exists in the client&#39;s message.</span>
+              </div>
+            </div>
+          </section>
+
+          <!-- RIGHT PANEL: Requirement Results -->
+          <section aria-labelledby="right-panel-heading" class="lg:col-span-7 flex flex-col gap-gutter-md">
+
+            <!-- Filter & Controls Bar -->
+            <div class="bg-surface-card border border-outline rounded-xl p-gutter-md shadow-xs flex flex-col gap-gutter-md">
+              <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-gutter-sm">
+                <div>
+                  <h2 id="right-panel-heading" class="font-title text-title-lg text-on-surface" data-design-text-token="title-lg">Extracted Requirements</h2>
+                  <p class="font-body text-body-sm text-on-surface-muted" data-design-text-token="body-sm">Click any card to highlight its source evidence on the left, or edit classifications inline.</p>
+                </div>
+
+                <!-- Category Filter Select -->
+                <div class="flex items-center gap-2 shrink-0">
+                  <label for="category-filter" class="font-label text-label-sm text-on-surface-muted" data-design-text-token="label-sm">Category:</label>
+                  <select id="category-filter" class="rounded-md border border-outline bg-surface text-on-surface font-label text-label-sm py-1.5 pl-2.5 pr-8 focus:border-primary-teal focus:ring-primary-teal">
+                    <option value="all">All Categories</option>
+                    <option value="Deliverables">Deliverables</option>
+                    <option value="Features">Features</option>
+                    <option value="Design">Design</option>
+                    <option value="Deadline">Deadline</option>
+                    <option value="Content">Content</option>
+                    <option value="Responsibilities">Responsibilities</option>
+                    <option value="Constraints">Constraints</option>
+                    <option value="Acceptance Criteria">Acceptance Criteria</option>
+                  </select>
+                </div>
+              </div>
+
+              <!-- Classification Filter Tabs -->
+              <div class="flex flex-wrap items-center gap-1.5" role="tablist" aria-label="Filter requirements by classification">
+                <button type="button" role="tab" aria-selected="true" data-filter="all" class="filter-tab px-3 py-1.5 rounded-full bg-primary text-on-primary font-label text-label-sm transition-colors">
+                  All (<span class="count-all">10</span>)
+                </button>
+                <button type="button" role="tab" aria-selected="false" data-filter="confirmed" class="filter-tab px-3 py-1.5 rounded-full bg-surface-subtle text-on-surface hover:bg-confirmed-bg/60 font-label text-label-sm transition-colors">
+                  Confirmed (<span class="count-confirmed">3</span>)
+                </button>
+                <button type="button" role="tab" aria-selected="false" data-filter="unclear" class="filter-tab px-3 py-1.5 rounded-full bg-surface-subtle text-on-surface hover:bg-unclear-bg/60 font-label text-label-sm transition-colors">
+                  Unclear (<span class="count-unclear">3</span>)
+                </button>
+                <button type="button" role="tab" aria-selected="false" data-filter="missing" class="filter-tab px-3 py-1.5 rounded-full bg-surface-subtle text-on-surface hover:bg-missing-bg/60 font-label text-label-sm transition-colors">
+                  Missing (<span class="count-missing">3</span>)
+                </button>
+                <button type="button" role="tab" aria-selected="false" data-filter="excluded" class="filter-tab px-3 py-1.5 rounded-full bg-surface-subtle text-on-surface hover:bg-outline font-label text-label-sm transition-colors">
+                  Excluded (<span class="count-excluded">1</span>)
+                </button>
+              </div>
+            </div>
+
+            <!-- Requirement Cards List Container -->
+            <div id="requirements-list" class="flex flex-col gap-gutter-md">
+              <!-- Cards rendered dynamically by inline JS for live editing, filtering, and summary sync -->
+            </div>
+
+          </section>
+
+        </div>
+      </main>
+    </div>
+  </div>
+
+  <script>
+    (function () {
+      // Sidebar toggle parity
+      var sidebar = document.getElementById('app-sidebar');
+      var backdrop = document.getElementById('mobile-sidebar-backdrop');
+      var openBtn = document.getElementById('mobile-sidebar-toggle');
+      var closeBtn = document.getElementById('mobile-sidebar-close');
+      var collapseBtn = document.getElementById('sidebar-collapse-btn');
+      var collapsed = false;
+
+      function openMobileSidebar() {
+        sidebar.classList.remove('-translate-x-full');
+        backdrop.removeAttribute('hidden');
+      }
+      function closeMobileSidebar() {
+        sidebar.classList.add('-translate-x-full');
+        backdrop.setAttribute('hidden', '');
+      }
+
+      if (openBtn) openBtn.addEventListener('click', openMobileSidebar);
+      if (closeBtn) closeBtn.addEventListener('click', closeMobileSidebar);
+      if (backdrop) backdrop.addEventListener('click', closeMobileSidebar);
+
+      if (collapseBtn) {
+        collapseBtn.addEventListener('click', function () {
+          collapsed = !collapsed;
+          sidebar.classList.toggle('w-64', !collapsed);
+          sidebar.classList.toggle('w-20', collapsed);
+          document.querySelectorAll('.sidebar-label').forEach(function (el) {
+            el.classList.toggle('hidden', collapsed);
+          });
+        });
+      }
+
+      // Requirement Analysis Data (Covers all 8 categories & all 4 classifications; Missing items strictly have no invented quotes)
+      var requirements = [
+        {
+          id: 'req-1',
+          title: '3-Step Patient Appointment Booking Flow',
+          classification: 'confirmed',
+          category: 'Deliverables',
+          evidenceId: 'ev-1',
+          quote: 'patient appointment booking portal with a 3-step booking flow (specialty, clinician, time slot)',
+          evidenceContext: 'Explicitly requested as the core deliverable replacing the outdated clinic website, including automated confirmation emails.',
+          explanation: 'The client named the exact 3-step booking sequence (specialty, clinician, time slot) and confirmation email output.'
+        },
+        {
+          id: 'req-2',
+          title: 'Self-Service Rescheduling (24-Hour Cutoff)',
+          classification: 'confirmed',
+          category: 'Features',
+          evidenceId: 'ev-2',
+          quote: 'view upcoming appointments and reschedule up to 24 hours before their visit',
+          evidenceContext: 'Included in the patient portal feature list with a clear 24-hour policy boundary.',
+          explanation: 'Clear functional rule specifying both viewing upcoming visits and the 24-hour rescheduling window.'
+        },
+        {
+          id: 'req-4',
+          title: 'Client-Supplied Clinic Media & Copy',
+          classification: 'confirmed',
+          category: 'Responsibilities',
+          evidenceId: 'ev-4',
+          quote: 'Our internal team will provide all clinic photos, doctor bios, and service descriptions',
+          evidenceContext: 'Client explicitly took ownership of supplying all photography and written service content prior to build.',
+          explanation: 'Content ownership is clearly assigned to the client team before development starts.'
+        },
+        {
+          id: 'req-3',
+          title: 'Visual Direction & Branding Interpretation',
+          classification: 'unclear',
+          category: 'Design',
+          evidenceId: 'ev-3',
+          quote: 'clean, trustworthy, and modern like top healthcare apps',
+          evidenceContext: 'Client referenced subjective adjectives and existing teal/white clinic branding without specific layout or component examples.',
+          explanation: '"Clean, trustworthy, and modern" is subjective. Needs visual reference alignment or IntentTwin comparison before UI design.'
+        },
+        {
+          id: 'req-6',
+          title: 'Target Launch Window ("Before Spring Campaign")',
+          classification: 'unclear',
+          category: 'Deadline',
+          evidenceId: 'ev-6',
+          quote: 'launch sometime before our spring campaign kicks off',
+          evidenceContext: 'No calendar date or milestone schedule was provided for the spring campaign.',
+          explanation: 'Relative timeframe without a fixed launch date; requires an exact target date and review buffer.'
+        },
+        {
+          id: 'req-7',
+          title: 'Mobile Support & Healthcare Privacy Scope',
+          classification: 'unclear',
+          category: 'Constraints',
+          evidenceId: 'ev-7',
+          quote: 'work smoothly on phones and pass basic healthcare privacy checks',
+          evidenceContext: 'Mentions mobile responsiveness and privacy checks without naming specific compliance standards (e.g., HIPAA, PIPEDA) or target devices.',
+          explanation: '"Basic healthcare privacy checks" is ambiguous and carries legal/architecture risk until the exact standard is confirmed.'
+        },
+        {
+          id: 'req-8',
+          title: 'Patient Authentication & Guest Booking Policy',
+          classification: 'missing',
+          category: 'Features',
+          evidenceId: null,
+          quote: null,
+          evidenceContext: null,
+          explanation: 'The request does not state whether patients must create an account to book or if guest booking with email/SMS verification is allowed.'
+        },
+        {
+          id: 'req-9',
+          title: 'Clinic Content Handoff Format & Multilingual Needs',
+          classification: 'missing',
+          category: 'Content',
+          evidenceId: null,
+          quote: null,
+          evidenceContext: null,
+          explanation: 'No mention of whether doctor bios and booking screens are English-only or require multiple languages.'
+        },
+        {
+          id: 'req-10',
+          title: 'Sign-Off & Launch Acceptance Criteria',
+          classification: 'missing',
+          category: 'Acceptance Criteria',
+          evidenceId: null,
+          quote: null,
+          evidenceContext: null,
+          explanation: 'No definition of what testing, browser support, or stakeholder sign-off marks the portal ready for launch.'
+        },
+        {
+          id: 'req-5',
+          title: 'Online Insurance Claims & Telehealth Video',
+          classification: 'excluded',
+          category: 'Deliverables',
+          evidenceId: 'ev-5',
+          quote: 'we do not need online insurance claims processing or telehealth video calls in this phase',
+          evidenceContext: 'Explicitly ruled out of Phase 1 scope by the client.',
+          explanation: 'Client explicitly excluded both insurance claims and telehealth video calls from the current scope.'
+        }
+      ];
+
+      var activeFilter = 'all';
+      var activeCategory = 'all';
+      var activeSelectedId = null;
+      var editingId = null;
+      var expandedEvidence = {};
+
+      var badgeStyles = {
+        confirmed: {
+          label: 'Confirmed',
+          pill: 'bg-confirmed-bg text-on-confirmed-bg border border-confirmed/30',
+          icon: 'check_circle',
+          border: 'border-l-4 border-l-confirmed'
+        },
+        unclear: {
+          label: 'Unclear',
+          pill: 'bg-unclear-bg text-on-unclear-bg border border-unclear/30',
+          icon: 'help',
+          border: 'border-l-4 border-l-unclear'
+        },
+        missing: {
+          label: 'Missing',
+          pill: 'bg-missing-bg text-on-missing-bg border border-missing/30',
+          icon: 'error',
+          border: 'border-l-4 border-l-missing'
+        },
+        excluded: {
+          label: 'Excluded',
+          pill: 'bg-surface-subtle text-on-surface border border-outline-strong',
+          icon: 'block',
+          border: 'border-l-4 border-l-on-surface-muted'
+        }
+      };
+
+      function updateSummary() {
+        var counts = { confirmed: 0, unclear: 0, missing: 0, excluded: 0 };
+        requirements.forEach(function (r) {
+          if (counts[r.classification] !== undefined) counts[r.classification]++;
+        });
+        var total = requirements.length || 1;
+
+        document.getElementById('summary-total-badge').textContent = requirements.length + ' items extracted';
+        document.getElementById('stat-confirmed').textContent = counts.confirmed;
+        document.getElementById('stat-unclear').textContent = counts.unclear;
+        document.getElementById('stat-missing').textContent = counts.missing;
+        document.getElementById('stat-excluded').textContent = counts.excluded;
+
+        document.getElementById('bar-confirmed').style.width = ((counts.confirmed / total) * 100) + '%';
+        document.getElementById('bar-unclear').style.width = ((counts.unclear / total) * 100) + '%';
+        document.getElementById('bar-missing').style.width = ((counts.missing / total) * 100) + '%';
+        document.getElementById('bar-excluded').style.width = ((counts.excluded / total) * 100) + '%';
+
+        document.querySelectorAll('.count-all').forEach(function (el) { el.textContent = requirements.length; });
+        document.querySelectorAll('.count-confirmed').forEach(function (el) { el.textContent = counts.confirmed; });
+        document.querySelectorAll('.count-unclear').forEach(function (el) { el.textContent = counts.unclear; });
+        document.querySelectorAll('.count-missing').forEach(function (el) { el.textContent = counts.missing; });
+        document.querySelectorAll('.count-excluded').forEach(function (el) { el.textContent = counts.excluded; });
+      }
+
+      function highlightSourceEvidence(req) {
+        document.querySelectorAll('#original-request-body mark').forEach(function (m) {
+          m.classList.remove('evidence-active');
+        });
+        var noQuoteNotice = document.getElementById('no-quote-notice');
+
+        if (req.classification === 'missing' || !req.evidenceId) {
+          noQuoteNotice.removeAttribute('hidden');
+          noQuoteNotice.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+          return;
+        }
+
+        noQuoteNotice.setAttribute('hidden', '');
+        var markEl = document.getElementById(req.evidenceId);
+        if (markEl) {
+          markEl.classList.add('evidence-active');
+          markEl.scrollIntoView({ behavior: 'smooth', block: 'center' });
+        }
+      }
+
+      function renderRequirements() {
+        var list = document.getElementById('requirements-list');
+        list.innerHTML = '';
+
+        var filtered = requirements.filter(function (r) {
+          var matchClass = activeFilter === 'all' || r.classification === activeFilter;
+          var matchCat = activeCategory === 'all' || r.category === activeCategory;
+          return matchClass && matchCat;
+        });
+
+        if (filtered.length === 0) {
+          var emptyDiv = document.createElement('div');
+          emptyDiv.className = 'bg-surface-card border border-outline rounded-xl p-gutter-xl text-center flex flex-col items-center gap-gutter-sm';
+          emptyDiv.innerHTML = '<span class="material-symbols-outlined text-[32px] text-on-surface-muted" aria-hidden="true">filter_list_off</span>' +
+            '<p class="font-title text-title-md text-on-surface" data-design-text-token="title-md">No requirements match these filters</p>' +
+            '<p class="font-body text-body-sm text-on-surface-muted" data-design-text-token="body-sm">Try switching the classification tab or selecting All Categories.</p>';
+          list.appendChild(emptyDiv);
+          return;
+        }
+
+        filtered.forEach(function (req, idx) {
+          var style = badgeStyles[req.classification];
+          var isSelected = activeSelectedId === req.id;
+          var isEditing = editingId === req.id;
+          var isExpanded = !!expandedEvidence[req.id];
+
+          var card = document.createElement('article');
+          card.setAttribute('data-req-card', req.id);
+          card.style.animationDelay = (idx * 45) + 'ms';
+          card.className = 'req-card-animate bg-surface-card border rounded-xl p-gutter-md shadow-xs transition-all cursor-pointer ' +
+            style.border + ' ' +
+            (isSelected ? 'border-primary-teal ring-2 ring-primary-teal/20' : 'border-outline hover:border-outline-strong');
+
+          // Card Header Row
+          var headerHtml = '<div class="flex flex-wrap items-start justify-between gap-gutter-sm">' +
+            '<div class="flex flex-wrap items-center gap-2">' +
+              '<span class="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full font-label text-label-sm ' + style.pill + '" data-design-text-token="label-sm">' +
+                '<span class="material-symbols-outlined text-[14px]" aria-hidden="true">' + style.icon + '</span>' +
+                style.label +
+              '</span>' +
+              '<span class="inline-flex items-center px-2.5 py-0.5 rounded-full bg-surface-subtle text-on-surface font-label text-label-sm" data-design-text-token="label-sm">' +
+                req.category +
+              '</span>' +
+            '</div>' +
+            '<div class="flex items-center gap-1">' +
+              (req.evidenceId ? '<button type="button" data-locate-id="' + req.id + '" class="inline-flex items-center gap-1 px-2 py-1 rounded-sm text-primary hover:bg-mint-tint font-label text-label-sm" data-design-text-token="label-sm" title="Highlight in original request">' +
+                '<span class="material-symbols-outlined text-[15px]" aria-hidden="true">my_location</span>Locate' +
+              '</button>' : '') +
+              '<button type="button" data-edit-id="' + req.id + '" class="inline-flex items-center gap-1 px-2 py-1 rounded-sm text-on-surface-muted hover:text-on-surface hover:bg-surface-subtle font-label text-label-sm" data-design-text-token="label-sm">' +
+                '<span class="material-symbols-outlined text-[15px]" aria-hidden="true">' + (isEditing ? 'close' : 'edit') + '</span>' +
+                (isEditing ? 'Cancel' : 'Edit') +
+              '</button>' +
+            '</div>' +
+          '</div>';
+
+          // Title
+          var titleHtml = '<h3 class="mt-2 font-title text-title-md text-on-surface text-balance" data-design-text-token="title-md">' + req.title + '</h3>';
+
+          // Source Quotation Block (Strict rule: Missing displays "To be confirmed" with NO invented quote)
+          var quoteHtml = '';
+          if (req.classification === 'missing' || !req.quote) {
+            quoteHtml = '<div class="mt-2.5 px-3 py-2 rounded-md bg-missing-bg/40 border border-missing/20 flex flex-wrap items-center justify-between gap-2">' +
+              '<span class="font-label text-label-sm text-on-missing-bg" data-design-text-token="label-sm">Source Quotation: <strong>To be confirmed</strong></span>' +
+              '<span class="font-body text-body-sm text-on-missing-bg" data-design-text-token="body-sm">No source evidence in request</span>' +
+            '</div>';
+          } else {
+            quoteHtml = '<div class="mt-2.5 px-3 py-2 rounded-md bg-surface border border-outline flex flex-col gap-1.5">' +
+              '<div class="flex flex-wrap items-center justify-between gap-2">' +
+                '<span class="font-label text-label-sm text-on-surface-muted shrink-0" data-design-text-token="label-sm">Original Source Quotation</span>' +
+                '<button type="button" data-toggle-ev="' + req.id + '" class="font-label text-label-sm text-primary hover:underline shrink-0" data-design-text-token="label-sm">' +
+                  (isExpanded ? 'Hide context' : 'Expand evidence') +
+                '</button>' +
+              '</div>' +
+              '<blockquote class="font-body text-body-sm text-on-surface italic border-l-2 border-primary-teal pl-2.5" data-design-text-token="body-sm">“' + req.quote + '”</blockquote>' +
+              (isExpanded && req.evidenceContext ? '<p class="font-body text-body-sm text-on-surface-muted pt-1 border-t border-outline" data-design-text-token="body-sm">' + req.evidenceContext + '</p>' : '') +
+            '</div>';
+          }
+
+          // Explanation
+          var explanationHtml = '<p class="mt-2.5 font-body text-body-sm text-on-surface-muted" data-design-text-token="body-sm">' + req.explanation + '</p>';
+
+          // Inline Edit Panel
+          var editHtml = '';
+          if (isEditing) {
+            editHtml = '<div class="mt-3 pt-3 border-t border-outline flex flex-col sm:flex-row sm:items-end gap-gutter-sm bg-surface p-3 rounded-md" data-no-select="true">' +
+              '<div class="flex-1 flex flex-col gap-1">' +
+                '<label class="font-label text-label-sm text-on-surface" data-design-text-token="label-sm">Classification</label>' +
+                '<select data-edit-class="' + req.id + '" class="rounded-md border border-outline bg-surface-card text-on-surface font-body text-body-sm py-1.5 px-2.5 focus:border-primary-teal focus:ring-primary-teal">' +
+                  '<option value="confirmed"' + (req.classification === 'confirmed' ? ' selected' : '') + '>Confirmed</option>' +
+                  '<option value="unclear"' + (req.classification === 'unclear' ? ' selected' : '') + '>Unclear</option>' +
+                  '<option value="missing"' + (req.classification === 'missing' ? ' selected' : '') + '>Missing</option>' +
+                  '<option value="excluded"' + (req.classification === 'excluded' ? ' selected' : '') + '>Excluded</option>' +
+                '</select>' +
+              '</div>' +
+              '<div class="flex-1 flex flex-col gap-1">' +
+                '<label class="font-label text-label-sm text-on-surface" data-design-text-token="label-sm">Category</label>' +
+                '<select data-edit-cat="' + req.id + '" class="rounded-md border border-outline bg-surface-card text-on-surface font-body text-body-sm py-1.5 px-2.5 focus:border-primary-teal focus:ring-primary-teal">' +
+                  ['Deliverables','Features','Design','Deadline','Content','Responsibilities','Constraints','Acceptance Criteria'].map(function (cat) {
+                    return '<option value="' + cat + '"' + (req.category === cat ? ' selected' : '') + '>' + cat + '</option>';
+                  }).join('') +
+                '</select>' +
+              '</div>' +
+              '<button type="button" data-save-id="' + req.id + '" class="px-3.5 py-1.5 rounded-md bg-primary text-on-primary hover:bg-primary-teal font-label text-label-sm shrink-0" data-design-text-token="label-sm">Save Changes</button>' +
+            '</div>';
+          }
+
+          card.innerHTML = headerHtml + titleHtml + quoteHtml + explanationHtml + editHtml;
+
+          // Card click selects & highlights source evidence
+          card.addEventListener('click', function (e) {
+            if (e.target.closest('button') || e.target.closest('select') || e.target.closest('[data-no-select]')) return;
+            activeSelectedId = req.id;
+            highlightSourceEvidence(req);
+            renderRequirements();
+          });
+
+          list.appendChild(card);
+        });
+
+        // Wire card action buttons
+        list.querySelectorAll('[data-locate-id]').forEach(function (btn) {
+          btn.addEventListener('click', function (e) {
+            e.stopPropagation();
+            var id = btn.getAttribute('data-locate-id');
+            var req = requirements.find(function (r) { return r.id === id; });
+            if (req) {
+              activeSelectedId = id;
+              highlightSourceEvidence(req);
+              renderRequirements();
+            }
+          });
+        });
+
+        list.querySelectorAll('[data-toggle-ev]').forEach(function (btn) {
+          btn.addEventListener('click', function (e) {
+            e.stopPropagation();
+            var id = btn.getAttribute('data-toggle-ev');
+            expandedEvidence[id] = !expandedEvidence[id];
+            renderRequirements();
+          });
+        });
+
+        list.querySelectorAll('[data-edit-id]').forEach(function (btn) {
+          btn.addEventListener('click', function (e) {
+            e.stopPropagation();
+            var id = btn.getAttribute('data-edit-id');
+            editingId = (editingId === id) ? null : id;
+            renderRequirements();
+          });
+        });
+
+        list.querySelectorAll('[data-save-id]').forEach(function (btn) {
+          btn.addEventListener('click', function (e) {
+            e.stopPropagation();
+            var id = btn.getAttribute('data-save-id');
+            var req = requirements.find(function (r) { return r.id === id; });
+            if (!req) return;
+            var newClass = list.querySelector('[data-edit-class="' + id + '"]').value;
+            var newCat = list.querySelector('[data-edit-cat="' + id + '"]').value;
+            req.classification = newClass;
+            req.category = newCat;
+            editingId = null;
+            updateSummary();
+            renderRequirements();
+            showToast('Updated "' + req.title + '" classification to ' + badgeStyles[newClass].label + '.');
+          });
+        });
+      }
+
+      // Clicking highlighted text in Left Panel selects its requirement card
+      document.querySelectorAll('#original-request-body mark').forEach(function (mark) {
+        mark.addEventListener('click', function () {
+          var reqId = mark.getAttribute('data-req-id');
+          var req = requirements.find(function (r) { return r.id === reqId; });
+          if (req) {
+            activeFilter = 'all';
+            activeCategory = 'all';
+            document.getElementById('category-filter').value = 'all';
+            syncFilterTabs();
+            activeSelectedId = reqId;
+            highlightSourceEvidence(req);
+            renderRequirements();
+            var targetCard = document.querySelector('[data-req-card="' + reqId + '"]');
+            if (targetCard) targetCard.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+          }
+        });
+      });
+
+      function syncFilterTabs() {
+        document.querySelectorAll('.filter-tab').forEach(function (tab) {
+          var isMatch = tab.getAttribute('data-filter') === activeFilter;
+          tab.setAttribute('aria-selected', isMatch ? 'true' : 'false');
+          if (isMatch) {
+            tab.className = 'filter-tab px-3 py-1.5 rounded-full bg-primary text-on-primary font-label text-label-sm transition-colors';
+          } else {
+            tab.className = 'filter-tab px-3 py-1.5 rounded-full bg-surface-subtle text-on-surface hover:bg-outline font-label text-label-sm transition-colors';
+          }
+        });
+      }
+
+      document.querySelectorAll('.filter-tab').forEach(function (tab) {
+        tab.addEventListener('click', function () {
+          activeFilter = tab.getAttribute('data-filter');
+          syncFilterTabs();
+          renderRequirements();
+        });
+      });
+
+      document.getElementById('category-filter').addEventListener('change', function (e) {
+        activeCategory = e.target.value;
+        renderRequirements();
+      });
+
+      function showToast(msg) {
+        var toast = document.getElementById('action-toast');
+        document.getElementById('action-toast-text').textContent = msg;
+        toast.removeAttribute('hidden');
+      }
+
+      document.getElementById('action-toast-close').addEventListener('click', function () {
+        document.getElementById('action-toast').setAttribute('hidden', '');
+      });
+
+      document.getElementById('copy-reqs-btn').addEventListener('click', function () {
+        var text = requirements.map(function (r) {
+          return '[' + r.classification.toUpperCase() + ' | ' + r.category + '] ' + r.title +
+            (r.quote ? '\n  Source: "' + r.quote + '"' : '\n  Source: To be confirmed');
+        }).join('\n\n');
+        if (navigator.clipboard && navigator.clipboard.writeText) {
+          navigator.clipboard.writeText(text).catch(function () {});
+        }
+        document.getElementById('copy-reqs-label').textContent = 'Copied!';
+        showToast('Copied ' + requirements.length + ' structured requirements to clipboard.');
+        setTimeout(function () {
+          document.getElementById('copy-reqs-label').textContent = 'Copy Requirements';
+        }, 2000);
+      });
+
+      document.getElementById('clarification-btn').addEventListener('click', function () {
+        showToast('Opening Clarification Center for 3 unclear and 3 missing items...');
+      });
+
+      document.getElementById('open-intenttwin-btn').addEventListener('click', function () {
+        showToast('Launching IntentTwin dual-perspective alignment workspace...');
+      });
+
+      document.getElementById('generate-brief-btn').addEventListener('click', function () {
+        showToast('Generating evidence-backed Draft Brief (unconfirmed items flagged as To be confirmed)...');
+      });
+
+      // Initial render
+      updateSummary();
+      renderRequirements();
+    })();
+  </script>
+
+
+</body></html>

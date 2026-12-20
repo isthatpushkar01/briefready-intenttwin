@@ -1,0 +1,6 @@
+{
+  "name": "BriefReady – IntentTwin",
+  "description": "Turn vague client messages into evidence-backed project briefs and discover conflicting expectations with IntentTwin before development begins.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

@@ -1,0 +1,732 @@
+<!DOCTYPE html><html lang="en"><head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Log In — BriefReady – IntentTwin</title>
+  <script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+  <script id="tailwind-config" data-stitch-original-src="87dadb26b35319c2===../../tailwind.config.js">/** @type {import('tailwindcss').Config} */
+globalThis.tailwind = globalThis.tailwind || {};
+globalThis.tailwind.config = {
+  darkMode: 'class',
+  theme: {
+    extend: {
+      colors: {
+        'primary': '#0F766E',
+        'on-primary': '#FFFFFF',
+        'primary-teal': '#0D9488',
+        'on-primary-teal': '#00201D',
+        'mint-accent': '#CCFBF1',
+        'on-mint-accent': '#003733',
+        'mint-tint': '#F2FFFC',
+        'surface': '#F8FAFC',
+        'on-surface': '#0F172A',
+        'surface-card': '#FFFFFF',
+        'on-surface-card': '#0F172A',
+        'surface-subtle': '#EEF1F0',
+        'on-surface-muted': '#64748B',
+        'outline': '#E2E8F0',
+        'outline-strong': '#CBD5E1',
+        'confirmed': '#16A34A',
+        'confirmed-bg': '#DCFCE7',
+        'on-confirmed-bg': '#14532D',
+        'unclear': '#D97706',
+        'unclear-bg': '#FEF3C7',
+        'on-unclear-bg': '#78350F',
+        'missing': '#DC2626',
+        'missing-bg': '#FEE2E2',
+        'on-missing-bg': '#7F1D1D',
+        'information': '#2563EB',
+        'information-bg': '#DBEAFE',
+        'on-information-bg': '#1E3A8A',
+        'conflict-bg': '#FFF1F2',
+        'on-conflict-bg': '#9F1239',
+      },
+      borderRadius: {
+        'sm': '8px',
+        'DEFAULT': '12px',
+        'md': '12px',
+        'lg': '16px',
+        'xl': '20px',
+        'full': '9999px',
+      },
+      spacing: {
+        'gutter-xs': '4px',
+        'gutter-sm': '8px',
+        'gutter-md': '16px',
+        'gutter-lg': '24px',
+        'gutter-xl': '32px',
+        'section': '64px',
+        'page-margin': '24px',
+      },
+      fontFamily: {
+        'display': ['"Plus Jakarta Sans"', 'sans-serif'],
+        'headline': ['"Plus Jakarta Sans"', 'sans-serif'],
+        'title': ['"Plus Jakarta Sans"', 'sans-serif'],
+        'body': ['"Inter"', 'sans-serif'],
+        'label': ['"Inter"', 'sans-serif'],
+      },
+      fontSize: {
+        'display-lg': ['52px', { lineHeight: '60px', letterSpacing: '-1.2px', fontWeight: '800' }],
+        'display-lg-mobile': ['32px', { lineHeight: '40px', letterSpacing: '-0.6px', fontWeight: '800' }],
+        'display-md': ['40px', { lineHeight: '48px', letterSpacing: '-0.8px', fontWeight: '700' }],
+        'display-md-mobile': ['28px', { lineHeight: '36px', letterSpacing: '-0.4px', fontWeight: '700' }],
+        'headline-lg': ['34px', { lineHeight: '42px', letterSpacing: '-0.6px', fontWeight: '700' }],
+        'headline-lg-mobile': ['24px', { lineHeight: '32px', letterSpacing: '-0.3px', fontWeight: '700' }],
+        'headline-md': ['24px', { lineHeight: '32px', letterSpacing: '-0.3px', fontWeight: '700' }],
+        'headline-sm': ['20px', { lineHeight: '28px', letterSpacing: '-0.2px', fontWeight: '600' }],
+        'title-lg': ['18px', { lineHeight: '26px', letterSpacing: '-0.1px', fontWeight: '600' }],
+        'title-md': ['16px', { lineHeight: '24px', letterSpacing: '0px', fontWeight: '600' }],
+        'body-lg': ['18px', { lineHeight: '28px', letterSpacing: '0px', fontWeight: '400' }],
+        'body-md': ['15px', { lineHeight: '24px', letterSpacing: '0px', fontWeight: '400' }],
+        'body-sm': ['13px', { lineHeight: '20px', letterSpacing: '0px', fontWeight: '400' }],
+        'label-lg': ['14px', { lineHeight: '20px', letterSpacing: '0px', fontWeight: '600' }],
+        'label-md': ['13px', { lineHeight: '18px', letterSpacing: '0px', fontWeight: '500' }],
+        'label-sm': ['12px', { lineHeight: '16px', letterSpacing: '0.2px', fontWeight: '600' }],
+      },
+      transitionDuration: {
+        'state-change': '180ms',
+        'surface-enter': '300ms',
+        'hero-flow': '750ms',
+      },
+      transitionDelay: {
+        'state-change': '0ms',
+        'surface-enter': '0ms',
+        'hero-flow': '100ms',
+      },
+      transitionTimingFunction: {
+        'state-change': 'ease-out',
+        'surface-enter': 'cubic-bezier(0.2, 0, 0, 1)',
+        'hero-flow': 'cubic-bezier(0.16, 1, 0.3, 1)',
+      },
+    },
+  },
+};
+if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
+</script>
+  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@600;700;800&amp;display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&amp;display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=block" rel="stylesheet">
+  <style data-stitch-original-href="032ae370233b64ea===../../motion.css">/* BriefReady – IntentTwin Shared Motion & Micro-Interaction System
+ * Micro-interactions: 150–250ms
+ * Component transitions: 250–400ms
+ * Hero illustrations: 600–1000ms
+ * Zero layout-shift transforms & full prefers-reduced-motion support.
+ */
+
+/* --- Keyframes --- */
+@keyframes brFadeSlideUp {
+  from {
+    opacity: 0;
+    transform: translateY(10px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@keyframes brHeroEnter {
+  from {
+    opacity: 0;
+    transform: translateY(16px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@keyframes brFadeIn {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+
+@keyframes brScaleIn {
+  from {
+    opacity: 0;
+    transform: scale(0.96) translateY(6px);
+  }
+  to {
+    opacity: 1;
+    transform: scale(1) translateY(0);
+  }
+}
+
+@keyframes brToastIn {
+  from {
+    opacity: 0;
+    transform: translateY(12px) scale(0.97);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+@keyframes brExpandReveal {
+  from {
+    opacity: 0;
+    transform: translateY(-4px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@keyframes brFloatSlow {
+  0%, 100% { transform: translateY(0px); }
+  50% { transform: translateY(-6px); }
+}
+
+@keyframes brPulseDot {
+  0%, 100% { opacity: 0.45; transform: scale(0.95); }
+  50% { opacity: 1; transform: scale(1.08); }
+}
+
+@keyframes brSkeletonShimmer {
+  0% { background-position: 200% 0; }
+  100% { background-position: -200% 0; }
+}
+
+@keyframes brDrawCheck {
+  from { stroke-dashoffset: 32; }
+  to { stroke-dashoffset: 0; }
+}
+
+@keyframes brDrawLine {
+  from { stroke-dashoffset: 120; }
+  to { stroke-dashoffset: 0; }
+}
+
+@keyframes brEvidencePulse {
+  0% { box-shadow: 0 0 0 0 rgba(13, 148, 136, 0.45); }
+  60% { box-shadow: 0 0 0 6px rgba(13, 148, 136, 0); }
+  100% { box-shadow: 0 0 0 0 rgba(13, 148, 136, 0); }
+}
+
+@keyframes brSavePulse {
+  0% { transform: scale(0.92); opacity: 0.6; }
+  50% { transform: scale(1.04); opacity: 1; }
+  100% { transform: scale(1); opacity: 1; }
+}
+
+/* --- Page & Section Entrance --- */
+.animate-enter {
+  animation: brFadeSlideUp 300ms cubic-bezier(0.2, 0, 0, 1) both;
+}
+
+.animate-hero {
+  animation: brHeroEnter 700ms cubic-bezier(0.16, 1, 0.3, 1) both;
+}
+
+.animate-enter-delay-1 { animation-delay: 80ms; }
+.animate-enter-delay-2 { animation-delay: 160ms; }
+.animate-enter-delay-3 { animation-delay: 240ms; }
+
+.animate-stagger {
+  animation: brFadeSlideUp 300ms cubic-bezier(0.2, 0, 0, 1) both;
+  animation-delay: calc(var(--stagger, 0) * 45ms);
+}
+
+.animate-float {
+  animation: brFloatSlow 5s ease-in-out infinite;
+}
+
+.animate-flow-dot {
+  animation: brPulseDot 2.2s ease-in-out infinite;
+}
+
+/* --- Interactive Micro-Interactions (150-250ms) --- */
+button,
+[role="button"],
+a[class*="bg-"],
+a[class*="border"] {
+  transition:
+    transform 160ms ease-out,
+    background-color 180ms ease-out,
+    border-color 180ms ease-out,
+    color 180ms ease-out,
+    box-shadow 180ms ease-out,
+    opacity 180ms ease-out;
+}
+
+button:active:not(:disabled),
+[role="button"]:active:not([aria-disabled="true"]),
+.btn-press:active {
+  transform: scale(0.98);
+}
+
+/* Animated Input Focus States */
+input:not([type="checkbox"]):not([type="radio"]),
+textarea,
+select {
+  transition:
+    border-color 180ms ease-out,
+    box-shadow 180ms ease-out,
+    background-color 180ms ease-out;
+}
+
+input:not([type="checkbox"]):not([type="radio"]):focus,
+textarea:focus,
+select:focus {
+  box-shadow: 0 0 0 3px rgba(13, 148, 136, 0.14);
+}
+
+/* Subtle Card Hover Elevation */
+.card-hover {
+  transition:
+    transform 200ms cubic-bezier(0.2, 0, 0, 1),
+    box-shadow 200ms cubic-bezier(0.2, 0, 0, 1),
+    border-color 200ms ease-out;
+}
+
+.card-hover:hover {
+  transform: translateY(-2px);
+  box-shadow: 0 8px 20px -6px rgba(15, 23, 42, 0.08), 0 2px 6px -2px rgba(15, 23, 42, 0.04);
+}
+
+/* --- Sidebar Smooth Expansion --- */
+#app-sidebar {
+  transition:
+    width 280ms cubic-bezier(0.2, 0, 0, 1),
+    transform 280ms cubic-bezier(0.2, 0, 0, 1);
+}
+
+#app-sidebar .sidebar-label {
+  transition: opacity 200ms ease-out;
+}
+
+/* --- Skeleton Loading Shimmer --- */
+.skeleton-shimmer {
+  background: linear-gradient(90deg, #EEF1F0 25%, #F8FAFC 50%, #EEF1F0 75%);
+  background-size: 200% 100%;
+  animation: brSkeletonShimmer 1.4s ease-in-out infinite;
+}
+
+/* --- Expandable Sections & Accordions --- */
+.expand-panel:not([hidden]) {
+  animation: brExpandReveal 240ms cubic-bezier(0.2, 0, 0, 1) both;
+}
+
+.chevron-rotate {
+  transition: transform 220ms cubic-bezier(0.2, 0, 0, 1);
+}
+
+/* --- Modals & Toasts (250-350ms) --- */
+.modal-backdrop:not([hidden]) {
+  animation: brFadeIn 200ms ease-out both;
+}
+
+.modal-panel {
+  animation: brScaleIn 260ms cubic-bezier(0.2, 0, 0, 1) both;
+}
+
+.toast-enter:not([hidden]) {
+  animation: brToastIn 260ms cubic-bezier(0.2, 0, 0, 1) both;
+}
+
+/* --- Evidence Highlighting & Conflict Reveal --- */
+.evidence-highlight {
+  transition: background-color 220ms ease-out, box-shadow 220ms ease-out;
+}
+
+.evidence-highlight.is-active {
+  animation: brEvidencePulse 900ms ease-out 1;
+}
+
+.comparison-reveal:not([hidden]) {
+  animation: brScaleIn 320ms cubic-bezier(0.2, 0, 0, 1) both;
+}
+
+.connector-line {
+  stroke-dasharray: 120;
+  stroke-dashoffset: 0;
+  animation: brDrawLine 400ms cubic-bezier(0.2, 0, 0, 1) both;
+}
+
+/* --- Success Checkmark & Save Feedback --- */
+.check-draw path,
+.check-draw polyline {
+  stroke-dasharray: 32;
+  stroke-dashoffset: 0;
+  animation: brDrawCheck 340ms cubic-bezier(0.2, 0, 0, 1) both;
+}
+
+.save-feedback-pulse {
+  animation: brSavePulse 300ms cubic-bezier(0.2, 0, 0, 1) both;
+}
+
+/* --- Progress & Step Indicators --- */
+.progress-fill {
+  transition: width 380ms cubic-bezier(0.2, 0, 0, 1);
+}
+
+.step-dot {
+  transition:
+    background-color 220ms ease-out,
+    border-color 220ms ease-out,
+    color 220ms ease-out,
+    transform 220ms cubic-bezier(0.2, 0, 0, 1);
+}
+
+/* --- Accessibility: Respect Reduced Motion --- */
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}
+</style>
+  <style>
+    .material-symbols-outlined, .material-symbols-rounded, .material-symbols-sharp, .material-icons {
+      display: inline-block;
+      width: 1em;
+      height: 1em;
+      line-height: 1 !important;
+      box-sizing: content-box;
+      overflow: hidden;
+      white-space: nowrap;
+      direction: ltr;
+      vertical-align: middle;
+    }
+    [hidden] { display: none !important; }
+
+    @keyframes subtleFloat {
+      0%, 100% { transform: translateY(0px); }
+      50% { transform: translateY(-6px); }
+    }
+    @keyframes fadeSlideIn {
+      from { opacity: 0; transform: translateY(10px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+    @keyframes softPulse {
+      0%, 100% { opacity: 0.55; }
+      50% { opacity: 0.9; }
+    }
+
+    .animate-float-slow { animation: subtleFloat 6s ease-in-out infinite; }
+    .animate-enter { animation: fadeSlideIn 0.45s cubic-bezier(0.16, 1, 0.3, 1) both; }
+    .animate-bg-glow { animation: softPulse 5s ease-in-out infinite; }
+
+    @media (prefers-reduced-motion: reduce) {
+      .animate-float-slow,
+      .animate-enter,
+      .animate-bg-glow {
+        animation: none !important;
+        transition: none !important;
+      }
+    }
+  </style>
+</head>
+<body class="bg-surface text-on-surface font-body antialiased selection:bg-mint-accent selection:text-on-mint-accent">
+  <div class="min-h-screen grid grid-cols-1 lg:grid-cols-12">
+
+    <!-- Left Side: Shared Authentication Visual Identity -->
+    <aside class="lg:col-span-5 relative overflow-hidden bg-gradient-to-br from-mint-tint via-mint-accent/55 to-surface border-b lg:border-b-0 lg:border-r border-outline p-gutter-lg md:p-gutter-xl flex flex-col justify-between gap-gutter-xl">
+      <!-- Subtle Animated Decorative Background Shapes -->
+      <div class="pointer-events-none absolute -top-24 -left-24 w-72 h-72 rounded-full bg-mint-accent/70 blur-3xl animate-bg-glow" aria-hidden="true"></div>
+      <div class="pointer-events-none absolute -bottom-24 -right-20 w-80 h-80 rounded-full bg-primary-teal/15 blur-3xl animate-bg-glow" aria-hidden="true"></div>
+
+      <!-- Minimal Brand Header -->
+      <header class="relative z-10 flex items-center justify-between gap-gutter-md">
+        <a href="../landing-page/LandingPage.html" class="inline-flex items-center gap-gutter-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary-teal rounded-sm">
+          <div class="w-9 h-9 rounded-md bg-gradient-to-br from-primary to-primary-teal flex items-center justify-center shadow-sm">
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+              <rect x="4" y="4" width="11" height="14" rx="2.5" stroke="#FFFFFF" stroke-width="2"></rect>
+              <path d="M9 9H12M9 13H11" stroke="#CCFBF1" stroke-width="2" stroke-linecap="round"></path>
+              <rect x="10" y="7" width="10" height="13" rx="2.5" fill="#0F766E" stroke="#CCFBF1" stroke-width="1.75"></rect>
+              <path d="M13 12L14.5 13.5L17.5 10.5" stroke="#FFFFFF" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"></path>
+            </svg>
+          </div>
+          <div class="flex items-baseline gap-1.5">
+            <span class="font-title text-title-md text-on-surface" data-design-text-token="title-md">BriefReady</span>
+            <span class="font-label text-label-sm px-2 py-0.5 rounded-full bg-surface-card text-on-mint-accent border border-primary-teal/20" data-design-text-token="label-sm">IntentTwin</span>
+          </div>
+        </a>
+      </header>
+
+      <!-- Original Illustration: Client Message Transforming into a Structured Brief -->
+      <div class="relative z-10 my-auto flex flex-col gap-gutter-lg max-w-md mx-auto w-full">
+        <div class="flex flex-col gap-gutter-xs">
+          <h2 class="font-headline text-headline-md text-on-surface text-balance" data-design-text-token="headline-md">
+            Pick up right where your brief left off.
+          </h2>
+          <p class="font-body text-body-md text-on-mint-accent text-pretty" data-design-text-token="body-md">
+            Review saved requirement analyses, resolve open IntentTwin conflicts, and export updated project briefs.
+          </p>
+        </div>
+
+        <!-- Step 1: Raw Client Message -->
+        <div class="bg-surface-card/95 backdrop-blur-sm border border-outline rounded-lg p-gutter-md shadow-sm animate-float-slow">
+          <div class="flex items-center justify-between gap-gutter-sm mb-2">
+            <div class="flex items-center gap-gutter-xs">
+              <span class="material-symbols-outlined text-[18px] text-primary-teal" aria-hidden="true">chat_bubble</span>
+              <span class="font-label text-label-sm text-on-surface-muted" data-design-text-token="label-sm">Saved Analysis</span>
+            </div>
+            <span class="font-label text-label-sm px-2 py-0.5 rounded-full bg-mint-accent text-on-mint-accent" data-design-text-token="label-sm">In Progress</span>
+          </div>
+          <p class="font-body text-body-sm text-on-surface" data-design-text-token="body-sm">
+            &#34;Clinic Appointment Portal — 4 confirmed requirements, 1 IntentTwin conflict awaiting mutual approval.&#34;
+          </p>
+        </div>
+
+        <!-- Transformation Connector -->
+        <div class="flex items-center justify-center gap-gutter-sm text-primary" aria-hidden="true">
+          <span class="h-px flex-1 bg-primary-teal/30"></span>
+          <div class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-surface-card border border-primary-teal/30 shadow-sm">
+            <span class="material-symbols-outlined text-[16px] text-primary-teal">compare_arrows</span>
+            <span class="font-label text-label-sm text-primary" data-design-text-token="label-sm">IntentTwin Sync</span>
+          </div>
+          <span class="h-px flex-1 bg-primary-teal/30"></span>
+        </div>
+
+        <!-- Step 2: Structured Brief Output -->
+        <div class="bg-surface-card border border-outline rounded-xl p-gutter-md shadow-md flex flex-col gap-gutter-sm">
+          <div class="flex items-center justify-between gap-gutter-sm">
+            <div class="flex items-center gap-gutter-xs">
+              <span class="material-symbols-outlined text-[18px] text-confirmed" aria-hidden="true">verified</span>
+              <span class="font-title text-title-md text-on-surface" data-design-text-token="title-md">Decision Readiness</span>
+            </div>
+            <span class="font-label text-label-sm px-2 py-0.5 rounded-full bg-confirmed-bg text-on-confirmed-bg" data-design-text-token="label-sm">80% Aligned</span>
+          </div>
+
+          <div class="flex flex-col gap-2 pt-1">
+            <div class="flex items-center justify-between gap-gutter-sm px-3 py-2 rounded-md bg-surface border border-outline">
+              <span class="font-body text-body-sm text-on-surface" data-design-text-token="body-sm">Confirmed Scope</span>
+              <span class="font-label text-label-sm px-2 py-0.5 rounded-full bg-confirmed-bg text-on-confirmed-bg" data-design-text-token="label-sm">4 Items</span>
+            </div>
+            <div class="flex items-center justify-between gap-gutter-sm px-3 py-2 rounded-md bg-surface border border-outline">
+              <span class="font-body text-body-sm text-on-surface" data-design-text-token="body-sm">Pending Approval</span>
+              <span class="font-label text-label-sm px-2 py-0.5 rounded-full bg-conflict-bg text-on-conflict-bg" data-design-text-token="label-sm">1 Conflict</span>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Left Footer Note -->
+      <div class="relative z-10 flex items-center justify-between gap-gutter-md pt-gutter-md border-t border-primary-teal/15">
+        <span class="font-body text-body-sm text-on-mint-accent" data-design-text-token="body-sm">Built by Team Fusion</span>
+        <span class="font-label text-label-sm text-on-mint-accent" data-design-text-token="label-sm">Guest Mode Available</span>
+      </div>
+    </aside>
+
+    <!-- Right Side: Login Form -->
+    <main class="lg:col-span-7 flex items-center justify-center p-gutter-md sm:p-gutter-xl bg-surface">
+      <div class="w-full max-w-md bg-surface-card border border-outline rounded-xl p-gutter-lg sm:p-gutter-xl shadow-sm animate-enter flex flex-col gap-gutter-lg">
+
+        <!-- Welcome Heading -->
+        <div class="flex flex-col gap-gutter-xs">
+          <h1 class="font-headline text-headline-lg-mobile md:text-headline-md text-on-surface" data-design-text-token="headline-md">
+            Welcome back
+          </h1>
+          <p class="font-body text-body-md text-on-surface-muted" data-design-text-token="body-md">
+            Log in to access your project history and IntentTwin workspaces.
+          </p>
+        </div>
+
+        <!-- Global Form Feedback Banners -->
+        <div id="login-error-banner" hidden role="alert" class="p-3.5 rounded-md bg-missing-bg border border-missing/25 flex items-start gap-gutter-sm">
+          <span class="material-symbols-outlined text-[18px] text-missing shrink-0 mt-0.5" aria-hidden="true">error</span>
+          <div class="flex flex-col gap-0.5">
+            <span class="font-label text-label-md text-on-missing-bg" data-design-text-token="label-md">Invalid credentials</span>
+            <p id="login-error-message" class="font-body text-body-sm text-on-missing-bg" data-design-text-token="body-sm">The email or password you entered does not match our records.</p>
+          </div>
+        </div>
+
+        <div id="login-success-banner" hidden role="status" class="p-3.5 rounded-md bg-confirmed-bg border border-confirmed/25 flex items-start gap-gutter-sm">
+          <span class="material-symbols-outlined text-[18px] text-confirmed shrink-0 mt-0.5" aria-hidden="true">check_circle</span>
+          <div class="flex flex-col gap-0.5">
+            <span class="font-label text-label-md text-on-confirmed-bg" data-design-text-token="label-md">Login successful</span>
+            <p class="font-body text-body-sm text-on-confirmed-bg" data-design-text-token="body-sm">Welcome back. Opening your workspace dashboard...</p>
+          </div>
+        </div>
+
+        <div id="login-expired-banner" hidden role="status" class="p-3.5 rounded-md bg-unclear-bg border border-unclear/30 flex items-start gap-gutter-sm">
+          <span class="material-symbols-outlined text-[18px] text-unclear shrink-0 mt-0.5" aria-hidden="true">schedule</span>
+          <div class="flex flex-col gap-0.5">
+            <span class="font-label text-label-md text-on-unclear-bg" data-design-text-token="label-md">Session expired</span>
+            <p class="font-body text-body-sm text-on-unclear-bg" data-design-text-token="body-sm">Your authentication session timed out. Sign in again to sync saved projects, or continue in Guest Mode.</p>
+          </div>
+        </div>
+
+        <!-- Login Form -->
+        <form id="login-form" novalidate class="flex flex-col gap-gutter-md">
+
+          <!-- Email -->
+          <div class="flex flex-col gap-1.5">
+            <label for="login-email" class="font-label text-label-md text-on-surface" data-design-text-token="label-md">Email</label>
+            <div class="relative flex items-center">
+              <span aria-hidden="true" class="material-symbols-outlined text-[18px] text-on-surface-muted absolute left-3.5 pointer-events-none">mail</span>
+              <input id="login-email" name="email" type="email" inputmode="email" autocomplete="email" placeholder="maya@studioflow.dev" required class="w-full pl-10 pr-3.5 py-2.5 rounded-md bg-surface-card border border-outline text-on-surface font-body text-body-md placeholder:text-on-surface-muted focus:border-primary-teal focus:ring-2 focus:ring-mint-accent focus:outline-none transition-colors duration-state-change">
+            </div>
+            <span id="login-email-error" hidden role="alert" class="font-body text-body-sm text-missing" data-design-text-token="body-sm">Please enter a valid email address.</span>
+          </div>
+
+          <!-- Password -->
+          <div class="flex flex-col gap-1.5">
+            <label for="login-password" class="font-label text-label-md text-on-surface" data-design-text-token="label-md">Password</label>
+            <div class="relative flex items-center">
+              <span aria-hidden="true" class="material-symbols-outlined text-[18px] text-on-surface-muted absolute left-3.5 pointer-events-none">lock</span>
+              <input id="login-password" name="password" type="password" autocomplete="current-password" placeholder="Enter your password" required class="w-full pl-10 pr-11 py-2.5 rounded-md bg-surface-card border border-outline text-on-surface font-body text-body-md placeholder:text-on-surface-muted focus:border-primary-teal focus:ring-2 focus:ring-mint-accent focus:outline-none transition-colors duration-state-change">
+              <button type="button" id="toggle-login-password" aria-label="Show password" class="absolute right-2.5 w-8 h-8 rounded-sm inline-flex items-center justify-center text-on-surface-muted hover:text-on-surface focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary-teal">
+                <span class="material-symbols-outlined text-[18px]">visibility</span>
+              </button>
+            </div>
+            <span id="login-password-error" hidden role="alert" class="font-body text-body-sm text-missing" data-design-text-token="body-sm">Please enter your password.</span>
+          </div>
+
+          <!-- Remember Me + Forgot Password -->
+          <div class="flex items-center justify-between gap-gutter-sm pt-0.5">
+            <label class="inline-flex items-center gap-2 cursor-pointer select-none">
+              <input id="remember-me" type="checkbox" class="w-4 h-4 rounded border-outline-strong text-primary focus:ring-primary-teal">
+              <span class="font-body text-body-sm text-on-surface" data-design-text-token="body-sm">Remember me</span>
+            </label>
+
+            <a href="#forgot-password" class="font-label text-label-md text-primary hover:text-primary-teal underline underline-offset-2">
+              <span data-design-text-token="label-md">Forgot password?</span>
+            </a>
+          </div>
+
+          <!-- Login Button -->
+          <!-- COMPONENT: button-primary -->
+          <button id="submit-login-btn" data-component-id="button-primary" data-component-type="button" data-component-variant="primary" type="submit" class="mt-1 w-full inline-flex items-center justify-center gap-gutter-sm px-5 py-3 rounded-md bg-primary text-on-primary font-label text-label-lg shadow-sm hover:bg-primary-teal active:scale-[0.98] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary-teal focus-visible:ring-offset-2 transition-colors duration-state-change ease-state-change disabled:opacity-50 disabled:pointer-events-none">
+            <span id="login-btn-icon" hidden class="material-symbols-outlined text-[18px] animate-spin" aria-hidden="true">progress_activity</span>
+            <span id="login-btn-text" data-design-text-token="label-lg">Log In</span>
+          </button>
+        </form>
+
+        <!-- Divider -->
+        <div class="flex items-center gap-gutter-sm">
+          <span class="h-px flex-1 bg-outline"></span>
+          <span class="font-label text-label-sm text-on-surface-muted" data-design-text-token="label-sm">or</span>
+          <span class="h-px flex-1 bg-outline"></span>
+        </div>
+
+        <!-- Continue as Guest -->
+        <!-- COMPONENT: button-secondary -->
+        <a href="../request-analyzer/RequestAnalyzer.html" data-component-id="button-secondary" data-component-type="button" data-component-variant="secondary" class="w-full inline-flex items-center justify-center gap-gutter-sm px-5 py-2.5 rounded-md bg-surface-card text-on-surface border border-outline font-label text-label-lg hover:bg-mint-tint hover:border-primary-teal active:scale-[0.98] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary-teal focus-visible:ring-offset-2 transition-colors duration-state-change ease-state-change">
+          <span class="material-symbols-outlined text-[18px] text-primary-teal" aria-hidden="true">bolt</span>
+          <span data-design-text-token="label-lg">Continue as Guest</span>
+        </a>
+
+        <!-- Create an Account Link -->
+        <p class="text-center font-body text-body-sm text-on-surface-muted" data-design-text-token="body-sm">
+          New to BriefReady?
+          <a href="../sign-up/SignUp.html" class="font-label text-label-md text-primary hover:text-primary-teal underline underline-offset-2">
+            <span data-design-text-token="label-md">Create an account</span>
+          </a>
+        </p>
+
+        <!-- Interactive State Preview Controls -->
+        <div class="pt-gutter-md border-t border-outline flex flex-wrap items-center justify-between gap-gutter-xs">
+          <span class="font-label text-label-sm text-on-surface-muted" data-design-text-token="label-sm">Preview state:</span>
+          <div class="flex flex-wrap items-center gap-1.5">
+            <button type="button" data-login-state="default" class="px-2.5 py-1 rounded-sm bg-surface border border-outline font-label text-label-sm text-on-surface hover:border-primary-teal">Default</button>
+            <button type="button" data-login-state="disabled" class="px-2.5 py-1 rounded-sm bg-surface border border-outline font-label text-label-sm text-on-surface hover:border-primary-teal">Disabled</button>
+            <button type="button" data-login-state="loading" class="px-2.5 py-1 rounded-sm bg-surface border border-outline font-label text-label-sm text-on-surface hover:border-primary-teal">Loading</button>
+            <button type="button" data-login-state="error" class="px-2.5 py-1 rounded-sm bg-missing-bg border border-missing/20 font-label text-label-sm text-on-missing-bg hover:border-missing">Invalid</button>
+            <button type="button" data-login-state="expired" class="px-2.5 py-1 rounded-sm bg-unclear-bg border border-unclear/20 font-label text-label-sm text-on-unclear-bg hover:border-unclear">Expired</button>
+            <button type="button" data-login-state="success" class="px-2.5 py-1 rounded-sm bg-confirmed-bg border border-confirmed/20 font-label text-label-sm text-on-confirmed-bg hover:border-confirmed">Success</button>
+          </div>
+        </div>
+
+      </div>
+    </main>
+
+  </div>
+
+  <script>
+    (function () {
+      var form = document.getElementById('login-form');
+      var emailInput = document.getElementById('login-email');
+      var passwordInput = document.getElementById('login-password');
+      var emailErr = document.getElementById('login-email-error');
+      var passwordErr = document.getElementById('login-password-error');
+      var errorBanner = document.getElementById('login-error-banner');
+      var errorMsg = document.getElementById('login-error-message');
+      var successBanner = document.getElementById('login-success-banner');
+      var expiredBanner = document.getElementById('login-expired-banner');
+      var submitBtn = document.getElementById('submit-login-btn');
+      var btnIcon = document.getElementById('login-btn-icon');
+      var btnText = document.getElementById('login-btn-text');
+      var toggleBtn = document.getElementById('toggle-login-password');
+
+      if (toggleBtn && passwordInput) {
+        toggleBtn.addEventListener('click', function () {
+          var isPassword = passwordInput.getAttribute('type') === 'password';
+          passwordInput.setAttribute('type', isPassword ? 'text' : 'password');
+          toggleBtn.querySelector('.material-symbols-outlined').textContent = isPassword ? 'visibility_off' : 'visibility';
+          toggleBtn.setAttribute('aria-label', isPassword ? 'Hide password' : 'Show password');
+        });
+      }
+
+      function setLoginState(state) {
+        errorBanner.setAttribute('hidden', '');
+        successBanner.setAttribute('hidden', '');
+        if (expiredBanner) expiredBanner.setAttribute('hidden', '');
+        emailErr.setAttribute('hidden', '');
+        passwordErr.setAttribute('hidden', '');
+        submitBtn.disabled = false;
+        btnIcon.setAttribute('hidden', '');
+        btnText.textContent = 'Log In';
+
+        if (state === 'disabled') {
+          submitBtn.disabled = true;
+        } else if (state === 'loading') {
+          submitBtn.disabled = true;
+          btnIcon.removeAttribute('hidden');
+          btnText.textContent = 'Signing In...';
+        } else if (state === 'error') {
+          errorBanner.removeAttribute('hidden');
+          errorMsg.textContent = 'Invalid email or password. Please check your credentials and try again.';
+        } else if (state === 'expired') {
+          if (expiredBanner) expiredBanner.removeAttribute('hidden');
+        } else if (state === 'success') {
+          successBanner.removeAttribute('hidden');
+        }
+      }
+
+      if (window.location.search.indexOf('expired=1') !== -1) {
+        setLoginState('expired');
+      }
+
+      document.querySelectorAll('[data-login-state]').forEach(function (btn) {
+        btn.addEventListener('click', function () {
+          setLoginState(btn.getAttribute('data-login-state'));
+        });
+      });
+
+      if (form) {
+        form.addEventListener('submit', function (e) {
+          e.preventDefault();
+          setLoginState('default');
+          var valid = true;
+
+          if (!emailInput.value.trim() || emailInput.value.indexOf('@') === -1) {
+            emailErr.removeAttribute('hidden');
+            valid = false;
+          }
+          if (!passwordInput.value) {
+            passwordErr.removeAttribute('hidden');
+            valid = false;
+          }
+
+          if (!valid) {
+            errorBanner.removeAttribute('hidden');
+            errorMsg.textContent = 'Please enter both a valid email address and password.';
+            return;
+          }
+
+          setLoginState('loading');
+          setTimeout(function () {
+            setLoginState('success');
+          }, 700);
+        });
+      }
+    })();
+  </script>
+
+
+</body></html>

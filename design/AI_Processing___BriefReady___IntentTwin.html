@@ -1,0 +1,757 @@
+<!DOCTYPE html><html lang="en"><head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Analyzing Request — BriefReady – IntentTwin</title>
+  <script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+  <script id="tailwind-config" data-stitch-original-src="87dadb26b35319c2===../../tailwind.config.js">/** @type {import('tailwindcss').Config} */
+globalThis.tailwind = globalThis.tailwind || {};
+globalThis.tailwind.config = {
+  darkMode: 'class',
+  theme: {
+    extend: {
+      colors: {
+        'primary': '#0F766E',
+        'on-primary': '#FFFFFF',
+        'primary-teal': '#0D9488',
+        'on-primary-teal': '#00201D',
+        'mint-accent': '#CCFBF1',
+        'on-mint-accent': '#003733',
+        'mint-tint': '#F2FFFC',
+        'surface': '#F8FAFC',
+        'on-surface': '#0F172A',
+        'surface-card': '#FFFFFF',
+        'on-surface-card': '#0F172A',
+        'surface-subtle': '#EEF1F0',
+        'on-surface-muted': '#64748B',
+        'outline': '#E2E8F0',
+        'outline-strong': '#CBD5E1',
+        'confirmed': '#16A34A',
+        'confirmed-bg': '#DCFCE7',
+        'on-confirmed-bg': '#14532D',
+        'unclear': '#D97706',
+        'unclear-bg': '#FEF3C7',
+        'on-unclear-bg': '#78350F',
+        'missing': '#DC2626',
+        'missing-bg': '#FEE2E2',
+        'on-missing-bg': '#7F1D1D',
+        'information': '#2563EB',
+        'information-bg': '#DBEAFE',
+        'on-information-bg': '#1E3A8A',
+        'conflict-bg': '#FFF1F2',
+        'on-conflict-bg': '#9F1239',
+      },
+      borderRadius: {
+        'sm': '8px',
+        'DEFAULT': '12px',
+        'md': '12px',
+        'lg': '16px',
+        'xl': '20px',
+        'full': '9999px',
+      },
+      spacing: {
+        'gutter-xs': '4px',
+        'gutter-sm': '8px',
+        'gutter-md': '16px',
+        'gutter-lg': '24px',
+        'gutter-xl': '32px',
+        'section': '64px',
+        'page-margin': '24px',
+      },
+      fontFamily: {
+        'display': ['"Plus Jakarta Sans"', 'sans-serif'],
+        'headline': ['"Plus Jakarta Sans"', 'sans-serif'],
+        'title': ['"Plus Jakarta Sans"', 'sans-serif'],
+        'body': ['"Inter"', 'sans-serif'],
+        'label': ['"Inter"', 'sans-serif'],
+      },
+      fontSize: {
+        'display-lg': ['52px', { lineHeight: '60px', letterSpacing: '-1.2px', fontWeight: '800' }],
+        'display-lg-mobile': ['32px', { lineHeight: '40px', letterSpacing: '-0.6px', fontWeight: '800' }],
+        'display-md': ['40px', { lineHeight: '48px', letterSpacing: '-0.8px', fontWeight: '700' }],
+        'display-md-mobile': ['28px', { lineHeight: '36px', letterSpacing: '-0.4px', fontWeight: '700' }],
+        'headline-lg': ['34px', { lineHeight: '42px', letterSpacing: '-0.6px', fontWeight: '700' }],
+        'headline-lg-mobile': ['24px', { lineHeight: '32px', letterSpacing: '-0.3px', fontWeight: '700' }],
+        'headline-md': ['24px', { lineHeight: '32px', letterSpacing: '-0.3px', fontWeight: '700' }],
+        'headline-sm': ['20px', { lineHeight: '28px', letterSpacing: '-0.2px', fontWeight: '600' }],
+        'title-lg': ['18px', { lineHeight: '26px', letterSpacing: '-0.1px', fontWeight: '600' }],
+        'title-md': ['16px', { lineHeight: '24px', letterSpacing: '0px', fontWeight: '600' }],
+        'body-lg': ['18px', { lineHeight: '28px', letterSpacing: '0px', fontWeight: '400' }],
+        'body-md': ['15px', { lineHeight: '24px', letterSpacing: '0px', fontWeight: '400' }],
+        'body-sm': ['13px', { lineHeight: '20px', letterSpacing: '0px', fontWeight: '400' }],
+        'label-lg': ['14px', { lineHeight: '20px', letterSpacing: '0px', fontWeight: '600' }],
+        'label-md': ['13px', { lineHeight: '18px', letterSpacing: '0px', fontWeight: '500' }],
+        'label-sm': ['12px', { lineHeight: '16px', letterSpacing: '0.2px', fontWeight: '600' }],
+      },
+      transitionDuration: {
+        'state-change': '180ms',
+        'surface-enter': '300ms',
+        'hero-flow': '750ms',
+      },
+      transitionDelay: {
+        'state-change': '0ms',
+        'surface-enter': '0ms',
+        'hero-flow': '100ms',
+      },
+      transitionTimingFunction: {
+        'state-change': 'ease-out',
+        'surface-enter': 'cubic-bezier(0.2, 0, 0, 1)',
+        'hero-flow': 'cubic-bezier(0.16, 1, 0.3, 1)',
+      },
+    },
+  },
+};
+if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
+</script>
+  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@600;700;800&amp;display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&amp;display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=block" rel="stylesheet">
+  <style data-stitch-original-href="032ae370233b64ea===../../motion.css">/* BriefReady – IntentTwin Shared Motion & Micro-Interaction System
+ * Micro-interactions: 150–250ms
+ * Component transitions: 250–400ms
+ * Hero illustrations: 600–1000ms
+ * Zero layout-shift transforms & full prefers-reduced-motion support.
+ */
+
+/* --- Keyframes --- */
+@keyframes brFadeSlideUp {
+  from {
+    opacity: 0;
+    transform: translateY(10px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@keyframes brHeroEnter {
+  from {
+    opacity: 0;
+    transform: translateY(16px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@keyframes brFadeIn {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+
+@keyframes brScaleIn {
+  from {
+    opacity: 0;
+    transform: scale(0.96) translateY(6px);
+  }
+  to {
+    opacity: 1;
+    transform: scale(1) translateY(0);
+  }
+}
+
+@keyframes brToastIn {
+  from {
+    opacity: 0;
+    transform: translateY(12px) scale(0.97);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+@keyframes brExpandReveal {
+  from {
+    opacity: 0;
+    transform: translateY(-4px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@keyframes brFloatSlow {
+  0%, 100% { transform: translateY(0px); }
+  50% { transform: translateY(-6px); }
+}
+
+@keyframes brPulseDot {
+  0%, 100% { opacity: 0.45; transform: scale(0.95); }
+  50% { opacity: 1; transform: scale(1.08); }
+}
+
+@keyframes brSkeletonShimmer {
+  0% { background-position: 200% 0; }
+  100% { background-position: -200% 0; }
+}
+
+@keyframes brDrawCheck {
+  from { stroke-dashoffset: 32; }
+  to { stroke-dashoffset: 0; }
+}
+
+@keyframes brDrawLine {
+  from { stroke-dashoffset: 120; }
+  to { stroke-dashoffset: 0; }
+}
+
+@keyframes brEvidencePulse {
+  0% { box-shadow: 0 0 0 0 rgba(13, 148, 136, 0.45); }
+  60% { box-shadow: 0 0 0 6px rgba(13, 148, 136, 0); }
+  100% { box-shadow: 0 0 0 0 rgba(13, 148, 136, 0); }
+}
+
+@keyframes brSavePulse {
+  0% { transform: scale(0.92); opacity: 0.6; }
+  50% { transform: scale(1.04); opacity: 1; }
+  100% { transform: scale(1); opacity: 1; }
+}
+
+/* --- Page & Section Entrance --- */
+.animate-enter {
+  animation: brFadeSlideUp 300ms cubic-bezier(0.2, 0, 0, 1) both;
+}
+
+.animate-hero {
+  animation: brHeroEnter 700ms cubic-bezier(0.16, 1, 0.3, 1) both;
+}
+
+.animate-enter-delay-1 { animation-delay: 80ms; }
+.animate-enter-delay-2 { animation-delay: 160ms; }
+.animate-enter-delay-3 { animation-delay: 240ms; }
+
+.animate-stagger {
+  animation: brFadeSlideUp 300ms cubic-bezier(0.2, 0, 0, 1) both;
+  animation-delay: calc(var(--stagger, 0) * 45ms);
+}
+
+.animate-float {
+  animation: brFloatSlow 5s ease-in-out infinite;
+}
+
+.animate-flow-dot {
+  animation: brPulseDot 2.2s ease-in-out infinite;
+}
+
+/* --- Interactive Micro-Interactions (150-250ms) --- */
+button,
+[role="button"],
+a[class*="bg-"],
+a[class*="border"] {
+  transition:
+    transform 160ms ease-out,
+    background-color 180ms ease-out,
+    border-color 180ms ease-out,
+    color 180ms ease-out,
+    box-shadow 180ms ease-out,
+    opacity 180ms ease-out;
+}
+
+button:active:not(:disabled),
+[role="button"]:active:not([aria-disabled="true"]),
+.btn-press:active {
+  transform: scale(0.98);
+}
+
+/* Animated Input Focus States */
+input:not([type="checkbox"]):not([type="radio"]),
+textarea,
+select {
+  transition:
+    border-color 180ms ease-out,
+    box-shadow 180ms ease-out,
+    background-color 180ms ease-out;
+}
+
+input:not([type="checkbox"]):not([type="radio"]):focus,
+textarea:focus,
+select:focus {
+  box-shadow: 0 0 0 3px rgba(13, 148, 136, 0.14);
+}
+
+/* Subtle Card Hover Elevation */
+.card-hover {
+  transition:
+    transform 200ms cubic-bezier(0.2, 0, 0, 1),
+    box-shadow 200ms cubic-bezier(0.2, 0, 0, 1),
+    border-color 200ms ease-out;
+}
+
+.card-hover:hover {
+  transform: translateY(-2px);
+  box-shadow: 0 8px 20px -6px rgba(15, 23, 42, 0.08), 0 2px 6px -2px rgba(15, 23, 42, 0.04);
+}
+
+/* --- Sidebar Smooth Expansion --- */
+#app-sidebar {
+  transition:
+    width 280ms cubic-bezier(0.2, 0, 0, 1),
+    transform 280ms cubic-bezier(0.2, 0, 0, 1);
+}
+
+#app-sidebar .sidebar-label {
+  transition: opacity 200ms ease-out;
+}
+
+/* --- Skeleton Loading Shimmer --- */
+.skeleton-shimmer {
+  background: linear-gradient(90deg, #EEF1F0 25%, #F8FAFC 50%, #EEF1F0 75%);
+  background-size: 200% 100%;
+  animation: brSkeletonShimmer 1.4s ease-in-out infinite;
+}
+
+/* --- Expandable Sections & Accordions --- */
+.expand-panel:not([hidden]) {
+  animation: brExpandReveal 240ms cubic-bezier(0.2, 0, 0, 1) both;
+}
+
+.chevron-rotate {
+  transition: transform 220ms cubic-bezier(0.2, 0, 0, 1);
+}
+
+/* --- Modals & Toasts (250-350ms) --- */
+.modal-backdrop:not([hidden]) {
+  animation: brFadeIn 200ms ease-out both;
+}
+
+.modal-panel {
+  animation: brScaleIn 260ms cubic-bezier(0.2, 0, 0, 1) both;
+}
+
+.toast-enter:not([hidden]) {
+  animation: brToastIn 260ms cubic-bezier(0.2, 0, 0, 1) both;
+}
+
+/* --- Evidence Highlighting & Conflict Reveal --- */
+.evidence-highlight {
+  transition: background-color 220ms ease-out, box-shadow 220ms ease-out;
+}
+
+.evidence-highlight.is-active {
+  animation: brEvidencePulse 900ms ease-out 1;
+}
+
+.comparison-reveal:not([hidden]) {
+  animation: brScaleIn 320ms cubic-bezier(0.2, 0, 0, 1) both;
+}
+
+.connector-line {
+  stroke-dasharray: 120;
+  stroke-dashoffset: 0;
+  animation: brDrawLine 400ms cubic-bezier(0.2, 0, 0, 1) both;
+}
+
+/* --- Success Checkmark & Save Feedback --- */
+.check-draw path,
+.check-draw polyline {
+  stroke-dasharray: 32;
+  stroke-dashoffset: 0;
+  animation: brDrawCheck 340ms cubic-bezier(0.2, 0, 0, 1) both;
+}
+
+.save-feedback-pulse {
+  animation: brSavePulse 300ms cubic-bezier(0.2, 0, 0, 1) both;
+}
+
+/* --- Progress & Step Indicators --- */
+.progress-fill {
+  transition: width 380ms cubic-bezier(0.2, 0, 0, 1);
+}
+
+.step-dot {
+  transition:
+    background-color 220ms ease-out,
+    border-color 220ms ease-out,
+    color 220ms ease-out,
+    transform 220ms cubic-bezier(0.2, 0, 0, 1);
+}
+
+/* --- Accessibility: Respect Reduced Motion --- */
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}
+</style>
+  <style>
+    .material-symbols-outlined, .material-symbols-rounded, .material-symbols-sharp, .material-icons {
+      display: inline-block;
+      width: 1em;
+      height: 1em;
+      line-height: 1 !important;
+      box-sizing: content-box;
+      overflow: hidden;
+      white-space: nowrap;
+      direction: ltr;
+      vertical-align: middle;
+    }
+    [hidden] { display: none !important; }
+
+    @keyframes indeterminateSweep {
+      0% { transform: translateX(-100%); }
+      100% { transform: translateX(300%); }
+    }
+    @keyframes docPulse {
+      0%, 100% { opacity: 0.7; transform: scale(0.98); }
+      50% { opacity: 1; transform: scale(1.02); }
+    }
+    @keyframes particleFloat {
+      0%, 100% { opacity: 0.35; transform: translateY(0px); }
+      50% { opacity: 0.95; transform: translateY(-8px); }
+    }
+    @keyframes skeletonPulse {
+      0%, 100% { opacity: 0.55; }
+      50% { opacity: 1; }
+    }
+
+    .animate-indeterminate {
+      animation: indeterminateSweep 1.6s cubic-bezier(0.4, 0, 0.2, 1) infinite;
+    }
+    .animate-doc-glow {
+      animation: docPulse 2.8s ease-in-out infinite;
+    }
+    .animate-particle-1 { animation: particleFloat 2.4s ease-in-out infinite; }
+    .animate-particle-2 { animation: particleFloat 3.1s ease-in-out infinite 0.5s; }
+    .animate-particle-3 { animation: particleFloat 2.7s ease-in-out infinite 1s; }
+    .animate-skeleton { animation: skeletonPulse 1.5s ease-in-out infinite; }
+
+    @media (prefers-reduced-motion: reduce) {
+      .animate-indeterminate,
+      .animate-doc-glow,
+      .animate-particle-1,
+      .animate-particle-2,
+      .animate-particle-3,
+      .animate-skeleton {
+        animation: none !important;
+        transition: none !important;
+      }
+    }
+  </style>
+</head>
+<body class="bg-surface text-on-surface font-body antialiased selection:bg-mint-accent selection:text-on-mint-accent">
+  <div class="min-h-screen flex bg-surface">
+
+    <!-- Mobile Sidebar Backdrop -->
+    <div id="mobile-sidebar-backdrop" hidden class="fixed inset-0 z-40 bg-on-surface/40 backdrop-blur-xs lg:hidden"></div>
+
+    <!-- Collapsible Authenticated Sidebar (Shell Parity) -->
+    <aside id="app-sidebar" aria-label="Workspace Navigation" class="fixed inset-y-0 left-0 z-50 w-64 bg-surface-card border-r border-outline min-h-screen flex flex-col justify-between transition-transform duration-surface-enter -translate-x-full lg:static lg:translate-x-0 shrink-0">
+      <div class="flex flex-col gap-gutter-md p-gutter-md">
+        <div class="flex items-center justify-between gap-gutter-sm px-1 py-1">
+          <a href="../landing-page/LandingPage.html" class="flex items-center gap-gutter-sm min-w-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary-teal rounded-sm">
+            <div class="w-9 h-9 rounded-md bg-gradient-to-br from-primary to-primary-teal flex items-center justify-center shadow-sm shrink-0">
+              <svg width="20" height="20" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+                <rect x="4" y="4" width="11" height="14" rx="2.5" stroke="#FFFFFF" stroke-width="2"></rect>
+                <path d="M9 9H12M9 13H11" stroke="#CCFBF1" stroke-width="2" stroke-linecap="round"></path>
+                <rect x="10" y="7" width="10" height="13" rx="2.5" fill="#0F766E" stroke="#CCFBF1" stroke-width="1.75"></rect>
+                <path d="M13 12L14.5 13.5L17.5 10.5" stroke="#FFFFFF" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"></path>
+              </svg>
+            </div>
+            <div class="sidebar-label flex items-baseline gap-1.5 truncate">
+              <span class="font-title text-title-md text-on-surface" data-design-text-token="title-md">BriefReady</span>
+            </div>
+          </a>
+
+          <button id="sidebar-collapse-btn" type="button" aria-label="Collapse sidebar" class="hidden lg:inline-flex items-center justify-center w-8 h-8 rounded-sm text-on-surface-muted hover:text-on-surface hover:bg-surface-subtle focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary-teal">
+            <span class="material-symbols-outlined text-[18px]">dock_to_right</span>
+          </button>
+
+          <button id="mobile-sidebar-close" type="button" aria-label="Close navigation menu" class="lg:hidden inline-flex items-center justify-center w-8 h-8 rounded-sm text-on-surface-muted hover:text-on-surface hover:bg-surface-subtle">
+            <span class="material-symbols-outlined text-[20px]">close</span>
+          </button>
+        </div>
+
+        <nav class="flex flex-col gap-1" aria-label="Main">
+          <a href="../user-dashboard/UserDashboard.html" class="flex items-center gap-gutter-sm px-3 py-2.5 rounded-md text-on-surface-muted hover:text-on-surface hover:bg-surface-subtle font-label text-label-md transition-colors duration-state-change">
+            <span class="material-symbols-outlined text-[20px] shrink-0" aria-hidden="true">dashboard</span>
+            <span class="sidebar-label" data-design-text-token="label-md">Overview</span>
+          </a>
+          <a href="../request-analyzer/RequestAnalyzer.html" aria-current="page" class="flex items-center gap-gutter-sm px-3 py-2.5 rounded-md bg-mint-accent/70 text-on-mint-accent font-label text-label-md">
+            <span class="material-symbols-outlined text-[20px] shrink-0" aria-hidden="true">add_box</span>
+            <span class="sidebar-label" data-design-text-token="label-md">New Project</span>
+          </a>
+          <a href="../project-history/ProjectHistory.html" class="flex items-center gap-gutter-sm px-3 py-2.5 rounded-md text-on-surface-muted hover:text-on-surface hover:bg-surface-subtle font-label text-label-md transition-colors duration-state-change">
+            <span class="material-symbols-outlined text-[20px] shrink-0" aria-hidden="true">folder_open</span>
+            <span class="sidebar-label" data-design-text-token="label-md">Project History</span>
+          </a>
+          <a href="../intenttwin-workspace/IntentTwinWorkspace.html" class="flex items-center gap-gutter-sm px-3 py-2.5 rounded-md text-on-surface-muted hover:text-on-surface hover:bg-surface-subtle font-label text-label-md transition-colors duration-state-change">
+            <span class="material-symbols-outlined text-[20px] shrink-0" aria-hidden="true">compare_arrows</span>
+            <span class="sidebar-label" data-design-text-token="label-md">IntentTwin</span>
+          </a>
+          <a href="../settings/Settings.html" class="flex items-center gap-gutter-sm px-3 py-2.5 rounded-md text-on-surface-muted hover:text-on-surface hover:bg-surface-subtle font-label text-label-md transition-colors duration-state-change">
+            <span class="material-symbols-outlined text-[20px] shrink-0" aria-hidden="true">settings</span>
+            <span class="sidebar-label" data-design-text-token="label-md">Settings</span>
+          </a>
+          <a href="../help-center/HelpCenter.html" class="flex items-center gap-gutter-sm px-3 py-2.5 rounded-md text-on-surface-muted hover:text-on-surface hover:bg-surface-subtle font-label text-label-md transition-colors duration-state-change">
+            <span class="material-symbols-outlined text-[20px] shrink-0" aria-hidden="true">help</span>
+            <span class="sidebar-label" data-design-text-token="label-md">Help Center</span>
+          </a>
+        </nav>
+      </div>
+
+      <div class="p-gutter-md border-t border-outline">
+        <div class="flex items-center justify-between gap-gutter-sm p-2 rounded-md bg-surface border border-outline">
+          <div class="flex items-center gap-gutter-sm min-w-0">
+            <div class="w-8 h-8 rounded-full bg-primary text-on-primary flex items-center justify-center font-label text-label-sm shrink-0">
+              <span data-design-text-token="label-sm">ML</span>
+            </div>
+            <div class="sidebar-label flex flex-col min-w-0">
+              <span class="font-label text-label-md text-on-surface truncate" data-design-text-token="label-md">Maya Lin</span>
+              <span class="font-body text-body-sm text-on-surface-muted truncate" data-design-text-token="body-sm">Freelancer</span>
+            </div>
+          </div>
+          <a href="../login/Login.html" aria-label="Account menu" class="sidebar-label text-on-surface-muted hover:text-on-surface p-1 rounded-sm">
+            <span class="material-symbols-outlined text-[18px]">unfold_more</span>
+          </a>
+        </div>
+      </div>
+    </aside>
+
+    <!-- Main Workspace Column -->
+    <div class="flex-1 flex flex-col min-w-0">
+
+      <!-- Top Navigation Bar -->
+      <header class="sticky top-0 z-30 h-16 bg-surface-card/90 backdrop-blur-md border-b border-outline px-gutter-md md:px-gutter-lg flex items-center justify-between gap-gutter-md">
+        <div class="flex items-center gap-gutter-sm">
+          <button id="mobile-sidebar-toggle" type="button" aria-label="Open navigation menu" class="lg:hidden inline-flex items-center justify-center w-10 h-10 rounded-md border border-outline bg-surface-card text-on-surface hover:bg-surface-subtle">
+            <span class="material-symbols-outlined text-[22px]">menu</span>
+          </button>
+          <span class="font-label text-label-md text-on-surface-muted" data-design-text-token="label-md">Workspace / Analyzing Request</span>
+        </div>
+
+        <!-- State Preview Switcher for Judges -->
+        <div class="flex items-center gap-1.5 p-1 rounded-md bg-surface border border-outline" role="group" aria-label="Processing state preview">
+          <button type="button" data-proc-state="processing" class="proc-mode-btn px-2.5 py-1 rounded-sm bg-surface-card shadow-xs font-label text-label-sm text-on-surface">Processing</button>
+          <button type="button" data-proc-state="timeout" class="proc-mode-btn px-2.5 py-1 rounded-sm font-label text-label-sm text-on-unclear-bg hover:bg-unclear-bg/50">Timeout</button>
+          <button type="button" data-proc-state="error" class="proc-mode-btn px-2.5 py-1 rounded-sm font-label text-label-sm text-on-missing-bg hover:bg-missing-bg/50">API Error</button>
+        </div>
+      </header>
+
+      <!-- Main Processing Workspace -->
+      <main class="flex-1 max-w-5xl w-full mx-auto px-gutter-md md:px-gutter-lg py-gutter-lg md:py-gutter-xl flex flex-col gap-gutter-lg">
+
+        <!-- ACTIVE PROCESSING VIEW -->
+        <section id="state-processing" class="flex flex-col gap-gutter-lg">
+          <div class="bg-surface-card border border-outline rounded-xl p-gutter-lg md:p-gutter-xl shadow-sm flex flex-col items-center text-center gap-gutter-lg">
+            <!-- Glowing Document & Teal Particles Illustration -->
+            <div class="relative w-28 h-28 flex items-center justify-center">
+              <div class="absolute inset-0 rounded-full bg-mint-accent/80 blur-xl animate-doc-glow" aria-hidden="true"></div>
+              <span class="absolute top-1 left-2 w-2.5 h-2.5 rounded-full bg-primary-teal animate-particle-1" aria-hidden="true"></span>
+              <span class="absolute bottom-2 right-1 w-2 h-2 rounded-full bg-primary animate-particle-2" aria-hidden="true"></span>
+              <span class="absolute top-4 right-2 w-1.5 h-1.5 rounded-full bg-primary-teal animate-particle-3" aria-hidden="true"></span>
+
+              <div class="relative w-16 h-20 rounded-lg bg-surface-card border-2 border-primary-teal shadow-md flex flex-col items-center justify-center gap-1.5 p-2">
+                <span class="material-symbols-outlined text-[28px] text-primary">neurology</span>
+                <div class="w-8 h-1 rounded-full bg-mint-accent"></div>
+                <div class="w-6 h-1 rounded-full bg-outline"></div>
+              </div>
+            </div>
+
+            <div class="flex flex-col gap-1 max-w-lg">
+              <h1 class="font-headline text-headline-md text-on-surface" data-design-text-token="headline-md">
+                Analyzing Clinic Appointment Portal
+              </h1>
+              <p class="font-body text-body-md text-on-surface-muted" data-design-text-token="body-md">
+                Extracting explicit requirements and verifying source phrases against your original request.
+              </p>
+            </div>
+
+            <!-- Indeterminate Progress Bar -->
+            <div class="w-full max-w-md flex flex-col gap-1.5">
+              <div class="w-full h-2 rounded-full bg-surface-subtle overflow-hidden relative" role="progressbar" aria-label="AI analysis in progress">
+                <div class="h-full w-1/3 rounded-full bg-gradient-to-r from-primary-teal to-primary animate-indeterminate"></div>
+              </div>
+              <span class="font-label text-label-sm text-on-surface-muted" data-design-text-token="label-sm">Indeterminate progress — verifying evidence</span>
+            </div>
+
+            <!-- 6 Meaningful Processing Stages -->
+            <div class="w-full max-w-2xl grid grid-cols-1 sm:grid-cols-2 gap-gutter-sm text-left pt-gutter-sm">
+              <div class="p-3 rounded-md bg-confirmed-bg/60 border border-confirmed/20 flex items-center gap-gutter-sm">
+                <span class="material-symbols-outlined text-[18px] text-confirmed shrink-0" aria-hidden="true">check_circle</span>
+                <span class="font-label text-label-md text-on-confirmed-bg" data-design-text-token="label-md">Reading project request</span>
+              </div>
+              <div class="p-3 rounded-md bg-confirmed-bg/60 border border-confirmed/20 flex items-center gap-gutter-sm">
+                <span class="material-symbols-outlined text-[18px] text-confirmed shrink-0" aria-hidden="true">check_circle</span>
+                <span class="font-label text-label-md text-on-confirmed-bg" data-design-text-token="label-md">Extracting explicit requirements</span>
+              </div>
+              <div class="p-3 rounded-md bg-mint-tint border border-primary-teal/40 flex items-center gap-gutter-sm">
+                <span class="material-symbols-outlined text-[18px] text-primary shrink-0 animate-spin" aria-hidden="true">progress_activity</span>
+                <span class="font-label text-label-md text-on-mint-accent" data-design-text-token="label-md">Verifying source evidence</span>
+              </div>
+              <div class="p-3 rounded-md bg-surface border border-outline flex items-center gap-gutter-sm">
+                <span class="material-symbols-outlined text-[18px] text-on-surface-muted shrink-0" aria-hidden="true">radio_button_unchecked</span>
+                <span class="font-label text-label-md text-on-surface-muted" data-design-text-token="label-md">Identifying ambiguous expressions</span>
+              </div>
+              <div class="p-3 rounded-md bg-surface border border-outline flex items-center gap-gutter-sm">
+                <span class="material-symbols-outlined text-[18px] text-on-surface-muted shrink-0" aria-hidden="true">radio_button_unchecked</span>
+                <span class="font-label text-label-md text-on-surface-muted" data-design-text-token="label-md">Finding missing decisions</span>
+              </div>
+              <div class="p-3 rounded-md bg-surface border border-outline flex items-center gap-gutter-sm">
+                <span class="material-symbols-outlined text-[18px] text-on-surface-muted shrink-0" aria-hidden="true">radio_button_unchecked</span>
+                <span class="font-label text-label-md text-on-surface-muted" data-design-text-token="label-md">Generating clarification questions</span>
+              </div>
+            </div>
+          </div>
+
+          <!-- Loading Skeletons Preview -->
+          <div class="grid grid-cols-1 md:grid-cols-2 gap-gutter-md" aria-hidden="true">
+            <div class="bg-surface-card border border-outline rounded-lg p-gutter-lg flex flex-col gap-gutter-sm animate-skeleton">
+              <div class="flex items-center justify-between">
+                <div class="h-4 w-40 rounded bg-surface-subtle"></div>
+                <div class="h-5 w-20 rounded-full bg-mint-accent/60"></div>
+              </div>
+              <div class="h-3 w-full rounded bg-surface-subtle"></div>
+              <div class="h-3 w-4/5 rounded bg-surface-subtle"></div>
+            </div>
+            <div class="bg-surface-card border border-outline rounded-lg p-gutter-lg flex flex-col gap-gutter-sm animate-skeleton">
+              <div class="flex items-center justify-between">
+                <div class="h-4 w-36 rounded bg-surface-subtle"></div>
+                <div class="h-5 w-20 rounded-full bg-surface-subtle"></div>
+              </div>
+              <div class="h-3 w-full rounded bg-surface-subtle"></div>
+              <div class="h-3 w-3/4 rounded bg-surface-subtle"></div>
+            </div>
+          </div>
+        </section>
+
+        <!-- TIMEOUT / API FAILURE STATE -->
+        <section id="state-failure" hidden class="flex flex-col gap-gutter-lg">
+          <div id="failure-banner" class="bg-surface-card border border-missing/30 rounded-xl p-gutter-lg md:p-gutter-xl shadow-sm flex flex-col gap-gutter-md">
+            <div class="flex items-start gap-gutter-md">
+              <div id="failure-icon-wrap" class="w-11 h-11 rounded-lg bg-missing-bg text-on-missing-bg flex items-center justify-center shrink-0">
+                <span id="failure-icon" class="material-symbols-outlined text-[24px]">cloud_off</span>
+              </div>
+              <div class="flex flex-col gap-1">
+                <h1 id="failure-title" class="font-headline text-headline-md text-on-surface" data-design-text-token="headline-md">
+                  AI analysis service unavailable
+                </h1>
+                <p id="failure-desc" class="font-body text-body-md text-on-surface-muted" data-design-text-token="body-md">
+                  The request could not be completed due to a temporary API error. Your original client input has been preserved safely below.
+                </p>
+              </div>
+            </div>
+
+            <div class="flex flex-wrap items-center gap-gutter-sm pt-gutter-xs">
+              <button id="retry-analysis-btn" type="button" class="inline-flex items-center gap-gutter-sm px-5 py-2.5 rounded-md bg-primary text-on-primary font-label text-label-lg hover:bg-primary-teal transition-colors duration-state-change">
+                <span class="material-symbols-outlined text-[18px]" aria-hidden="true">refresh</span>
+                <span data-design-text-token="label-lg">Retry Analysis</span>
+              </button>
+
+              <a href="../request-analyzer/RequestAnalyzer.html" class="inline-flex items-center gap-gutter-sm px-5 py-2.5 rounded-md bg-surface border border-outline font-label text-label-lg text-on-surface hover:border-primary-teal transition-colors duration-state-change">
+                <span class="material-symbols-outlined text-[18px]" aria-hidden="true">edit</span>
+                <span data-design-text-token="label-lg">Edit Original Input</span>
+              </a>
+            </div>
+          </div>
+
+          <!-- Preserved Original Client Input Card -->
+          <article class="bg-surface-card border border-outline rounded-xl p-gutter-lg shadow-sm flex flex-col gap-gutter-sm">
+            <div class="flex items-center justify-between gap-gutter-sm">
+              <div class="flex items-center gap-gutter-xs">
+                <span class="material-symbols-outlined text-[18px] text-primary-teal" aria-hidden="true">inventory</span>
+                <span class="font-title text-title-md text-on-surface" data-design-text-token="title-md">Preserved Client Request</span>
+              </div>
+              <span class="font-label text-label-sm px-2.5 py-0.5 rounded-full bg-confirmed-bg text-on-confirmed-bg" data-design-text-token="label-sm">Input Saved</span>
+            </div>
+            <p class="p-gutter-md rounded-lg bg-surface border border-outline font-body text-body-md text-on-surface" data-design-text-token="body-md">
+              &#34;Build a modern website with appointment booking and deliver it quickly. Patients should be able to select a practitioner, pick an open time slot, and enter their contact details. We also need a simple way for our front desk to view upcoming appointments.&#34;
+            </p>
+          </article>
+        </section>
+
+      </main>
+    </div>
+
+  </div>
+
+  <script>
+    (function () {
+      var sidebar = document.getElementById('app-sidebar');
+      var backdrop = document.getElementById('mobile-sidebar-backdrop');
+      var openBtn = document.getElementById('mobile-sidebar-toggle');
+      var closeBtn = document.getElementById('mobile-sidebar-close');
+
+      function openDrawer() {
+        sidebar.classList.remove('-translate-x-full');
+        backdrop.removeAttribute('hidden');
+      }
+      function closeDrawer() {
+        sidebar.classList.add('-translate-x-full');
+        backdrop.setAttribute('hidden', '');
+      }
+      if (openBtn) openBtn.addEventListener('click', openDrawer);
+      if (closeBtn) closeBtn.addEventListener('click', closeDrawer);
+      if (backdrop) backdrop.addEventListener('click', closeDrawer);
+
+      var collapseBtn = document.getElementById('sidebar-collapse-btn');
+      var collapsed = false;
+      if (collapseBtn) {
+        collapseBtn.addEventListener('click', function () {
+          collapsed = !collapsed;
+          sidebar.classList.toggle('w-64', !collapsed);
+          sidebar.classList.toggle('w-20', collapsed);
+          document.querySelectorAll('.sidebar-label').forEach(function (el) {
+            el.classList.toggle('hidden', collapsed);
+          });
+        });
+      }
+
+      // State switcher: Processing vs Timeout vs API Error
+      var procSection = document.getElementById('state-processing');
+      var failSection = document.getElementById('state-failure');
+      var failTitle = document.getElementById('failure-title');
+      var failDesc = document.getElementById('failure-desc');
+      var failIconWrap = document.getElementById('failure-icon-wrap');
+      var failIcon = document.getElementById('failure-icon');
+      var modeBtns = document.querySelectorAll('.proc-mode-btn');
+
+      function setProcState(mode) {
+        modeBtns.forEach(function (b) {
+          var isSelected = b.getAttribute('data-proc-state') === mode;
+          if (isSelected) {
+            b.classList.add('bg-surface-card', 'shadow-xs');
+          } else {
+            b.classList.remove('bg-surface-card', 'shadow-xs');
+          }
+        });
+
+        if (mode === 'processing') {
+          procSection.removeAttribute('hidden');
+          failSection.setAttribute('hidden', '');
+        } else if (mode === 'timeout') {
+          procSection.setAttribute('hidden', '');
+          failSection.removeAttribute('hidden');
+          failIconWrap.className = 'w-11 h-11 rounded-lg bg-unclear-bg text-on-unclear-bg flex items-center justify-center shrink-0';
+          failIcon.textContent = 'hourglass_disabled';
+          failTitle.textContent = 'Analysis timed out';
+          failDesc.textContent = 'The AI model took longer than expected to verify source evidence. Your original request is preserved below—you can retry safely.';
+        } else if (mode === 'error') {
+          procSection.setAttribute('hidden', '');
+          failSection.removeAttribute('hidden');
+          failIconWrap.className = 'w-11 h-11 rounded-lg bg-missing-bg text-on-missing-bg flex items-center justify-center shrink-0';
+          failIcon.textContent = 'cloud_off';
+          failTitle.textContent = 'AI analysis service unavailable';
+          failDesc.textContent = 'The request could not be completed due to a temporary API error. Your original client input has been preserved safely below.';
+        }
+      }
+
+      modeBtns.forEach(function (btn) {
+        btn.addEventListener('click', function () {
+          setProcState(btn.getAttribute('data-proc-state'));
+        });
+      });
+
+      document.getElementById('retry-analysis-btn').addEventListener('click', function () {
+        setProcState('processing');
+      });
+    })();
+  </script>
+
+
+</body></html>

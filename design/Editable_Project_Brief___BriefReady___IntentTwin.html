@@ -1,0 +1,987 @@
+<!DOCTYPE html><html lang="en"><head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Editable Project Brief — BriefReady – IntentTwin</title>
+  <script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+  <script id="tailwind-config" data-stitch-original-src="87dadb26b35319c2===../../tailwind.config.js">/** @type {import('tailwindcss').Config} */
+globalThis.tailwind = globalThis.tailwind || {};
+globalThis.tailwind.config = {
+  darkMode: 'class',
+  theme: {
+    extend: {
+      colors: {
+        'primary': '#0F766E',
+        'on-primary': '#FFFFFF',
+        'primary-teal': '#0D9488',
+        'on-primary-teal': '#00201D',
+        'mint-accent': '#CCFBF1',
+        'on-mint-accent': '#003733',
+        'mint-tint': '#F2FFFC',
+        'surface': '#F8FAFC',
+        'on-surface': '#0F172A',
+        'surface-card': '#FFFFFF',
+        'on-surface-card': '#0F172A',
+        'surface-subtle': '#EEF1F0',
+        'on-surface-muted': '#64748B',
+        'outline': '#E2E8F0',
+        'outline-strong': '#CBD5E1',
+        'confirmed': '#16A34A',
+        'confirmed-bg': '#DCFCE7',
+        'on-confirmed-bg': '#14532D',
+        'unclear': '#D97706',
+        'unclear-bg': '#FEF3C7',
+        'on-unclear-bg': '#78350F',
+        'missing': '#DC2626',
+        'missing-bg': '#FEE2E2',
+        'on-missing-bg': '#7F1D1D',
+        'information': '#2563EB',
+        'information-bg': '#DBEAFE',
+        'on-information-bg': '#1E3A8A',
+        'conflict-bg': '#FFF1F2',
+        'on-conflict-bg': '#9F1239',
+      },
+      borderRadius: {
+        'sm': '8px',
+        'DEFAULT': '12px',
+        'md': '12px',
+        'lg': '16px',
+        'xl': '20px',
+        'full': '9999px',
+      },
+      spacing: {
+        'gutter-xs': '4px',
+        'gutter-sm': '8px',
+        'gutter-md': '16px',
+        'gutter-lg': '24px',
+        'gutter-xl': '32px',
+        'section': '64px',
+        'page-margin': '24px',
+      },
+      fontFamily: {
+        'display': ['"Plus Jakarta Sans"', 'sans-serif'],
+        'headline': ['"Plus Jakarta Sans"', 'sans-serif'],
+        'title': ['"Plus Jakarta Sans"', 'sans-serif'],
+        'body': ['"Inter"', 'sans-serif'],
+        'label': ['"Inter"', 'sans-serif'],
+      },
+      fontSize: {
+        'display-lg': ['52px', { lineHeight: '60px', letterSpacing: '-1.2px', fontWeight: '800' }],
+        'display-lg-mobile': ['32px', { lineHeight: '40px', letterSpacing: '-0.6px', fontWeight: '800' }],
+        'display-md': ['40px', { lineHeight: '48px', letterSpacing: '-0.8px', fontWeight: '700' }],
+        'display-md-mobile': ['28px', { lineHeight: '36px', letterSpacing: '-0.4px', fontWeight: '700' }],
+        'headline-lg': ['34px', { lineHeight: '42px', letterSpacing: '-0.6px', fontWeight: '700' }],
+        'headline-lg-mobile': ['24px', { lineHeight: '32px', letterSpacing: '-0.3px', fontWeight: '700' }],
+        'headline-md': ['24px', { lineHeight: '32px', letterSpacing: '-0.3px', fontWeight: '700' }],
+        'headline-sm': ['20px', { lineHeight: '28px', letterSpacing: '-0.2px', fontWeight: '600' }],
+        'title-lg': ['18px', { lineHeight: '26px', letterSpacing: '-0.1px', fontWeight: '600' }],
+        'title-md': ['16px', { lineHeight: '24px', letterSpacing: '0px', fontWeight: '600' }],
+        'body-lg': ['18px', { lineHeight: '28px', letterSpacing: '0px', fontWeight: '400' }],
+        'body-md': ['15px', { lineHeight: '24px', letterSpacing: '0px', fontWeight: '400' }],
+        'body-sm': ['13px', { lineHeight: '20px', letterSpacing: '0px', fontWeight: '400' }],
+        'label-lg': ['14px', { lineHeight: '20px', letterSpacing: '0px', fontWeight: '600' }],
+        'label-md': ['13px', { lineHeight: '18px', letterSpacing: '0px', fontWeight: '500' }],
+        'label-sm': ['12px', { lineHeight: '16px', letterSpacing: '0.2px', fontWeight: '600' }],
+      },
+      transitionDuration: {
+        'state-change': '180ms',
+        'surface-enter': '300ms',
+        'hero-flow': '750ms',
+      },
+      transitionDelay: {
+        'state-change': '0ms',
+        'surface-enter': '0ms',
+        'hero-flow': '100ms',
+      },
+      transitionTimingFunction: {
+        'state-change': 'ease-out',
+        'surface-enter': 'cubic-bezier(0.2, 0, 0, 1)',
+        'hero-flow': 'cubic-bezier(0.16, 1, 0.3, 1)',
+      },
+    },
+  },
+};
+if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
+</script>
+  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@600;700;800&amp;display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&amp;display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=block" rel="stylesheet">
+  <style data-stitch-original-href="032ae370233b64ea===../../motion.css">/* BriefReady – IntentTwin Shared Motion & Micro-Interaction System
+ * Micro-interactions: 150–250ms
+ * Component transitions: 250–400ms
+ * Hero illustrations: 600–1000ms
+ * Zero layout-shift transforms & full prefers-reduced-motion support.
+ */
+
+/* --- Keyframes --- */
+@keyframes brFadeSlideUp {
+  from {
+    opacity: 0;
+    transform: translateY(10px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@keyframes brHeroEnter {
+  from {
+    opacity: 0;
+    transform: translateY(16px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@keyframes brFadeIn {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+
+@keyframes brScaleIn {
+  from {
+    opacity: 0;
+    transform: scale(0.96) translateY(6px);
+  }
+  to {
+    opacity: 1;
+    transform: scale(1) translateY(0);
+  }
+}
+
+@keyframes brToastIn {
+  from {
+    opacity: 0;
+    transform: translateY(12px) scale(0.97);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+@keyframes brExpandReveal {
+  from {
+    opacity: 0;
+    transform: translateY(-4px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@keyframes brFloatSlow {
+  0%, 100% { transform: translateY(0px); }
+  50% { transform: translateY(-6px); }
+}
+
+@keyframes brPulseDot {
+  0%, 100% { opacity: 0.45; transform: scale(0.95); }
+  50% { opacity: 1; transform: scale(1.08); }
+}
+
+@keyframes brSkeletonShimmer {
+  0% { background-position: 200% 0; }
+  100% { background-position: -200% 0; }
+}
+
+@keyframes brDrawCheck {
+  from { stroke-dashoffset: 32; }
+  to { stroke-dashoffset: 0; }
+}
+
+@keyframes brDrawLine {
+  from { stroke-dashoffset: 120; }
+  to { stroke-dashoffset: 0; }
+}
+
+@keyframes brEvidencePulse {
+  0% { box-shadow: 0 0 0 0 rgba(13, 148, 136, 0.45); }
+  60% { box-shadow: 0 0 0 6px rgba(13, 148, 136, 0); }
+  100% { box-shadow: 0 0 0 0 rgba(13, 148, 136, 0); }
+}
+
+@keyframes brSavePulse {
+  0% { transform: scale(0.92); opacity: 0.6; }
+  50% { transform: scale(1.04); opacity: 1; }
+  100% { transform: scale(1); opacity: 1; }
+}
+
+/* --- Page & Section Entrance --- */
+.animate-enter {
+  animation: brFadeSlideUp 300ms cubic-bezier(0.2, 0, 0, 1) both;
+}
+
+.animate-hero {
+  animation: brHeroEnter 700ms cubic-bezier(0.16, 1, 0.3, 1) both;
+}
+
+.animate-enter-delay-1 { animation-delay: 80ms; }
+.animate-enter-delay-2 { animation-delay: 160ms; }
+.animate-enter-delay-3 { animation-delay: 240ms; }
+
+.animate-stagger {
+  animation: brFadeSlideUp 300ms cubic-bezier(0.2, 0, 0, 1) both;
+  animation-delay: calc(var(--stagger, 0) * 45ms);
+}
+
+.animate-float {
+  animation: brFloatSlow 5s ease-in-out infinite;
+}
+
+.animate-flow-dot {
+  animation: brPulseDot 2.2s ease-in-out infinite;
+}
+
+/* --- Interactive Micro-Interactions (150-250ms) --- */
+button,
+[role="button"],
+a[class*="bg-"],
+a[class*="border"] {
+  transition:
+    transform 160ms ease-out,
+    background-color 180ms ease-out,
+    border-color 180ms ease-out,
+    color 180ms ease-out,
+    box-shadow 180ms ease-out,
+    opacity 180ms ease-out;
+}
+
+button:active:not(:disabled),
+[role="button"]:active:not([aria-disabled="true"]),
+.btn-press:active {
+  transform: scale(0.98);
+}
+
+/* Animated Input Focus States */
+input:not([type="checkbox"]):not([type="radio"]),
+textarea,
+select {
+  transition:
+    border-color 180ms ease-out,
+    box-shadow 180ms ease-out,
+    background-color 180ms ease-out;
+}
+
+input:not([type="checkbox"]):not([type="radio"]):focus,
+textarea:focus,
+select:focus {
+  box-shadow: 0 0 0 3px rgba(13, 148, 136, 0.14);
+}
+
+/* Subtle Card Hover Elevation */
+.card-hover {
+  transition:
+    transform 200ms cubic-bezier(0.2, 0, 0, 1),
+    box-shadow 200ms cubic-bezier(0.2, 0, 0, 1),
+    border-color 200ms ease-out;
+}
+
+.card-hover:hover {
+  transform: translateY(-2px);
+  box-shadow: 0 8px 20px -6px rgba(15, 23, 42, 0.08), 0 2px 6px -2px rgba(15, 23, 42, 0.04);
+}
+
+/* --- Sidebar Smooth Expansion --- */
+#app-sidebar {
+  transition:
+    width 280ms cubic-bezier(0.2, 0, 0, 1),
+    transform 280ms cubic-bezier(0.2, 0, 0, 1);
+}
+
+#app-sidebar .sidebar-label {
+  transition: opacity 200ms ease-out;
+}
+
+/* --- Skeleton Loading Shimmer --- */
+.skeleton-shimmer {
+  background: linear-gradient(90deg, #EEF1F0 25%, #F8FAFC 50%, #EEF1F0 75%);
+  background-size: 200% 100%;
+  animation: brSkeletonShimmer 1.4s ease-in-out infinite;
+}
+
+/* --- Expandable Sections & Accordions --- */
+.expand-panel:not([hidden]) {
+  animation: brExpandReveal 240ms cubic-bezier(0.2, 0, 0, 1) both;
+}
+
+.chevron-rotate {
+  transition: transform 220ms cubic-bezier(0.2, 0, 0, 1);
+}
+
+/* --- Modals & Toasts (250-350ms) --- */
+.modal-backdrop:not([hidden]) {
+  animation: brFadeIn 200ms ease-out both;
+}
+
+.modal-panel {
+  animation: brScaleIn 260ms cubic-bezier(0.2, 0, 0, 1) both;
+}
+
+.toast-enter:not([hidden]) {
+  animation: brToastIn 260ms cubic-bezier(0.2, 0, 0, 1) both;
+}
+
+/* --- Evidence Highlighting & Conflict Reveal --- */
+.evidence-highlight {
+  transition: background-color 220ms ease-out, box-shadow 220ms ease-out;
+}
+
+.evidence-highlight.is-active {
+  animation: brEvidencePulse 900ms ease-out 1;
+}
+
+.comparison-reveal:not([hidden]) {
+  animation: brScaleIn 320ms cubic-bezier(0.2, 0, 0, 1) both;
+}
+
+.connector-line {
+  stroke-dasharray: 120;
+  stroke-dashoffset: 0;
+  animation: brDrawLine 400ms cubic-bezier(0.2, 0, 0, 1) both;
+}
+
+/* --- Success Checkmark & Save Feedback --- */
+.check-draw path,
+.check-draw polyline {
+  stroke-dasharray: 32;
+  stroke-dashoffset: 0;
+  animation: brDrawCheck 340ms cubic-bezier(0.2, 0, 0, 1) both;
+}
+
+.save-feedback-pulse {
+  animation: brSavePulse 300ms cubic-bezier(0.2, 0, 0, 1) both;
+}
+
+/* --- Progress & Step Indicators --- */
+.progress-fill {
+  transition: width 380ms cubic-bezier(0.2, 0, 0, 1);
+}
+
+.step-dot {
+  transition:
+    background-color 220ms ease-out,
+    border-color 220ms ease-out,
+    color 220ms ease-out,
+    transform 220ms cubic-bezier(0.2, 0, 0, 1);
+}
+
+/* --- Accessibility: Respect Reduced Motion --- */
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}
+</style>
+  <style>
+    .material-symbols-outlined, .material-symbols-rounded, .material-symbols-sharp, .material-icons {
+      display: inline-block;
+      width: 1em;
+      height: 1em;
+      line-height: 1 !important;
+      box-sizing: content-box;
+      overflow: hidden;
+      white-space: nowrap;
+      direction: ltr;
+      vertical-align: middle;
+    }
+    [hidden] { display: none !important; }
+    .editable-area:focus {
+      outline: 2px solid #0D9488;
+      outline-offset: 4px;
+      border-radius: 6px;
+      background-color: #F2FFFC;
+    }
+  </style>
+</head>
+<body class="bg-surface text-on-surface font-body antialiased selection:bg-mint-accent selection:text-on-mint-accent">
+  <div class="min-h-screen flex bg-surface">
+
+    <!-- Mobile Sidebar Backdrop -->
+    <div id="mobile-sidebar-backdrop" hidden class="fixed inset-0 z-40 bg-on-surface/40 backdrop-blur-xs lg:hidden"></div>
+
+    <!-- Collapsible Authenticated Sidebar (Shell Parity) -->
+    <aside id="app-sidebar" aria-label="Workspace Navigation" class="fixed inset-y-0 left-0 z-50 w-64 bg-surface-card border-r border-outline min-h-screen flex flex-col justify-between transition-transform duration-surface-enter -translate-x-full lg:static lg:translate-x-0 shrink-0">
+      <div class="flex flex-col gap-gutter-md p-gutter-md">
+        <div class="flex items-center justify-between gap-gutter-sm px-1 py-1">
+          <a href="../landing-page/LandingPage.html" class="flex items-center gap-gutter-sm min-w-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary-teal rounded-sm">
+            <div class="w-9 h-9 rounded-md bg-gradient-to-br from-primary to-primary-teal flex items-center justify-center shadow-sm shrink-0">
+              <svg width="20" height="20" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+                <rect x="4" y="4" width="11" height="14" rx="2.5" stroke="#FFFFFF" stroke-width="2"></rect>
+                <path d="M9 9H12M9 13H11" stroke="#CCFBF1" stroke-width="2" stroke-linecap="round"></path>
+                <rect x="10" y="7" width="10" height="13" rx="2.5" fill="#0F766E" stroke="#CCFBF1" stroke-width="1.75"></rect>
+                <path d="M13 12L14.5 13.5L17.5 10.5" stroke="#FFFFFF" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"></path>
+              </svg>
+            </div>
+            <div class="sidebar-label flex items-baseline gap-1.5 truncate">
+              <span class="font-title text-title-md text-on-surface" data-design-text-token="title-md">BriefReady</span>
+            </div>
+          </a>
+
+          <button id="sidebar-collapse-btn" type="button" aria-label="Collapse sidebar" class="hidden lg:inline-flex items-center justify-center w-8 h-8 rounded-sm text-on-surface-muted hover:text-on-surface hover:bg-surface-subtle focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary-teal">
+            <span class="material-symbols-outlined text-[18px]">dock_to_right</span>
+          </button>
+
+          <button id="mobile-sidebar-close" type="button" aria-label="Close navigation menu" class="lg:hidden inline-flex items-center justify-center w-8 h-8 rounded-sm text-on-surface-muted hover:text-on-surface hover:bg-surface-subtle">
+            <span class="material-symbols-outlined text-[20px]">close</span>
+          </button>
+        </div>
+
+        <nav class="flex flex-col gap-1" aria-label="Main">
+          <a href="../user-dashboard/UserDashboard.html" class="flex items-center gap-gutter-sm px-3 py-2.5 rounded-md text-on-surface-muted hover:text-on-surface hover:bg-surface-subtle font-label text-label-md transition-colors duration-state-change">
+            <span class="material-symbols-outlined text-[20px] shrink-0" aria-hidden="true">dashboard</span>
+            <span class="sidebar-label" data-design-text-token="label-md">Overview</span>
+          </a>
+          <a href="../request-analyzer/RequestAnalyzer.html" aria-current="page" class="flex items-center gap-gutter-sm px-3 py-2.5 rounded-md bg-mint-accent/70 text-on-mint-accent font-label text-label-md">
+            <span class="material-symbols-outlined text-[20px] shrink-0" aria-hidden="true">add_box</span>
+            <span class="sidebar-label" data-design-text-token="label-md">New Project</span>
+          </a>
+          <a href="../project-history/ProjectHistory.html" class="flex items-center gap-gutter-sm px-3 py-2.5 rounded-md text-on-surface-muted hover:text-on-surface hover:bg-surface-subtle font-label text-label-md transition-colors duration-state-change">
+            <span class="material-symbols-outlined text-[20px] shrink-0" aria-hidden="true">folder_open</span>
+            <span class="sidebar-label" data-design-text-token="label-md">Project History</span>
+          </a>
+          <a href="../intenttwin-workspace/IntentTwinWorkspace.html" class="flex items-center gap-gutter-sm px-3 py-2.5 rounded-md text-on-surface-muted hover:text-on-surface hover:bg-surface-subtle font-label text-label-md transition-colors duration-state-change">
+            <span class="material-symbols-outlined text-[20px] shrink-0" aria-hidden="true">compare_arrows</span>
+            <span class="sidebar-label" data-design-text-token="label-md">IntentTwin</span>
+          </a>
+          <a href="../settings/Settings.html" class="flex items-center gap-gutter-sm px-3 py-2.5 rounded-md text-on-surface-muted hover:text-on-surface hover:bg-surface-subtle font-label text-label-md transition-colors duration-state-change">
+            <span class="material-symbols-outlined text-[20px] shrink-0" aria-hidden="true">settings</span>
+            <span class="sidebar-label" data-design-text-token="label-md">Settings</span>
+          </a>
+          <a href="../help-center/HelpCenter.html" class="flex items-center gap-gutter-sm px-3 py-2.5 rounded-md text-on-surface-muted hover:text-on-surface hover:bg-surface-subtle font-label text-label-md transition-colors duration-state-change">
+            <span class="material-symbols-outlined text-[20px] shrink-0" aria-hidden="true">help</span>
+            <span class="sidebar-label" data-design-text-token="label-md">Help Center</span>
+          </a>
+        </nav>
+      </div>
+
+      <div class="p-gutter-md border-t border-outline">
+        <div class="flex items-center justify-between gap-gutter-sm p-2 rounded-md bg-surface border border-outline">
+          <div class="flex items-center gap-gutter-sm min-w-0">
+            <div class="w-8 h-8 rounded-full bg-primary text-on-primary flex items-center justify-center font-label text-label-sm shrink-0">
+              <span data-design-text-token="label-sm">ML</span>
+            </div>
+            <div class="sidebar-label flex flex-col min-w-0">
+              <span class="font-label text-label-md text-on-surface truncate" data-design-text-token="label-md">Maya Lin</span>
+              <span class="font-body text-body-sm text-on-surface-muted truncate" data-design-text-token="body-sm">Freelancer</span>
+            </div>
+          </div>
+          <a href="../login/Login.html" aria-label="Account menu" class="sidebar-label text-on-surface-muted hover:text-on-surface p-1 rounded-sm">
+            <span class="material-symbols-outlined text-[18px]">unfold_more</span>
+          </a>
+        </div>
+      </div>
+    </aside>
+
+    <!-- Main Workspace Column -->
+    <div class="flex-1 flex flex-col min-w-0">
+
+      <!-- Top Navigation Bar -->
+      <header class="sticky top-0 z-30 h-16 bg-surface-card/90 backdrop-blur-md border-b border-outline px-gutter-md md:px-gutter-lg flex items-center justify-between gap-gutter-md">
+        <div class="flex items-center gap-gutter-sm min-w-0">
+          <button id="mobile-sidebar-toggle" type="button" aria-label="Open navigation menu" class="lg:hidden inline-flex items-center justify-center w-10 h-10 rounded-md border border-outline bg-surface-card text-on-surface hover:bg-surface-subtle shrink-0">
+            <span class="material-symbols-outlined text-[22px]">menu</span>
+          </button>
+          <span class="font-label text-label-md text-on-surface-muted truncate" data-design-text-token="label-md">Workspace / Editable Project Brief</span>
+        </div>
+
+        <!-- Autosave Indicator -->
+        <div class="flex items-center gap-gutter-sm shrink-0">
+          <span id="autosave-pill" class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-confirmed-bg/70 text-on-confirmed-bg font-label text-label-sm" data-design-text-token="label-sm">
+            <span class="material-symbols-outlined text-[14px]" aria-hidden="true">cloud_done</span>
+            <span id="autosave-text">All changes saved</span>
+          </span>
+        </div>
+      </header>
+
+      <!-- Main Editor Workspace -->
+      <main class="flex-1 max-w-[1440px] w-full mx-auto px-gutter-md md:px-gutter-lg py-gutter-lg flex flex-col gap-gutter-lg">
+
+        <!-- Editor Action Toolbar -->
+        <section aria-label="Document Controls" class="bg-surface-card border border-outline rounded-xl p-gutter-md shadow-xs flex flex-col gap-gutter-md">
+          <div class="flex flex-col xl:flex-row xl:items-center xl:justify-between gap-gutter-md">
+            <div class="flex flex-wrap items-center gap-1.5">
+              <button id="undo-btn" type="button" disabled class="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-md border border-outline bg-surface text-on-surface disabled:opacity-45 hover:bg-surface-subtle font-label text-label-sm transition-colors" data-design-text-token="label-sm">
+                <span class="material-symbols-outlined text-[16px]" aria-hidden="true">undo</span>
+                Undo
+              </button>
+              <button id="redo-btn" type="button" disabled class="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-md border border-outline bg-surface text-on-surface disabled:opacity-45 hover:bg-surface-subtle font-label text-label-sm transition-colors" data-design-text-token="label-sm">
+                <span class="material-symbols-outlined text-[16px]" aria-hidden="true">redo</span>
+                Redo
+              </button>
+              <button id="save-draft-btn" type="button" class="inline-flex items-center gap-1 px-3 py-1.5 rounded-md border border-outline bg-surface-card text-on-surface hover:bg-surface-subtle font-label text-label-sm transition-colors" data-design-text-token="label-sm">
+                <span class="material-symbols-outlined text-[16px] text-primary" aria-hidden="true">save</span>
+                Save Draft
+              </button>
+              <button id="add-section-btn" type="button" class="inline-flex items-center gap-1 px-3 py-1.5 rounded-md border border-outline bg-surface-card text-on-surface hover:bg-surface-subtle font-label text-label-sm transition-colors" data-design-text-token="label-sm">
+                <span class="material-symbols-outlined text-[16px] text-primary" aria-hidden="true">add</span>
+                Add Section
+              </button>
+            </div>
+
+            <div class="flex flex-wrap items-center gap-1.5">
+              <button id="copy-brief-btn" type="button" class="inline-flex items-center gap-1 px-3 py-1.5 rounded-md border border-outline bg-surface-card text-on-surface hover:bg-surface-subtle font-label text-label-sm transition-colors" data-design-text-token="label-sm">
+                <span class="material-symbols-outlined text-[16px]" aria-hidden="true">content_copy</span>
+                Copy Entire Brief
+              </button>
+              <button id="copy-checklist-btn" type="button" class="inline-flex items-center gap-1 px-3 py-1.5 rounded-md border border-outline bg-surface-card text-on-surface hover:bg-surface-subtle font-label text-label-sm transition-colors" data-design-text-token="label-sm">
+                <span class="material-symbols-outlined text-[16px]" aria-hidden="true">checklist</span>
+                Copy Checklist
+              </button>
+              <button id="print-preview-btn" type="button" aria-pressed="false" class="inline-flex items-center gap-1 px-3 py-1.5 rounded-md border border-outline bg-surface-card text-on-surface hover:bg-surface-subtle font-label text-label-sm transition-colors" data-design-text-token="label-sm">
+                <span class="material-symbols-outlined text-[16px]" aria-hidden="true">preview</span>
+                Print Preview
+              </button>
+              <button id="download-pdf-btn" type="button" class="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-md bg-primary text-on-primary hover:bg-primary-teal font-label text-label-sm shadow-xs transition-colors" data-design-text-token="label-sm">
+                <span class="material-symbols-outlined text-[16px]" aria-hidden="true">picture_as_pdf</span>
+                Download PDF
+              </button>
+            </div>
+          </div>
+
+          <!-- Provenance Legend -->
+          <div class="pt-gutter-sm border-t border-outline flex flex-wrap items-center gap-gutter-md">
+            <span class="font-label text-label-sm text-on-surface-muted" data-design-text-token="label-sm">Provenance Key:</span>
+            <span class="inline-flex items-center gap-1.5 px-2 py-0.5 rounded-full bg-confirmed-bg text-on-confirmed-bg font-label text-label-sm" data-design-text-token="label-sm">Original Confirmed</span>
+            <span class="inline-flex items-center gap-1.5 px-2 py-0.5 rounded-full bg-mint-accent text-on-mint-accent font-label text-label-sm" data-design-text-token="label-sm">Mutually Approved</span>
+            <span class="inline-flex items-center gap-1.5 px-2 py-0.5 rounded-full bg-information-bg text-on-information-bg font-label text-label-sm" data-design-text-token="label-sm">User-Added</span>
+            <span class="inline-flex items-center gap-1.5 px-2 py-0.5 rounded-full bg-unclear-bg text-on-unclear-bg font-label text-label-sm" data-design-text-token="label-sm">To Be Confirmed (Never Auto-Promoted)</span>
+          </div>
+        </section>
+
+        <!-- Action Feedback Toast -->
+        <div id="action-toast" hidden role="status" class="flex items-center justify-between gap-gutter-sm px-gutter-md py-3 rounded-lg bg-mint-tint border border-primary-teal/40 text-on-mint-accent">
+          <div class="flex items-center gap-gutter-sm">
+            <span class="material-symbols-outlined text-[18px]" aria-hidden="true">check_circle</span>
+            <span id="action-toast-text" class="font-label text-label-md" data-design-text-token="label-md">Saved.</span>
+          </div>
+          <button id="action-toast-close" type="button" aria-label="Dismiss notice" class="text-on-mint-accent hover:opacity-75">
+            <span class="material-symbols-outlined text-[18px]">close</span>
+          </button>
+        </div>
+
+        <!-- Document Layout: Outline (Left) + Editable Sheet (Right) -->
+        <div class="grid grid-cols-1 lg:grid-cols-12 gap-gutter-lg items-start">
+
+          <!-- DOCUMENT OUTLINE (3 cols) -->
+          <aside id="outline-panel" aria-label="Document Outline" class="lg:col-span-3 bg-surface-card border border-outline rounded-xl p-gutter-md shadow-xs lg:sticky lg:top-20 flex flex-col gap-gutter-sm">
+            <div class="flex items-center justify-between pb-2 border-b border-outline">
+              <span class="font-title text-title-md text-on-surface" data-design-text-token="title-md">Document Outline</span>
+              <span id="section-count-pill" class="font-label text-label-sm text-on-surface-muted" data-design-text-token="label-sm">14 sections</span>
+            </div>
+            <nav id="outline-nav" class="flex flex-col gap-1 max-h-[60vh] overflow-y-auto">
+              <!-- Outline links populated dynamically -->
+            </nav>
+          </aside>
+
+          <!-- EDITABLE DOCUMENT SHEET (9 cols) -->
+          <article id="brief-document-sheet" class="lg:col-span-9 bg-surface-card border border-outline rounded-xl p-gutter-lg md:p-gutter-xl shadow-sm flex flex-col gap-gutter-lg">
+            <!-- Document Title Header -->
+            <header class="pb-gutter-md border-b border-outline flex flex-col gap-1">
+              <div class="flex flex-wrap items-center justify-between gap-2">
+                <span class="font-label text-label-sm text-primary uppercase tracking-wider" data-design-text-token="label-sm">Evidence-Backed Project Brief</span>
+                <span class="font-body text-body-sm text-on-surface-muted" data-design-text-token="body-sm">Prepared with BriefReady – IntentTwin</span>
+              </div>
+              <h1 contenteditable="true" class="editable-area font-headline text-headline-lg-mobile md:text-headline-lg text-on-surface" data-design-text-token="headline-lg">
+                Northstar Clinic — Patient Booking Portal
+              </h1>
+              <p class="font-body text-body-sm text-on-surface-muted" data-design-text-token="body-sm">
+                Client: Dr. Elena Vance • Lead Developer: Maya Lin • Click any paragraph below to edit directly.
+              </p>
+            </header>
+
+            <!-- Dynamic Document Sections -->
+            <div id="brief-sections-container" class="flex flex-col gap-gutter-lg">
+              <!-- All 14 sections rendered here -->
+            </div>
+          </article>
+
+        </div>
+
+      </main>
+    </div>
+  </div>
+
+  <script>
+    (function () {
+      // Sidebar toggle parity
+      var sidebar = document.getElementById('app-sidebar');
+      var backdrop = document.getElementById('mobile-sidebar-backdrop');
+      var openBtn = document.getElementById('mobile-sidebar-toggle');
+      var closeBtn = document.getElementById('mobile-sidebar-close');
+      var collapseBtn = document.getElementById('sidebar-collapse-btn');
+      var collapsed = false;
+
+      function openMobileSidebar() {
+        sidebar.classList.remove('-translate-x-full');
+        backdrop.removeAttribute('hidden');
+      }
+      function closeMobileSidebar() {
+        sidebar.classList.add('-translate-x-full');
+        backdrop.setAttribute('hidden', '');
+      }
+
+      if (openBtn) openBtn.addEventListener('click', openMobileSidebar);
+      if (closeBtn) closeBtn.addEventListener('click', closeMobileSidebar);
+      if (backdrop) backdrop.addEventListener('click', closeMobileSidebar);
+
+      if (collapseBtn) {
+        collapseBtn.addEventListener('click', function () {
+          collapsed = !collapsed;
+          sidebar.classList.toggle('w-64', !collapsed);
+          sidebar.classList.toggle('w-20', collapsed);
+          document.querySelectorAll('.sidebar-label').forEach(function (el) {
+            el.classList.toggle('hidden', collapsed);
+          });
+        });
+      }
+
+      var provenanceStyles = {
+        confirmed: { label: 'Original Confirmed', cls: 'bg-confirmed-bg text-on-confirmed-bg' },
+        approved: { label: 'Mutually Approved', cls: 'bg-mint-accent text-on-mint-accent' },
+        user: { label: 'User-Added', cls: 'bg-information-bg text-on-information-bg' },
+        tbc: { label: 'To Be Confirmed', cls: 'bg-unclear-bg text-on-unclear-bg' }
+      };
+
+      var initialSections = [
+        {
+          id: 'sec-overview',
+          title: 'Project Overview',
+          provenance: 'confirmed',
+          evidence: 'Source quote: "replace our outdated clinic website with a patient appointment booking portal"',
+          body: 'Redesign and replace Northstar Clinic’s legacy website with a responsive patient appointment booking portal centered on a 3-step booking flow and automated patient notifications.'
+        },
+        {
+          id: 'sec-objectives',
+          title: 'Project Objectives',
+          provenance: 'confirmed',
+          evidence: 'Derived from confirmed booking and self-service rescheduling goals.',
+          body: 'Reduce front-desk scheduling calls by enabling patients to book appointments online and self-reschedule up to 24 hours prior to their visit.'
+        },
+        {
+          id: 'sec-deliverables',
+          title: 'Confirmed Deliverables',
+          provenance: 'confirmed',
+          evidence: 'Source quote: "patient appointment booking portal with a 3-step booking flow (specialty, clinician, time slot) and automated confirmation emails."',
+          isChecklist: true,
+          checklist: [
+            { text: 'Responsive Patient Booking Portal (3-step flow: Specialty → Clinician → Time Slot)', checked: true },
+            { text: 'Automated Booking Confirmation & 24-Hour Reschedule Emails', checked: true },
+            { text: 'Patient Upcoming Appointments & Self-Reschedule View', checked: false }
+          ],
+          body: 'All deliverables above are backed by explicit client requirements.'
+        },
+        {
+          id: 'sec-features',
+          title: 'Confirmed Features',
+          provenance: 'confirmed',
+          evidence: 'Source quote: "view upcoming appointments and reschedule up to 24 hours before their visit"',
+          body: '• 3-step appointment selector (specialty, clinician, available time slot)\n• Automated confirmation email dispatch\n• Self-service rescheduling permitted up to 24 hours before scheduled visit'
+        },
+        {
+          id: 'sec-design',
+          title: 'Design Requirements',
+          provenance: 'confirmed',
+          evidence: 'Source quote: "using our existing teal and white clinic branding"',
+          body: 'Apply Northstar Clinic’s existing teal and white brand palette. Visual direction refinements ("clean, trustworthy, and modern") remain pending reference sign-off in Clarification Center.'
+        },
+        {
+          id: 'sec-technical',
+          title: 'Technical Requirements',
+          provenance: 'approved',
+          evidence: 'IntentTwin Scenario 2: Both Client and Developer approved guest booking via secure magic link.',
+          body: 'Patients can book and manage visits via secure email/SMS verification links without mandatory password account creation.'
+        },
+        {
+          id: 'sec-client-resp',
+          title: 'Client Responsibilities',
+          provenance: 'confirmed',
+          evidence: 'Source quote: "Our internal team will provide all clinic photos, doctor bios, and service descriptions"',
+          body: 'Northstar Clinic’s internal team will supply all clinic photography, clinician biographies, and service descriptions prior to development.'
+        },
+        {
+          id: 'sec-dev-resp',
+          title: 'Developer Responsibilities',
+          provenance: 'user',
+          evidence: 'Added by Maya Lin to clarify build scope boundaries.',
+          body: 'Implement responsive frontend, booking flow state management, automated email triggers, and cross-browser QA.'
+        },
+        {
+          id: 'sec-timeline',
+          title: 'Timeline',
+          provenance: 'approved',
+          evidence: 'Clarification Center Q3: Client confirmed target launch May 12, UAT starting May 1.',
+          body: 'UAT begins May 1; target public launch is May 12 prior to the clinic’s spring campaign.'
+        },
+        {
+          id: 'sec-constraints',
+          title: 'Constraints',
+          provenance: 'tbc',
+          evidence: 'Source quote: "pass basic healthcare privacy checks" — exact standard not yet named.',
+          body: 'Mobile responsiveness required. Specific healthcare privacy standard (HIPAA / PIPEDA / SSL + consent) is To be confirmed.'
+        },
+        {
+          id: 'sec-approved',
+          title: 'Approved Decisions',
+          provenance: 'approved',
+          evidence: 'IntentTwin & Clarification Center mutual approvals.',
+          body: '• Guest booking via secure verification link (Mutually Approved)\n• Target launch May 12 with UAT May 1 (Client Confirmed)'
+        },
+        {
+          id: 'sec-acceptance',
+          title: 'Acceptance Criteria',
+          provenance: 'approved',
+          evidence: 'Clarification Center Q6: Chrome, Safari iOS, Android Chrome + WCAG AA contrast.',
+          body: 'Must pass Chrome desktop, Safari iOS, and Android Chrome mobile tests with WCAG AA contrast compliance.'
+        },
+        {
+          id: 'sec-exclusions',
+          title: 'Explicit Exclusions',
+          provenance: 'confirmed',
+          evidence: 'Source quote: "we do not need online insurance claims processing or telehealth video calls in this phase"',
+          body: '• Online insurance claims processing (Excluded from Phase 1)\n• Telehealth video consultations (Excluded from Phase 1)'
+        },
+        {
+          id: 'sec-tbc',
+          title: 'Decisions To Be Confirmed',
+          provenance: 'tbc',
+          evidence: 'Unresolved items are isolated here and never silently promoted to confirmed scope.',
+          body: '• 4:00 PM Booking Status (Instant confirmation vs. Staff approval) — Pending Conflict Resolution\n• Healthcare privacy compliance standard — Pending Clarification Center Q1\n• Multilingual support scope — Pending Clarification Center Q5'
+        }
+      ];
+
+      var sections = JSON.parse(JSON.stringify(initialSections));
+      var undoStack = [];
+      var redoStack = [];
+      var printPreview = false;
+      var expandedEvidence = {};
+
+      function pushHistory() {
+        undoStack.push(JSON.stringify(sections));
+        if (undoStack.length > 25) undoStack.shift();
+        redoStack = [];
+        syncUndoRedo();
+        triggerAutosave();
+      }
+
+      function syncUndoRedo() {
+        document.getElementById('undo-btn').disabled = undoStack.length === 0;
+        document.getElementById('redo-btn').disabled = redoStack.length === 0;
+      }
+
+      function triggerAutosave() {
+        var pill = document.getElementById('autosave-pill');
+        var text = document.getElementById('autosave-text');
+        pill.className = 'inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-unclear-bg text-on-unclear-bg font-label text-label-sm';
+        text.textContent = 'Saving...';
+        setTimeout(function () {
+          pill.className = 'inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-confirmed-bg/70 text-on-confirmed-bg font-label text-label-sm';
+          text.textContent = 'All changes saved';
+        }, 450);
+      }
+
+      function showToast(msg) {
+        var toast = document.getElementById('action-toast');
+        document.getElementById('action-toast-text').textContent = msg;
+        toast.removeAttribute('hidden');
+      }
+
+      document.getElementById('action-toast-close').addEventListener('click', function () {
+        document.getElementById('action-toast').setAttribute('hidden', '');
+      });
+
+      function renderDocument() {
+        var outlineNav = document.getElementById('outline-nav');
+        var container = document.getElementById('brief-sections-container');
+        outlineNav.innerHTML = '';
+        container.innerHTML = '';
+        document.getElementById('section-count-pill').textContent = sections.length + ' sections';
+
+        sections.forEach(function (sec, idx) {
+          // Outline item
+          var link = document.createElement('a');
+          link.href = '#' + sec.id;
+          link.className = 'px-2.5 py-1.5 rounded-md text-on-surface-muted hover:text-on-surface hover:bg-surface-subtle font-label text-label-sm truncate transition-colors';
+          link.textContent = (idx + 1) + '. ' + sec.title;
+          outlineNav.appendChild(link);
+
+          // Section block
+          var prov = provenanceStyles[sec.provenance] || provenanceStyles.user;
+          var isEvOpen = !!expandedEvidence[sec.id];
+
+          var secEl = document.createElement('section');
+          secEl.id = sec.id;
+          secEl.className = 'pb-gutter-md border-b border-outline last:border-b-0 flex flex-col gap-gutter-sm';
+
+          var controlsHtml = printPreview ? '' :
+            '<div class="flex items-center gap-1.5 shrink-0">' +
+              '<button type="button" data-ev-toggle="' + sec.id + '" class="inline-flex items-center gap-1 px-2 py-1 rounded-sm text-primary hover:bg-mint-tint font-label text-label-sm" data-design-text-token="label-sm">' +
+                '<span class="material-symbols-outlined text-[15px]" aria-hidden="true">fact_check</span>' +
+                (isEvOpen ? 'Hide Evidence' : 'Evidence') +
+              '</button>' +
+              '<button type="button" data-remove-sec="' + sec.id + '" aria-label="Remove ' + sec.title + '" class="inline-flex items-center gap-1 px-2 py-1 rounded-sm text-on-surface-muted hover:text-on-missing-bg hover:bg-missing-bg/50 font-label text-label-sm" data-design-text-token="label-sm">' +
+                '<span class="material-symbols-outlined text-[15px]" aria-hidden="true">delete</span>' +
+              '</button>' +
+            '</div>';
+
+          var checklistHtml = '';
+          if (sec.isChecklist && sec.checklist) {
+            checklistHtml = '<div class="flex flex-col gap-2 py-1">' +
+              sec.checklist.map(function (item, cIdx) {
+                return '<label class="inline-flex items-start gap-2.5 cursor-pointer">' +
+                  '<input type="checkbox" data-check-sec="' + sec.id + '" data-check-idx="' + cIdx + '"' + (item.checked ? ' checked' : '') + ' class="mt-1 rounded-xs border-outline-strong text-primary focus:ring-primary-teal shrink-0">' +
+                  '<span class="font-body text-body-md text-on-surface' + (item.checked ? '' : '') + '" data-design-text-token="body-md">' + item.text + '</span>' +
+                '</label>';
+              }).join('') +
+            '</div>';
+          }
+
+          var evHtml = (isEvOpen && !printPreview)
+            ? '<div class="p-3 rounded-lg bg-surface border border-outline font-body text-body-sm text-on-surface-muted flex items-start gap-2">' +
+                '<span class="material-symbols-outlined text-[16px] text-primary shrink-0 mt-0.5" aria-hidden="true">format_quote</span>' +
+                '<span data-design-text-token="body-sm">' + sec.evidence + '</span>' +
+              '</div>'
+            : '';
+
+          secEl.innerHTML =
+            '<div class="flex flex-wrap items-center justify-between gap-2">' +
+              '<div class="flex flex-wrap items-center gap-2">' +
+                '<h2 class="font-title text-title-lg text-on-surface" data-design-text-token="title-lg">' + (idx + 1) + '. ' + sec.title + '</h2>' +
+                '<span class="inline-flex items-center px-2 py-0.5 rounded-full font-label text-label-sm ' + prov.cls + '" data-design-text-token="label-sm">' + prov.label + '</span>' +
+              '</div>' +
+              controlsHtml +
+            '</div>' +
+            evHtml +
+            checklistHtml +
+            '<div contenteditable="' + (printPreview ? 'false' : 'true') + '" data-edit-body="' + sec.id + '" class="editable-area font-body text-body-md text-on-surface whitespace-pre-line leading-relaxed" data-design-text-token="body-md">' + sec.body + '</div>';
+
+          container.appendChild(secEl);
+        });
+
+        // Wire section interactions
+        container.querySelectorAll('[data-ev-toggle]').forEach(function (btn) {
+          btn.addEventListener('click', function () {
+            var id = btn.getAttribute('data-ev-toggle');
+            expandedEvidence[id] = !expandedEvidence[id];
+            renderDocument();
+          });
+        });
+
+        container.querySelectorAll('[data-remove-sec]').forEach(function (btn) {
+          btn.addEventListener('click', function () {
+            var id = btn.getAttribute('data-remove-sec');
+            pushHistory();
+            sections = sections.filter(function (s) { return s.id !== id; });
+            renderDocument();
+            showToast('Section removed. Use Undo to restore if needed.');
+          });
+        });
+
+        container.querySelectorAll('[data-check-sec]').forEach(function (cb) {
+          cb.addEventListener('change', function () {
+            var id = cb.getAttribute('data-check-sec');
+            var cIdx = parseInt(cb.getAttribute('data-check-idx'), 10);
+            var sec = sections.find(function (s) { return s.id === id; });
+            if (sec && sec.checklist && sec.checklist[cIdx]) {
+              pushHistory();
+              sec.checklist[cIdx].checked = cb.checked;
+            }
+          });
+        });
+
+        container.querySelectorAll('[data-edit-body]').forEach(function (div) {
+          div.addEventListener('blur', function () {
+            var id = div.getAttribute('data-edit-body');
+            var sec = sections.find(function (s) { return s.id === id; });
+            if (sec && sec.body !== div.innerText) {
+              pushHistory();
+              sec.body = div.innerText;
+            }
+          });
+        });
+      }
+
+      document.getElementById('undo-btn').addEventListener('click', function () {
+        if (undoStack.length === 0) return;
+        redoStack.push(JSON.stringify(sections));
+        sections = JSON.parse(undoStack.pop());
+        syncUndoRedo();
+        renderDocument();
+        showToast('Undid last change.');
+      });
+
+      document.getElementById('redo-btn').addEventListener('click', function () {
+        if (redoStack.length === 0) return;
+        undoStack.push(JSON.stringify(sections));
+        sections = JSON.parse(redoStack.pop());
+        syncUndoRedo();
+        renderDocument();
+        showToast('Redid change.');
+      });
+
+      document.getElementById('add-section-btn').addEventListener('click', function () {
+        pushHistory();
+        sections.push({
+          id: 'sec-custom-' + Date.now(),
+          title: 'Custom Project Notes',
+          provenance: 'user',
+          evidence: 'Added manually by user in Editable Project Brief.',
+          body: 'Add custom scope notes, stakeholder agreements, or delivery details here.'
+        });
+        renderDocument();
+        showToast('Added new custom section to the brief.');
+      });
+
+      document.getElementById('save-draft-btn').addEventListener('click', function () {
+        triggerAutosave();
+        showToast('Draft brief saved.');
+      });
+
+      document.getElementById('copy-brief-btn').addEventListener('click', function () {
+        var text = sections.map(function (s, i) {
+          return (i + 1) + '. ' + s.title + ' [' + (provenanceStyles[s.provenance] ? provenanceStyles[s.provenance].label : 'User-Added') + ']\n' + s.body;
+        }).join('\n\n');
+        if (navigator.clipboard && navigator.clipboard.writeText) {
+          navigator.clipboard.writeText(text).catch(function () {});
+        }
+        showToast('Copied entire structured brief to clipboard.');
+      });
+
+      document.getElementById('copy-checklist-btn').addEventListener('click', function () {
+        var deliv = sections.find(function (s) { return s.isChecklist && s.checklist; });
+        var text = deliv ? deliv.checklist.map(function (c) {
+          return (c.checked ? '[x] ' : '[ ] ') + c.text;
+        }).join('\n') : 'No deliverables checklist present.';
+        if (navigator.clipboard && navigator.clipboard.writeText) {
+          navigator.clipboard.writeText(text).catch(function () {});
+        }
+        showToast('Copied deliverables checklist to clipboard.');
+      });
+
+      document.getElementById('print-preview-btn').addEventListener('click', function () {
+        printPreview = !printPreview;
+        this.setAttribute('aria-pressed', printPreview ? 'true' : 'false');
+        this.className = printPreview
+          ? 'inline-flex items-center gap-1 px-3 py-1.5 rounded-md bg-mint-accent text-on-mint-accent font-label text-label-sm transition-colors'
+          : 'inline-flex items-center gap-1 px-3 py-1.5 rounded-md border border-outline bg-surface-card text-on-surface hover:bg-surface-subtle font-label text-label-sm transition-colors';
+        renderDocument();
+        showToast(printPreview ? 'Print Preview enabled (edit controls hidden).' : 'Returned to Edit Mode.');
+      });
+
+      document.getElementById('download-pdf-btn').addEventListener('click', function () {
+        showToast('PDF export prepared. Use the Stitch canvas Export menu (Cmd/Ctrl+Shift+E) to download.');
+      });
+
+      syncUndoRedo();
+      renderDocument();
+    })();
+  </script>
+
+
+</body></html>

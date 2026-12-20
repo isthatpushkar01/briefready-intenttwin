@@ -1,0 +1,726 @@
+<!DOCTYPE html><html lang="en"><head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Welcome — BriefReady – IntentTwin</title>
+  <script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+  <script id="tailwind-config" data-stitch-original-src="87dadb26b35319c2===../../tailwind.config.js">/** @type {import('tailwindcss').Config} */
+globalThis.tailwind = globalThis.tailwind || {};
+globalThis.tailwind.config = {
+  darkMode: 'class',
+  theme: {
+    extend: {
+      colors: {
+        'primary': '#0F766E',
+        'on-primary': '#FFFFFF',
+        'primary-teal': '#0D9488',
+        'on-primary-teal': '#00201D',
+        'mint-accent': '#CCFBF1',
+        'on-mint-accent': '#003733',
+        'mint-tint': '#F2FFFC',
+        'surface': '#F8FAFC',
+        'on-surface': '#0F172A',
+        'surface-card': '#FFFFFF',
+        'on-surface-card': '#0F172A',
+        'surface-subtle': '#EEF1F0',
+        'on-surface-muted': '#64748B',
+        'outline': '#E2E8F0',
+        'outline-strong': '#CBD5E1',
+        'confirmed': '#16A34A',
+        'confirmed-bg': '#DCFCE7',
+        'on-confirmed-bg': '#14532D',
+        'unclear': '#D97706',
+        'unclear-bg': '#FEF3C7',
+        'on-unclear-bg': '#78350F',
+        'missing': '#DC2626',
+        'missing-bg': '#FEE2E2',
+        'on-missing-bg': '#7F1D1D',
+        'information': '#2563EB',
+        'information-bg': '#DBEAFE',
+        'on-information-bg': '#1E3A8A',
+        'conflict-bg': '#FFF1F2',
+        'on-conflict-bg': '#9F1239',
+      },
+      borderRadius: {
+        'sm': '8px',
+        'DEFAULT': '12px',
+        'md': '12px',
+        'lg': '16px',
+        'xl': '20px',
+        'full': '9999px',
+      },
+      spacing: {
+        'gutter-xs': '4px',
+        'gutter-sm': '8px',
+        'gutter-md': '16px',
+        'gutter-lg': '24px',
+        'gutter-xl': '32px',
+        'section': '64px',
+        'page-margin': '24px',
+      },
+      fontFamily: {
+        'display': ['"Plus Jakarta Sans"', 'sans-serif'],
+        'headline': ['"Plus Jakarta Sans"', 'sans-serif'],
+        'title': ['"Plus Jakarta Sans"', 'sans-serif'],
+        'body': ['"Inter"', 'sans-serif'],
+        'label': ['"Inter"', 'sans-serif'],
+      },
+      fontSize: {
+        'display-lg': ['52px', { lineHeight: '60px', letterSpacing: '-1.2px', fontWeight: '800' }],
+        'display-lg-mobile': ['32px', { lineHeight: '40px', letterSpacing: '-0.6px', fontWeight: '800' }],
+        'display-md': ['40px', { lineHeight: '48px', letterSpacing: '-0.8px', fontWeight: '700' }],
+        'display-md-mobile': ['28px', { lineHeight: '36px', letterSpacing: '-0.4px', fontWeight: '700' }],
+        'headline-lg': ['34px', { lineHeight: '42px', letterSpacing: '-0.6px', fontWeight: '700' }],
+        'headline-lg-mobile': ['24px', { lineHeight: '32px', letterSpacing: '-0.3px', fontWeight: '700' }],
+        'headline-md': ['24px', { lineHeight: '32px', letterSpacing: '-0.3px', fontWeight: '700' }],
+        'headline-sm': ['20px', { lineHeight: '28px', letterSpacing: '-0.2px', fontWeight: '600' }],
+        'title-lg': ['18px', { lineHeight: '26px', letterSpacing: '-0.1px', fontWeight: '600' }],
+        'title-md': ['16px', { lineHeight: '24px', letterSpacing: '0px', fontWeight: '600' }],
+        'body-lg': ['18px', { lineHeight: '28px', letterSpacing: '0px', fontWeight: '400' }],
+        'body-md': ['15px', { lineHeight: '24px', letterSpacing: '0px', fontWeight: '400' }],
+        'body-sm': ['13px', { lineHeight: '20px', letterSpacing: '0px', fontWeight: '400' }],
+        'label-lg': ['14px', { lineHeight: '20px', letterSpacing: '0px', fontWeight: '600' }],
+        'label-md': ['13px', { lineHeight: '18px', letterSpacing: '0px', fontWeight: '500' }],
+        'label-sm': ['12px', { lineHeight: '16px', letterSpacing: '0.2px', fontWeight: '600' }],
+      },
+      transitionDuration: {
+        'state-change': '180ms',
+        'surface-enter': '300ms',
+        'hero-flow': '750ms',
+      },
+      transitionDelay: {
+        'state-change': '0ms',
+        'surface-enter': '0ms',
+        'hero-flow': '100ms',
+      },
+      transitionTimingFunction: {
+        'state-change': 'ease-out',
+        'surface-enter': 'cubic-bezier(0.2, 0, 0, 1)',
+        'hero-flow': 'cubic-bezier(0.16, 1, 0.3, 1)',
+      },
+    },
+  },
+};
+if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
+</script>
+  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@600;700;800&amp;display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&amp;display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=block" rel="stylesheet">
+  <style data-stitch-original-href="032ae370233b64ea===../../motion.css">/* BriefReady – IntentTwin Shared Motion & Micro-Interaction System
+ * Micro-interactions: 150–250ms
+ * Component transitions: 250–400ms
+ * Hero illustrations: 600–1000ms
+ * Zero layout-shift transforms & full prefers-reduced-motion support.
+ */
+
+/* --- Keyframes --- */
+@keyframes brFadeSlideUp {
+  from {
+    opacity: 0;
+    transform: translateY(10px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@keyframes brHeroEnter {
+  from {
+    opacity: 0;
+    transform: translateY(16px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@keyframes brFadeIn {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+
+@keyframes brScaleIn {
+  from {
+    opacity: 0;
+    transform: scale(0.96) translateY(6px);
+  }
+  to {
+    opacity: 1;
+    transform: scale(1) translateY(0);
+  }
+}
+
+@keyframes brToastIn {
+  from {
+    opacity: 0;
+    transform: translateY(12px) scale(0.97);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+@keyframes brExpandReveal {
+  from {
+    opacity: 0;
+    transform: translateY(-4px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@keyframes brFloatSlow {
+  0%, 100% { transform: translateY(0px); }
+  50% { transform: translateY(-6px); }
+}
+
+@keyframes brPulseDot {
+  0%, 100% { opacity: 0.45; transform: scale(0.95); }
+  50% { opacity: 1; transform: scale(1.08); }
+}
+
+@keyframes brSkeletonShimmer {
+  0% { background-position: 200% 0; }
+  100% { background-position: -200% 0; }
+}
+
+@keyframes brDrawCheck {
+  from { stroke-dashoffset: 32; }
+  to { stroke-dashoffset: 0; }
+}
+
+@keyframes brDrawLine {
+  from { stroke-dashoffset: 120; }
+  to { stroke-dashoffset: 0; }
+}
+
+@keyframes brEvidencePulse {
+  0% { box-shadow: 0 0 0 0 rgba(13, 148, 136, 0.45); }
+  60% { box-shadow: 0 0 0 6px rgba(13, 148, 136, 0); }
+  100% { box-shadow: 0 0 0 0 rgba(13, 148, 136, 0); }
+}
+
+@keyframes brSavePulse {
+  0% { transform: scale(0.92); opacity: 0.6; }
+  50% { transform: scale(1.04); opacity: 1; }
+  100% { transform: scale(1); opacity: 1; }
+}
+
+/* --- Page & Section Entrance --- */
+.animate-enter {
+  animation: brFadeSlideUp 300ms cubic-bezier(0.2, 0, 0, 1) both;
+}
+
+.animate-hero {
+  animation: brHeroEnter 700ms cubic-bezier(0.16, 1, 0.3, 1) both;
+}
+
+.animate-enter-delay-1 { animation-delay: 80ms; }
+.animate-enter-delay-2 { animation-delay: 160ms; }
+.animate-enter-delay-3 { animation-delay: 240ms; }
+
+.animate-stagger {
+  animation: brFadeSlideUp 300ms cubic-bezier(0.2, 0, 0, 1) both;
+  animation-delay: calc(var(--stagger, 0) * 45ms);
+}
+
+.animate-float {
+  animation: brFloatSlow 5s ease-in-out infinite;
+}
+
+.animate-flow-dot {
+  animation: brPulseDot 2.2s ease-in-out infinite;
+}
+
+/* --- Interactive Micro-Interactions (150-250ms) --- */
+button,
+[role="button"],
+a[class*="bg-"],
+a[class*="border"] {
+  transition:
+    transform 160ms ease-out,
+    background-color 180ms ease-out,
+    border-color 180ms ease-out,
+    color 180ms ease-out,
+    box-shadow 180ms ease-out,
+    opacity 180ms ease-out;
+}
+
+button:active:not(:disabled),
+[role="button"]:active:not([aria-disabled="true"]),
+.btn-press:active {
+  transform: scale(0.98);
+}
+
+/* Animated Input Focus States */
+input:not([type="checkbox"]):not([type="radio"]),
+textarea,
+select {
+  transition:
+    border-color 180ms ease-out,
+    box-shadow 180ms ease-out,
+    background-color 180ms ease-out;
+}
+
+input:not([type="checkbox"]):not([type="radio"]):focus,
+textarea:focus,
+select:focus {
+  box-shadow: 0 0 0 3px rgba(13, 148, 136, 0.14);
+}
+
+/* Subtle Card Hover Elevation */
+.card-hover {
+  transition:
+    transform 200ms cubic-bezier(0.2, 0, 0, 1),
+    box-shadow 200ms cubic-bezier(0.2, 0, 0, 1),
+    border-color 200ms ease-out;
+}
+
+.card-hover:hover {
+  transform: translateY(-2px);
+  box-shadow: 0 8px 20px -6px rgba(15, 23, 42, 0.08), 0 2px 6px -2px rgba(15, 23, 42, 0.04);
+}
+
+/* --- Sidebar Smooth Expansion --- */
+#app-sidebar {
+  transition:
+    width 280ms cubic-bezier(0.2, 0, 0, 1),
+    transform 280ms cubic-bezier(0.2, 0, 0, 1);
+}
+
+#app-sidebar .sidebar-label {
+  transition: opacity 200ms ease-out;
+}
+
+/* --- Skeleton Loading Shimmer --- */
+.skeleton-shimmer {
+  background: linear-gradient(90deg, #EEF1F0 25%, #F8FAFC 50%, #EEF1F0 75%);
+  background-size: 200% 100%;
+  animation: brSkeletonShimmer 1.4s ease-in-out infinite;
+}
+
+/* --- Expandable Sections & Accordions --- */
+.expand-panel:not([hidden]) {
+  animation: brExpandReveal 240ms cubic-bezier(0.2, 0, 0, 1) both;
+}
+
+.chevron-rotate {
+  transition: transform 220ms cubic-bezier(0.2, 0, 0, 1);
+}
+
+/* --- Modals & Toasts (250-350ms) --- */
+.modal-backdrop:not([hidden]) {
+  animation: brFadeIn 200ms ease-out both;
+}
+
+.modal-panel {
+  animation: brScaleIn 260ms cubic-bezier(0.2, 0, 0, 1) both;
+}
+
+.toast-enter:not([hidden]) {
+  animation: brToastIn 260ms cubic-bezier(0.2, 0, 0, 1) both;
+}
+
+/* --- Evidence Highlighting & Conflict Reveal --- */
+.evidence-highlight {
+  transition: background-color 220ms ease-out, box-shadow 220ms ease-out;
+}
+
+.evidence-highlight.is-active {
+  animation: brEvidencePulse 900ms ease-out 1;
+}
+
+.comparison-reveal:not([hidden]) {
+  animation: brScaleIn 320ms cubic-bezier(0.2, 0, 0, 1) both;
+}
+
+.connector-line {
+  stroke-dasharray: 120;
+  stroke-dashoffset: 0;
+  animation: brDrawLine 400ms cubic-bezier(0.2, 0, 0, 1) both;
+}
+
+/* --- Success Checkmark & Save Feedback --- */
+.check-draw path,
+.check-draw polyline {
+  stroke-dasharray: 32;
+  stroke-dashoffset: 0;
+  animation: brDrawCheck 340ms cubic-bezier(0.2, 0, 0, 1) both;
+}
+
+.save-feedback-pulse {
+  animation: brSavePulse 300ms cubic-bezier(0.2, 0, 0, 1) both;
+}
+
+/* --- Progress & Step Indicators --- */
+.progress-fill {
+  transition: width 380ms cubic-bezier(0.2, 0, 0, 1);
+}
+
+.step-dot {
+  transition:
+    background-color 220ms ease-out,
+    border-color 220ms ease-out,
+    color 220ms ease-out,
+    transform 220ms cubic-bezier(0.2, 0, 0, 1);
+}
+
+/* --- Accessibility: Respect Reduced Motion --- */
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}
+</style>
+  <style>
+    .material-symbols-outlined, .material-symbols-rounded, .material-symbols-sharp, .material-icons {
+      display: inline-block;
+      width: 1em;
+      height: 1em;
+      line-height: 1 !important;
+      box-sizing: content-box;
+      overflow: hidden;
+      white-space: nowrap;
+      direction: ltr;
+      vertical-align: middle;
+    }
+    [hidden] { display: none !important; }
+
+    @keyframes stepEnter {
+      from { opacity: 0; transform: translateY(10px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+    .animate-step {
+      animation: stepEnter 0.3s cubic-bezier(0.2, 0, 0, 1) both;
+    }
+    @media (prefers-reduced-motion: reduce) {
+      .animate-step {
+        animation: none !important;
+        transition: none !important;
+      }
+    }
+  </style>
+</head>
+<body class="bg-surface text-on-surface font-body antialiased selection:bg-mint-accent selection:text-on-mint-accent">
+  <div class="min-h-screen flex flex-col bg-gradient-to-b from-mint-tint/70 via-surface to-surface">
+
+    <!-- Minimal Onboarding Header with Immediate Bypass -->
+    <header class="border-b border-outline bg-surface-card/85 backdrop-blur-md sticky top-0 z-30">
+      <div class="max-w-5xl mx-auto px-gutter-md md:px-gutter-lg h-16 flex items-center justify-between gap-gutter-md">
+        <a href="../landing-page/LandingPage.html" class="inline-flex items-center gap-gutter-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary-teal rounded-sm">
+          <div class="w-9 h-9 rounded-md bg-gradient-to-br from-primary to-primary-teal flex items-center justify-center shadow-sm">
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+              <rect x="4" y="4" width="11" height="14" rx="2.5" stroke="#FFFFFF" stroke-width="2"></rect>
+              <path d="M9 9H12M9 13H11" stroke="#CCFBF1" stroke-width="2" stroke-linecap="round"></path>
+              <rect x="10" y="7" width="10" height="13" rx="2.5" fill="#0F766E" stroke="#CCFBF1" stroke-width="1.75"></rect>
+              <path d="M13 12L14.5 13.5L17.5 10.5" stroke="#FFFFFF" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"></path>
+            </svg>
+          </div>
+          <div class="flex items-baseline gap-1.5">
+            <span class="font-title text-title-md text-on-surface" data-design-text-token="title-md">BriefReady</span>
+            <span class="font-label text-label-sm px-2 py-0.5 rounded-full bg-mint-accent text-on-mint-accent" data-design-text-token="label-sm">IntentTwin</span>
+          </div>
+        </a>
+
+        <!-- Immediate Bypass Action (never delays users) -->
+        <a href="../request-analyzer/RequestAnalyzer.html" class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-md bg-surface border border-outline font-label text-label-md text-primary hover:border-primary-teal hover:bg-mint-tint transition-colors duration-state-change focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary-teal">
+          <span class="material-symbols-outlined text-[16px]" aria-hidden="true">bolt</span>
+          <span data-design-text-token="label-md">Skip &amp; Analyze Request</span>
+        </a>
+      </div>
+    </header>
+
+    <!-- Main Centered Wizard -->
+    <main class="flex-1 flex items-center justify-center p-gutter-md md:p-gutter-xl">
+      <div class="w-full max-w-3xl bg-surface-card border border-outline rounded-xl shadow-sm p-gutter-lg md:p-gutter-xl flex flex-col gap-gutter-xl">
+
+        <!-- Progress Indicators -->
+        <div class="flex flex-col gap-gutter-sm">
+          <div class="flex items-center justify-between gap-gutter-md">
+            <span id="step-counter-label" class="font-label text-label-sm text-primary" data-design-text-token="label-sm">Step 1 of 3 — Optional Setup</span>
+            <span id="step-name-label" class="font-label text-label-sm text-on-surface-muted" data-design-text-token="label-sm">Welcome to BriefReady</span>
+          </div>
+
+          <div class="grid grid-cols-3 gap-gutter-sm" role="progressbar" aria-valuemin="1" aria-valuemax="3" aria-valuenow="1" id="onboarding-progress">
+            <button type="button" data-jump-step="1" aria-label="Go to Step 1" class="step-dot h-2 rounded-full bg-primary transition-colors duration-state-change"></button>
+            <button type="button" data-jump-step="2" aria-label="Go to Step 2" class="step-dot h-2 rounded-full bg-outline transition-colors duration-state-change"></button>
+            <button type="button" data-jump-step="3" aria-label="Go to Step 3" class="step-dot h-2 rounded-full bg-outline transition-colors duration-state-change"></button>
+          </div>
+        </div>
+
+        <!-- STEP 1: Welcome to BriefReady -->
+        <section id="step-panel-1" class="animate-step flex flex-col gap-gutter-lg">
+          <div class="flex flex-col gap-gutter-xs">
+            <span class="inline-flex items-center gap-1.5 self-start px-3 py-1 rounded-full bg-mint-accent text-on-mint-accent font-label text-label-sm" data-design-text-token="label-sm">
+              <span class="material-symbols-outlined text-[15px]" aria-hidden="true">waving_hand</span>
+              <span>Optional Quick Tour</span>
+            </span>
+            <h1 class="font-headline text-headline-lg-mobile md:text-headline-lg text-on-surface text-balance mt-1" data-design-text-token="headline-lg">
+              Welcome to BriefReady
+            </h1>
+            <p class="font-body text-body-md text-on-surface-muted max-w-2xl text-pretty" data-design-text-token="body-md">
+              Transform scattered client messages into structured, evidence-backed briefs—and surface hidden expectation conflicts before development begins.
+            </p>
+          </div>
+
+          <div class="grid grid-cols-1 md:grid-cols-3 gap-gutter-md items-stretch">
+            <article class="p-gutter-md rounded-lg bg-surface border border-outline flex flex-col gap-gutter-xs h-full">
+              <div class="w-9 h-9 rounded-md bg-confirmed-bg text-on-confirmed-bg flex items-center justify-center">
+                <span class="material-symbols-outlined text-[20px]">fact_check</span>
+              </div>
+              <h2 class="font-title text-title-md text-on-surface" data-design-text-token="title-md">Evidence First</h2>
+              <p class="font-body text-body-sm text-on-surface-muted" data-design-text-token="body-sm">
+                Separates Confirmed facts, Unclear phrases, and Missing decisions without inventing scope.
+              </p>
+            </article>
+
+            <article class="p-gutter-md rounded-lg bg-surface border border-outline flex flex-col gap-gutter-xs h-full">
+              <div class="w-9 h-9 rounded-md bg-conflict-bg text-on-conflict-bg flex items-center justify-center">
+                <span class="material-symbols-outlined text-[20px]">compare_arrows</span>
+              </div>
+              <h2 class="font-title text-title-md text-on-surface" data-design-text-token="title-md">IntentTwin Alignment</h2>
+              <p class="font-body text-body-sm text-on-surface-muted" data-design-text-token="body-sm">
+                Client and developer answer scenarios independently to catch mismatches early.
+              </p>
+            </article>
+
+            <article class="p-gutter-md rounded-lg bg-surface border border-outline flex flex-col gap-gutter-xs h-full">
+              <div class="w-9 h-9 rounded-md bg-mint-accent text-on-mint-accent flex items-center justify-center">
+                <span class="material-symbols-outlined text-[20px]">edit_note</span>
+              </div>
+              <h2 class="font-title text-title-md text-on-surface" data-design-text-token="title-md">Editable Briefs</h2>
+              <p class="font-body text-body-sm text-on-surface-muted" data-design-text-token="body-sm">
+                Review, refine, and copy a clean project brief ready for kickoff.
+              </p>
+            </article>
+          </div>
+        </section>
+
+        <!-- STEP 2: Select your professional role -->
+        <section id="step-panel-2" hidden class="animate-step flex flex-col gap-gutter-lg">
+          <div class="flex flex-col gap-gutter-xs">
+            <h1 class="font-headline text-headline-lg-mobile md:text-headline-lg text-on-surface text-balance" data-design-text-token="headline-lg">
+              Select your professional role
+            </h1>
+            <p class="font-body text-body-md text-on-surface-muted text-pretty" data-design-text-token="body-md">
+              This helps tailor default clarification prompts and perspective labels. You can change it anytime.
+            </p>
+          </div>
+
+          <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-gutter-md" role="radiogroup" aria-label="Professional role">
+            <button type="button" role="radio" aria-checked="true" data-role="Freelancer" class="role-card text-left p-gutter-md rounded-lg bg-mint-tint border-2 border-primary flex flex-col gap-gutter-xs transition-colors duration-state-change focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary-teal">
+              <div class="flex items-center justify-between w-full">
+                <span class="material-symbols-outlined text-[22px] text-primary">person_apron</span>
+                <span class="role-check material-symbols-outlined text-[18px] text-primary">check_circle</span>
+              </div>
+              <span class="font-title text-title-md text-on-surface" data-design-text-token="title-md">Freelancer</span>
+              <span class="font-body text-body-sm text-on-surface-muted" data-design-text-token="body-sm">Scope client projects clearly before quoting.</span>
+            </button>
+
+            <button type="button" role="radio" aria-checked="false" data-role="Developer" class="role-card text-left p-gutter-md rounded-lg bg-surface border border-outline hover:border-primary-teal flex flex-col gap-gutter-xs transition-colors duration-state-change focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary-teal">
+              <div class="flex items-center justify-between w-full">
+                <span class="material-symbols-outlined text-[22px] text-on-surface-muted">code</span>
+                <span class="role-check material-symbols-outlined text-[18px] text-primary hidden">check_circle</span>
+              </div>
+              <span class="font-title text-title-md text-on-surface" data-design-text-token="title-md">Developer</span>
+              <span class="font-body text-body-sm text-on-surface-muted" data-design-text-token="body-sm">Catch edge cases and technical assumptions early.</span>
+            </button>
+
+            <button type="button" role="radio" aria-checked="false" data-role="Client" class="role-card text-left p-gutter-md rounded-lg bg-surface border border-outline hover:border-primary-teal flex flex-col gap-gutter-xs transition-colors duration-state-change focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary-teal">
+              <div class="flex items-center justify-between w-full">
+                <span class="material-symbols-outlined text-[22px] text-on-surface-muted">storefront</span>
+                <span class="role-check material-symbols-outlined text-[18px] text-primary hidden">check_circle</span>
+              </div>
+              <span class="font-title text-title-md text-on-surface" data-design-text-token="title-md">Client</span>
+              <span class="font-body text-body-sm text-on-surface-muted" data-design-text-token="body-sm">Express product expectations in plain language.</span>
+            </button>
+
+            <button type="button" role="radio" aria-checked="false" data-role="Agency" class="role-card text-left p-gutter-md rounded-lg bg-surface border border-outline hover:border-primary-teal flex flex-col gap-gutter-xs transition-colors duration-state-change focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary-teal">
+              <div class="flex items-center justify-between w-full">
+                <span class="material-symbols-outlined text-[22px] text-on-surface-muted">apartment</span>
+                <span class="role-check material-symbols-outlined text-[18px] text-primary hidden">check_circle</span>
+              </div>
+              <span class="font-title text-title-md text-on-surface" data-design-text-token="title-md">Agency</span>
+              <span class="font-body text-body-sm text-on-surface-muted" data-design-text-token="body-sm">Standardize intake briefs across delivery teams.</span>
+            </button>
+
+            <button type="button" role="radio" aria-checked="false" data-role="Student" class="role-card text-left p-gutter-md rounded-lg bg-surface border border-outline hover:border-primary-teal flex flex-col gap-gutter-xs transition-colors duration-state-change focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary-teal">
+              <div class="flex items-center justify-between w-full">
+                <span class="material-symbols-outlined text-[22px] text-on-surface-muted">school</span>
+                <span class="role-check material-symbols-outlined text-[18px] text-primary hidden">check_circle</span>
+              </div>
+              <span class="font-title text-title-md text-on-surface" data-design-text-token="title-md">Student</span>
+              <span class="font-body text-body-sm text-on-surface-muted" data-design-text-token="body-sm">Align hackathon or capstone team expectations.</span>
+            </button>
+
+            <button type="button" role="radio" aria-checked="false" data-role="Project Manager" class="role-card text-left p-gutter-md rounded-lg bg-surface border border-outline hover:border-primary-teal flex flex-col gap-gutter-xs transition-colors duration-state-change focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary-teal">
+              <div class="flex items-center justify-between w-full">
+                <span class="material-symbols-outlined text-[22px] text-on-surface-muted">assignment</span>
+                <span class="role-check material-symbols-outlined text-[18px] text-primary hidden">check_circle</span>
+              </div>
+              <span class="font-title text-title-md text-on-surface" data-design-text-token="title-md">Project Manager</span>
+              <span class="font-body text-body-sm text-on-surface-muted" data-design-text-token="body-sm">Track open decisions and stakeholder sign-off.</span>
+            </button>
+          </div>
+        </section>
+
+        <!-- STEP 3: Start your first project -->
+        <section id="step-panel-3" hidden class="animate-step flex flex-col gap-gutter-lg">
+          <div class="flex flex-col gap-gutter-xs">
+            <span id="selected-role-pill" class="inline-flex items-center gap-1.5 self-start px-3 py-1 rounded-full bg-confirmed-bg text-on-confirmed-bg font-label text-label-sm" data-design-text-token="label-sm">
+              <span class="material-symbols-outlined text-[15px]" aria-hidden="true">check_circle</span>
+              <span>Role: Freelancer</span>
+            </span>
+            <h1 class="font-headline text-headline-lg-mobile md:text-headline-lg text-on-surface text-balance mt-1" data-design-text-token="headline-lg">
+              Start your first project
+            </h1>
+            <p class="font-body text-body-md text-on-surface-muted text-pretty" data-design-text-token="body-md">
+              Jump straight into the Request Analyzer with your own client message, or explore your workspace dashboard.
+            </p>
+          </div>
+
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-gutter-md">
+            <a href="../request-analyzer/RequestAnalyzer.html" class="p-gutter-lg rounded-lg bg-mint-tint border-2 border-primary hover:bg-mint-accent/40 transition-colors duration-state-change flex flex-col gap-gutter-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary-teal">
+              <div class="w-10 h-10 rounded-md bg-primary text-on-primary flex items-center justify-center">
+                <span class="material-symbols-outlined text-[20px]">add_circle</span>
+              </div>
+              <h2 class="font-title text-title-lg text-on-surface" data-design-text-token="title-lg">Analyze a Client Request</h2>
+              <p class="font-body text-body-sm text-on-surface-muted" data-design-text-token="body-sm">
+                Paste a message or load a sample template (Website, Mobile App, Appointment Booking, or Dashboard).
+              </p>
+            </a>
+
+            <a href="#dashboard" class="p-gutter-lg rounded-lg bg-surface border border-outline hover:border-primary-teal transition-colors duration-state-change flex flex-col gap-gutter-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary-teal">
+              <div class="w-10 h-10 rounded-md bg-surface-card border border-outline text-primary flex items-center justify-center">
+                <span class="material-symbols-outlined text-[20px]">dashboard</span>
+              </div>
+              <h2 class="font-title text-title-lg text-on-surface" data-design-text-token="title-lg">Open Workspace Dashboard</h2>
+              <p class="font-body text-body-sm text-on-surface-muted" data-design-text-token="body-sm">
+                View your overview, quick-start cards, and project history.
+              </p>
+            </a>
+          </div>
+        </section>
+
+        <!-- Footer Navigation Controls: Back, Skip, Continue -->
+        <footer class="pt-gutter-md border-t border-outline flex flex-wrap items-center justify-between gap-gutter-md">
+          <div class="flex items-center gap-gutter-sm">
+            <button id="btn-back" type="button" disabled class="inline-flex items-center justify-center gap-1.5 px-4 py-2.5 rounded-md bg-surface-card border border-outline font-label text-label-lg text-on-surface hover:bg-surface-subtle disabled:opacity-40 disabled:pointer-events-none transition-colors duration-state-change focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary-teal">
+              <span class="material-symbols-outlined text-[18px]" aria-hidden="true">arrow_back</span>
+              <span data-design-text-token="label-lg">Back</span>
+            </button>
+
+            <a id="btn-skip" href="../request-analyzer/RequestAnalyzer.html" class="inline-flex items-center justify-center px-4 py-2.5 rounded-md font-label text-label-lg text-on-surface-muted hover:text-on-surface hover:bg-surface-subtle transition-colors duration-state-change focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary-teal">
+              <span data-design-text-token="label-lg">Skip</span>
+            </a>
+          </div>
+
+          <!-- COMPONENT: button-primary -->
+          <button id="btn-continue" data-component-id="button-primary" data-component-type="button" data-component-variant="primary" type="button" class="inline-flex items-center justify-center gap-1.5 px-6 py-2.5 rounded-md bg-primary text-on-primary font-label text-label-lg shadow-sm hover:bg-primary-teal active:scale-[0.98] transition-colors duration-state-change focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary-teal focus-visible:ring-offset-2">
+            <span id="btn-continue-text" data-design-text-token="label-lg">Continue</span>
+            <span class="material-symbols-outlined text-[18px]" aria-hidden="true">arrow_forward</span>
+          </button>
+        </footer>
+
+      </div>
+    </main>
+
+  </div>
+
+  <script>
+    (function () {
+      var currentStep = 1;
+      var selectedRole = 'Freelancer';
+      var stepNames = {
+        1: 'Welcome to BriefReady',
+        2: 'Select your professional role',
+        3: 'Start your first project'
+      };
+
+      var panels = [
+        document.getElementById('step-panel-1'),
+        document.getElementById('step-panel-2'),
+        document.getElementById('step-panel-3')
+      ];
+      var dots = document.querySelectorAll('.step-dot');
+      var counterLabel = document.getElementById('step-counter-label');
+      var nameLabel = document.getElementById('step-name-label');
+      var progressEl = document.getElementById('onboarding-progress');
+      var backBtn = document.getElementById('btn-back');
+      var continueBtn = document.getElementById('btn-continue');
+      var continueText = document.getElementById('btn-continue-text');
+      var rolePill = document.getElementById('selected-role-pill');
+
+      function renderStep(step) {
+        currentStep = step;
+        panels.forEach(function (p, idx) {
+          if (idx + 1 === step) {
+            p.removeAttribute('hidden');
+          } else {
+            p.setAttribute('hidden', '');
+          }
+        });
+
+        dots.forEach(function (d, idx) {
+          if (idx + 1 <= step) {
+            d.className = 'step-dot h-2 rounded-full bg-primary transition-colors duration-state-change';
+          } else {
+            d.className = 'step-dot h-2 rounded-full bg-outline transition-colors duration-state-change';
+          }
+        });
+
+        counterLabel.textContent = 'Step ' + step + ' of 3 — Optional Setup';
+        nameLabel.textContent = stepNames[step];
+        progressEl.setAttribute('aria-valuenow', String(step));
+        backBtn.disabled = (step === 1);
+        continueText.textContent = (step === 3) ? 'Start Analyzing' : 'Continue';
+      }
+
+      backBtn.addEventListener('click', function () {
+        if (currentStep > 1) renderStep(currentStep - 1);
+      });
+
+      continueBtn.addEventListener('click', function () {
+        if (currentStep < 3) {
+          renderStep(currentStep + 1);
+        } else {
+          renderStep(1);
+        }
+      });
+
+      dots.forEach(function (dot) {
+        dot.addEventListener('click', function () {
+          var target = parseInt(dot.getAttribute('data-jump-step'), 10);
+          if (target >= 1 && target <= 3) renderStep(target);
+        });
+      });
+
+      var roleCards = document.querySelectorAll('.role-card');
+      roleCards.forEach(function (card) {
+        card.addEventListener('click', function () {
+          selectedRole = card.getAttribute('data-role');
+          roleCards.forEach(function (c) {
+            c.className = 'role-card text-left p-gutter-md rounded-lg bg-surface border border-outline hover:border-primary-teal flex flex-col gap-gutter-xs transition-colors duration-state-change focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary-teal';
+            c.setAttribute('aria-checked', 'false');
+            c.querySelector('.role-check').classList.add('hidden');
+          });
+          card.className = 'role-card text-left p-gutter-md rounded-lg bg-mint-tint border-2 border-primary flex flex-col gap-gutter-xs transition-colors duration-state-change focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary-teal';
+          card.setAttribute('aria-checked', 'true');
+          card.querySelector('.role-check').classList.remove('hidden');
+          if (rolePill) {
+            rolePill.querySelector('span:last-child').textContent = 'Role: ' + selectedRole;
+          }
+        });
+      });
+    })();
+  </script>
+
+
+</body></html>

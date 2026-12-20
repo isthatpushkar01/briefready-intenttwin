@@ -1,0 +1,864 @@
+<!DOCTYPE html><html lang="en"><head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Project History — BriefReady – IntentTwin</title>
+  <script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+  <script id="tailwind-config" data-stitch-original-src="87dadb26b35319c2===../../tailwind.config.js">/** @type {import('tailwindcss').Config} */
+globalThis.tailwind = globalThis.tailwind || {};
+globalThis.tailwind.config = {
+  darkMode: 'class',
+  theme: {
+    extend: {
+      colors: {
+        'primary': '#0F766E',
+        'on-primary': '#FFFFFF',
+        'primary-teal': '#0D9488',
+        'on-primary-teal': '#00201D',
+        'mint-accent': '#CCFBF1',
+        'on-mint-accent': '#003733',
+        'mint-tint': '#F2FFFC',
+        'surface': '#F8FAFC',
+        'on-surface': '#0F172A',
+        'surface-card': '#FFFFFF',
+        'on-surface-card': '#0F172A',
+        'surface-subtle': '#EEF1F0',
+        'on-surface-muted': '#64748B',
+        'outline': '#E2E8F0',
+        'outline-strong': '#CBD5E1',
+        'confirmed': '#16A34A',
+        'confirmed-bg': '#DCFCE7',
+        'on-confirmed-bg': '#14532D',
+        'unclear': '#D97706',
+        'unclear-bg': '#FEF3C7',
+        'on-unclear-bg': '#78350F',
+        'missing': '#DC2626',
+        'missing-bg': '#FEE2E2',
+        'on-missing-bg': '#7F1D1D',
+        'information': '#2563EB',
+        'information-bg': '#DBEAFE',
+        'on-information-bg': '#1E3A8A',
+        'conflict-bg': '#FFF1F2',
+        'on-conflict-bg': '#9F1239',
+      },
+      borderRadius: {
+        'sm': '8px',
+        'DEFAULT': '12px',
+        'md': '12px',
+        'lg': '16px',
+        'xl': '20px',
+        'full': '9999px',
+      },
+      spacing: {
+        'gutter-xs': '4px',
+        'gutter-sm': '8px',
+        'gutter-md': '16px',
+        'gutter-lg': '24px',
+        'gutter-xl': '32px',
+        'section': '64px',
+        'page-margin': '24px',
+      },
+      fontFamily: {
+        'display': ['"Plus Jakarta Sans"', 'sans-serif'],
+        'headline': ['"Plus Jakarta Sans"', 'sans-serif'],
+        'title': ['"Plus Jakarta Sans"', 'sans-serif'],
+        'body': ['"Inter"', 'sans-serif'],
+        'label': ['"Inter"', 'sans-serif'],
+      },
+      fontSize: {
+        'display-lg': ['52px', { lineHeight: '60px', letterSpacing: '-1.2px', fontWeight: '800' }],
+        'display-lg-mobile': ['32px', { lineHeight: '40px', letterSpacing: '-0.6px', fontWeight: '800' }],
+        'display-md': ['40px', { lineHeight: '48px', letterSpacing: '-0.8px', fontWeight: '700' }],
+        'display-md-mobile': ['28px', { lineHeight: '36px', letterSpacing: '-0.4px', fontWeight: '700' }],
+        'headline-lg': ['34px', { lineHeight: '42px', letterSpacing: '-0.6px', fontWeight: '700' }],
+        'headline-lg-mobile': ['24px', { lineHeight: '32px', letterSpacing: '-0.3px', fontWeight: '700' }],
+        'headline-md': ['24px', { lineHeight: '32px', letterSpacing: '-0.3px', fontWeight: '700' }],
+        'headline-sm': ['20px', { lineHeight: '28px', letterSpacing: '-0.2px', fontWeight: '600' }],
+        'title-lg': ['18px', { lineHeight: '26px', letterSpacing: '-0.1px', fontWeight: '600' }],
+        'title-md': ['16px', { lineHeight: '24px', letterSpacing: '0px', fontWeight: '600' }],
+        'body-lg': ['18px', { lineHeight: '28px', letterSpacing: '0px', fontWeight: '400' }],
+        'body-md': ['15px', { lineHeight: '24px', letterSpacing: '0px', fontWeight: '400' }],
+        'body-sm': ['13px', { lineHeight: '20px', letterSpacing: '0px', fontWeight: '400' }],
+        'label-lg': ['14px', { lineHeight: '20px', letterSpacing: '0px', fontWeight: '600' }],
+        'label-md': ['13px', { lineHeight: '18px', letterSpacing: '0px', fontWeight: '500' }],
+        'label-sm': ['12px', { lineHeight: '16px', letterSpacing: '0.2px', fontWeight: '600' }],
+      },
+      transitionDuration: {
+        'state-change': '180ms',
+        'surface-enter': '300ms',
+        'hero-flow': '750ms',
+      },
+      transitionDelay: {
+        'state-change': '0ms',
+        'surface-enter': '0ms',
+        'hero-flow': '100ms',
+      },
+      transitionTimingFunction: {
+        'state-change': 'ease-out',
+        'surface-enter': 'cubic-bezier(0.2, 0, 0, 1)',
+        'hero-flow': 'cubic-bezier(0.16, 1, 0.3, 1)',
+      },
+    },
+  },
+};
+if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
+</script>
+  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@600;700;800&amp;display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&amp;display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=block" rel="stylesheet">
+  <style data-stitch-original-href="032ae370233b64ea===../../motion.css">/* BriefReady – IntentTwin Shared Motion & Micro-Interaction System
+ * Micro-interactions: 150–250ms
+ * Component transitions: 250–400ms
+ * Hero illustrations: 600–1000ms
+ * Zero layout-shift transforms & full prefers-reduced-motion support.
+ */
+
+/* --- Keyframes --- */
+@keyframes brFadeSlideUp {
+  from {
+    opacity: 0;
+    transform: translateY(10px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@keyframes brHeroEnter {
+  from {
+    opacity: 0;
+    transform: translateY(16px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@keyframes brFadeIn {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+
+@keyframes brScaleIn {
+  from {
+    opacity: 0;
+    transform: scale(0.96) translateY(6px);
+  }
+  to {
+    opacity: 1;
+    transform: scale(1) translateY(0);
+  }
+}
+
+@keyframes brToastIn {
+  from {
+    opacity: 0;
+    transform: translateY(12px) scale(0.97);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+@keyframes brExpandReveal {
+  from {
+    opacity: 0;
+    transform: translateY(-4px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@keyframes brFloatSlow {
+  0%, 100% { transform: translateY(0px); }
+  50% { transform: translateY(-6px); }
+}
+
+@keyframes brPulseDot {
+  0%, 100% { opacity: 0.45; transform: scale(0.95); }
+  50% { opacity: 1; transform: scale(1.08); }
+}
+
+@keyframes brSkeletonShimmer {
+  0% { background-position: 200% 0; }
+  100% { background-position: -200% 0; }
+}
+
+@keyframes brDrawCheck {
+  from { stroke-dashoffset: 32; }
+  to { stroke-dashoffset: 0; }
+}
+
+@keyframes brDrawLine {
+  from { stroke-dashoffset: 120; }
+  to { stroke-dashoffset: 0; }
+}
+
+@keyframes brEvidencePulse {
+  0% { box-shadow: 0 0 0 0 rgba(13, 148, 136, 0.45); }
+  60% { box-shadow: 0 0 0 6px rgba(13, 148, 136, 0); }
+  100% { box-shadow: 0 0 0 0 rgba(13, 148, 136, 0); }
+}
+
+@keyframes brSavePulse {
+  0% { transform: scale(0.92); opacity: 0.6; }
+  50% { transform: scale(1.04); opacity: 1; }
+  100% { transform: scale(1); opacity: 1; }
+}
+
+/* --- Page & Section Entrance --- */
+.animate-enter {
+  animation: brFadeSlideUp 300ms cubic-bezier(0.2, 0, 0, 1) both;
+}
+
+.animate-hero {
+  animation: brHeroEnter 700ms cubic-bezier(0.16, 1, 0.3, 1) both;
+}
+
+.animate-enter-delay-1 { animation-delay: 80ms; }
+.animate-enter-delay-2 { animation-delay: 160ms; }
+.animate-enter-delay-3 { animation-delay: 240ms; }
+
+.animate-stagger {
+  animation: brFadeSlideUp 300ms cubic-bezier(0.2, 0, 0, 1) both;
+  animation-delay: calc(var(--stagger, 0) * 45ms);
+}
+
+.animate-float {
+  animation: brFloatSlow 5s ease-in-out infinite;
+}
+
+.animate-flow-dot {
+  animation: brPulseDot 2.2s ease-in-out infinite;
+}
+
+/* --- Interactive Micro-Interactions (150-250ms) --- */
+button,
+[role="button"],
+a[class*="bg-"],
+a[class*="border"] {
+  transition:
+    transform 160ms ease-out,
+    background-color 180ms ease-out,
+    border-color 180ms ease-out,
+    color 180ms ease-out,
+    box-shadow 180ms ease-out,
+    opacity 180ms ease-out;
+}
+
+button:active:not(:disabled),
+[role="button"]:active:not([aria-disabled="true"]),
+.btn-press:active {
+  transform: scale(0.98);
+}
+
+/* Animated Input Focus States */
+input:not([type="checkbox"]):not([type="radio"]),
+textarea,
+select {
+  transition:
+    border-color 180ms ease-out,
+    box-shadow 180ms ease-out,
+    background-color 180ms ease-out;
+}
+
+input:not([type="checkbox"]):not([type="radio"]):focus,
+textarea:focus,
+select:focus {
+  box-shadow: 0 0 0 3px rgba(13, 148, 136, 0.14);
+}
+
+/* Subtle Card Hover Elevation */
+.card-hover {
+  transition:
+    transform 200ms cubic-bezier(0.2, 0, 0, 1),
+    box-shadow 200ms cubic-bezier(0.2, 0, 0, 1),
+    border-color 200ms ease-out;
+}
+
+.card-hover:hover {
+  transform: translateY(-2px);
+  box-shadow: 0 8px 20px -6px rgba(15, 23, 42, 0.08), 0 2px 6px -2px rgba(15, 23, 42, 0.04);
+}
+
+/* --- Sidebar Smooth Expansion --- */
+#app-sidebar {
+  transition:
+    width 280ms cubic-bezier(0.2, 0, 0, 1),
+    transform 280ms cubic-bezier(0.2, 0, 0, 1);
+}
+
+#app-sidebar .sidebar-label {
+  transition: opacity 200ms ease-out;
+}
+
+/* --- Skeleton Loading Shimmer --- */
+.skeleton-shimmer {
+  background: linear-gradient(90deg, #EEF1F0 25%, #F8FAFC 50%, #EEF1F0 75%);
+  background-size: 200% 100%;
+  animation: brSkeletonShimmer 1.4s ease-in-out infinite;
+}
+
+/* --- Expandable Sections & Accordions --- */
+.expand-panel:not([hidden]) {
+  animation: brExpandReveal 240ms cubic-bezier(0.2, 0, 0, 1) both;
+}
+
+.chevron-rotate {
+  transition: transform 220ms cubic-bezier(0.2, 0, 0, 1);
+}
+
+/* --- Modals & Toasts (250-350ms) --- */
+.modal-backdrop:not([hidden]) {
+  animation: brFadeIn 200ms ease-out both;
+}
+
+.modal-panel {
+  animation: brScaleIn 260ms cubic-bezier(0.2, 0, 0, 1) both;
+}
+
+.toast-enter:not([hidden]) {
+  animation: brToastIn 260ms cubic-bezier(0.2, 0, 0, 1) both;
+}
+
+/* --- Evidence Highlighting & Conflict Reveal --- */
+.evidence-highlight {
+  transition: background-color 220ms ease-out, box-shadow 220ms ease-out;
+}
+
+.evidence-highlight.is-active {
+  animation: brEvidencePulse 900ms ease-out 1;
+}
+
+.comparison-reveal:not([hidden]) {
+  animation: brScaleIn 320ms cubic-bezier(0.2, 0, 0, 1) both;
+}
+
+.connector-line {
+  stroke-dasharray: 120;
+  stroke-dashoffset: 0;
+  animation: brDrawLine 400ms cubic-bezier(0.2, 0, 0, 1) both;
+}
+
+/* --- Success Checkmark & Save Feedback --- */
+.check-draw path,
+.check-draw polyline {
+  stroke-dasharray: 32;
+  stroke-dashoffset: 0;
+  animation: brDrawCheck 340ms cubic-bezier(0.2, 0, 0, 1) both;
+}
+
+.save-feedback-pulse {
+  animation: brSavePulse 300ms cubic-bezier(0.2, 0, 0, 1) both;
+}
+
+/* --- Progress & Step Indicators --- */
+.progress-fill {
+  transition: width 380ms cubic-bezier(0.2, 0, 0, 1);
+}
+
+.step-dot {
+  transition:
+    background-color 220ms ease-out,
+    border-color 220ms ease-out,
+    color 220ms ease-out,
+    transform 220ms cubic-bezier(0.2, 0, 0, 1);
+}
+
+/* --- Accessibility: Respect Reduced Motion --- */
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}
+</style>
+  <style>
+    .material-symbols-outlined, .material-symbols-rounded, .material-symbols-sharp, .material-icons {
+      display: inline-block;
+      width: 1em;
+      height: 1em;
+      line-height: 1 !important;
+      box-sizing: content-box;
+      overflow: hidden;
+      white-space: nowrap;
+      direction: ltr;
+      vertical-align: middle;
+    }
+    [hidden] { display: none !important; }
+  </style>
+</head>
+<body class="bg-surface text-on-surface font-body antialiased selection:bg-mint-accent selection:text-on-mint-accent">
+  <div class="min-h-screen flex bg-surface">
+
+    <div id="mobile-sidebar-backdrop" hidden class="fixed inset-0 z-40 bg-on-surface/40 backdrop-blur-xs lg:hidden"></div>
+
+    <!-- Collapsible Authenticated Sidebar -->
+    <aside id="app-sidebar" aria-label="Workspace Navigation" class="fixed inset-y-0 left-0 z-50 w-64 bg-surface-card border-r border-outline min-h-screen flex flex-col justify-between transition-transform duration-surface-enter -translate-x-full lg:static lg:translate-x-0 shrink-0">
+      <div class="flex flex-col gap-gutter-md p-gutter-md">
+        <div class="flex items-center justify-between gap-gutter-sm px-1 py-1">
+          <a href="../landing-page/LandingPage.html" class="flex items-center gap-gutter-sm min-w-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary-teal rounded-sm">
+            <div class="w-9 h-9 rounded-md bg-gradient-to-br from-primary to-primary-teal flex items-center justify-center shadow-sm shrink-0">
+              <svg width="20" height="20" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+                <rect x="4" y="4" width="11" height="14" rx="2.5" stroke="#FFFFFF" stroke-width="2"></rect>
+                <path d="M9 9H12M9 13H11" stroke="#CCFBF1" stroke-width="2" stroke-linecap="round"></path>
+                <rect x="10" y="7" width="10" height="13" rx="2.5" fill="#0F766E" stroke="#CCFBF1" stroke-width="1.75"></rect>
+                <path d="M13 12L14.5 13.5L17.5 10.5" stroke="#FFFFFF" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"></path>
+              </svg>
+            </div>
+            <div class="sidebar-label flex items-baseline gap-1.5 truncate">
+              <span class="font-title text-title-md text-on-surface" data-design-text-token="title-md">BriefReady</span>
+            </div>
+          </a>
+
+          <button id="sidebar-collapse-btn" type="button" aria-label="Collapse sidebar" class="hidden lg:inline-flex items-center justify-center w-8 h-8 rounded-sm text-on-surface-muted hover:text-on-surface hover:bg-surface-subtle">
+            <span class="material-symbols-outlined text-[18px]">dock_to_right</span>
+          </button>
+
+          <button id="mobile-sidebar-close" type="button" aria-label="Close navigation menu" class="lg:hidden inline-flex items-center justify-center w-8 h-8 rounded-sm text-on-surface-muted hover:text-on-surface hover:bg-surface-subtle">
+            <span class="material-symbols-outlined text-[20px]">close</span>
+          </button>
+        </div>
+
+        <nav class="flex flex-col gap-1" aria-label="Main">
+          <a href="../user-dashboard/UserDashboard.html" class="flex items-center gap-gutter-sm px-3 py-2.5 rounded-md text-on-surface-muted hover:text-on-surface hover:bg-surface-subtle font-label text-label-md transition-colors">
+            <span class="material-symbols-outlined text-[20px] shrink-0" aria-hidden="true">dashboard</span>
+            <span class="sidebar-label" data-design-text-token="label-md">Overview</span>
+          </a>
+          <a href="../request-analyzer/RequestAnalyzer.html" class="flex items-center gap-gutter-sm px-3 py-2.5 rounded-md text-on-surface-muted hover:text-on-surface hover:bg-surface-subtle font-label text-label-md transition-colors">
+            <span class="material-symbols-outlined text-[20px] shrink-0" aria-hidden="true">add_box</span>
+            <span class="sidebar-label" data-design-text-token="label-md">New Project</span>
+          </a>
+          <a href="../project-history/ProjectHistory.html" aria-current="page" class="flex items-center gap-gutter-sm px-3 py-2.5 rounded-md bg-mint-accent/70 text-on-mint-accent font-label text-label-md">
+            <span class="material-symbols-outlined text-[20px] shrink-0" aria-hidden="true">folder_open</span>
+            <span class="sidebar-label" data-design-text-token="label-md">Project History</span>
+          </a>
+          <a href="../intenttwin-workspace/IntentTwinWorkspace.html" class="flex items-center gap-gutter-sm px-3 py-2.5 rounded-md text-on-surface-muted hover:text-on-surface hover:bg-surface-subtle font-label text-label-md transition-colors">
+            <span class="material-symbols-outlined text-[20px] shrink-0" aria-hidden="true">compare_arrows</span>
+            <span class="sidebar-label" data-design-text-token="label-md">IntentTwin</span>
+          </a>
+          <a href="../settings/Settings.html" class="flex items-center gap-gutter-sm px-3 py-2.5 rounded-md text-on-surface-muted hover:text-on-surface hover:bg-surface-subtle font-label text-label-md transition-colors">
+            <span class="material-symbols-outlined text-[20px] shrink-0" aria-hidden="true">settings</span>
+            <span class="sidebar-label" data-design-text-token="label-md">Settings</span>
+          </a>
+          <a href="../help-center/HelpCenter.html" class="flex items-center gap-gutter-sm px-3 py-2.5 rounded-md text-on-surface-muted hover:text-on-surface hover:bg-surface-subtle font-label text-label-md transition-colors">
+            <span class="material-symbols-outlined text-[20px] shrink-0" aria-hidden="true">help</span>
+            <span class="sidebar-label" data-design-text-token="label-md">Help Center</span>
+          </a>
+        </nav>
+      </div>
+
+      <div class="p-gutter-md border-t border-outline">
+        <div class="flex items-center justify-between gap-gutter-sm p-2 rounded-md bg-surface border border-outline">
+          <div class="flex items-center gap-gutter-sm min-w-0">
+            <div class="w-8 h-8 rounded-full bg-primary text-on-primary flex items-center justify-center font-label text-label-sm shrink-0">
+              <span data-design-text-token="label-sm">ML</span>
+            </div>
+            <div class="sidebar-label flex flex-col min-w-0">
+              <span class="font-label text-label-md text-on-surface truncate" data-design-text-token="label-md">Maya Lin</span>
+              <span class="font-body text-body-sm text-on-surface-muted truncate" data-design-text-token="body-sm">Freelancer</span>
+            </div>
+          </div>
+          <a href="../login/Login.html" aria-label="Account menu" class="sidebar-label text-on-surface-muted hover:text-on-surface p-1 rounded-sm">
+            <span class="material-symbols-outlined text-[18px]">unfold_more</span>
+          </a>
+        </div>
+      </div>
+    </aside>
+
+    <!-- Main Column -->
+    <div class="flex-1 flex flex-col min-w-0">
+      <header class="sticky top-0 z-30 min-h-16 py-2 bg-surface-card/90 backdrop-blur-md border-b border-outline px-gutter-md md:px-gutter-lg flex flex-wrap items-center justify-between gap-gutter-sm">
+        <div class="flex items-center gap-gutter-sm min-w-0">
+          <button id="mobile-sidebar-toggle" type="button" aria-label="Open navigation menu" class="lg:hidden inline-flex items-center justify-center w-10 h-10 rounded-md border border-outline bg-surface-card text-on-surface hover:bg-surface-subtle shrink-0">
+            <span class="material-symbols-outlined text-[22px]">menu</span>
+          </button>
+          <span class="font-label text-label-md text-on-surface-muted" data-design-text-token="label-md">Workspace / Project History</span>
+        </div>
+
+        <!-- State Preview Switcher -->
+        <div class="flex items-center gap-1 p-1 rounded-md bg-surface border border-outline shrink-0" role="group" aria-label="Library state preview">
+          <button type="button" data-lib-state="populated" class="lib-state-btn px-2.5 py-1 rounded-sm bg-surface-card shadow-xs font-label text-label-sm text-on-surface">Projects</button>
+          <button type="button" data-lib-state="loading" class="lib-state-btn px-2.5 py-1 rounded-sm font-label text-label-sm text-on-surface-muted hover:text-on-surface">Loading</button>
+          <button type="button" data-lib-state="empty" class="lib-state-btn px-2.5 py-1 rounded-sm font-label text-label-sm text-on-surface-muted hover:text-on-surface">Empty</button>
+          <button type="button" data-lib-state="error" class="lib-state-btn px-2.5 py-1 rounded-sm font-label text-label-sm text-on-missing-bg hover:bg-missing-bg/50">Error</button>
+        </div>
+      </header>
+
+      <main class="flex-1 max-w-[1440px] w-full mx-auto px-gutter-md md:px-gutter-lg py-gutter-lg flex flex-col gap-gutter-lg">
+
+        <!-- Header & Guest Session Notice -->
+        <section class="flex flex-col gap-gutter-md">
+          <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-gutter-md">
+            <div class="flex flex-col gap-1">
+              <h1 class="font-headline text-headline-lg-mobile md:text-headline-lg text-on-surface" data-design-text-token="headline-lg">Project History</h1>
+              <p class="font-body text-body-md text-on-surface-muted" data-design-text-token="body-md">Manage analyzed briefs, resume IntentTwin reviews, or duplicate templates.</p>
+            </div>
+            <a href="../request-analyzer/RequestAnalyzer.html" class="inline-flex items-center justify-center gap-1.5 px-4 py-2.5 rounded-md bg-primary text-on-primary hover:bg-primary-teal font-label text-label-md shadow-xs shrink-0" data-design-text-token="label-md">
+              <span class="material-symbols-outlined text-[18px]" aria-hidden="true">add</span>
+              New Project
+            </a>
+          </div>
+
+          <div class="px-gutter-md py-2.5 rounded-lg bg-mint-tint border border-primary-teal/30 flex flex-wrap items-center justify-between gap-2">
+            <div class="flex items-center gap-2 text-on-mint-accent">
+              <span class="material-symbols-outlined text-[18px]" aria-hidden="true">person_off</span>
+              <span class="font-body text-body-sm" data-design-text-token="body-sm"><strong>Guest Session Mode:</strong> Projects are stored in your current browser session—no registration required.</span>
+            </div>
+            <a href="../sign-up/SignUp.html" class="font-label text-label-sm text-primary hover:underline shrink-0" data-design-text-token="label-sm">Save permanently with an account</a>
+          </div>
+        </section>
+
+        <!-- Search, Filters, Sort & View Toggle -->
+        <section aria-label="Filter Projects" class="bg-surface-card border border-outline rounded-xl p-gutter-md shadow-xs flex flex-col lg:flex-row lg:items-center justify-between gap-gutter-md">
+          <div class="flex-1 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-gutter-sm">
+            <div class="relative">
+              <span class="material-symbols-outlined text-[18px] text-on-surface-muted absolute left-3 top-1/2 -translate-y-1/2" aria-hidden="true">search</span>
+              <input id="search-input" type="search" placeholder="Search projects..." class="w-full pl-9 pr-3 py-2 rounded-md border border-outline bg-surface text-on-surface font-body text-body-sm focus:border-primary-teal focus:ring-primary-teal">
+            </div>
+
+            <select id="type-filter" aria-label="Filter by project type" class="rounded-md border border-outline bg-surface text-on-surface font-body text-body-sm py-2 px-3 focus:border-primary-teal focus:ring-primary-teal">
+              <option value="all">All Project Types</option>
+              <option value="Appointment Booking">Appointment Booking</option>
+              <option value="Website Development">Website Development</option>
+              <option value="E-commerce Platform">E-commerce Platform</option>
+              <option value="Custom Dashboard">Custom Dashboard</option>
+            </select>
+
+            <select id="status-filter" aria-label="Filter by status" class="rounded-md border border-outline bg-surface text-on-surface font-body text-body-sm py-2 px-3 focus:border-primary-teal focus:ring-primary-teal">
+              <option value="all">All Statuses</option>
+              <option value="Conflict Detected">Conflict Detected</option>
+              <option value="In Review">In Review</option>
+              <option value="Brief Ready">Brief Ready</option>
+            </select>
+
+            <select id="sort-select" aria-label="Sort projects" class="rounded-md border border-outline bg-surface text-on-surface font-body text-body-sm py-2 px-3 focus:border-primary-teal focus:ring-primary-teal">
+              <option value="newest">Sort: Recently Updated</option>
+              <option value="oldest">Sort: Oldest First</option>
+            </select>
+          </div>
+
+          <div class="flex items-center gap-1 p-1 rounded-md bg-surface border border-outline self-start lg:self-auto shrink-0" role="group" aria-label="View layout">
+            <button id="view-grid-btn" type="button" aria-pressed="true" class="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-sm bg-surface-card shadow-xs font-label text-label-sm text-on-surface">
+              <span class="material-symbols-outlined text-[16px]" aria-hidden="true">grid_view</span>
+              Grid
+            </button>
+            <button id="view-list-btn" type="button" aria-pressed="false" class="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-sm font-label text-label-sm text-on-surface-muted hover:text-on-surface">
+              <span class="material-symbols-outlined text-[16px]" aria-hidden="true">view_list</span>
+              List
+            </button>
+          </div>
+        </section>
+
+        <!-- Action Feedback Toast -->
+        <div id="action-toast" hidden role="status" class="flex items-center justify-between gap-gutter-sm px-gutter-md py-3 rounded-lg bg-mint-tint border border-primary-teal/40 text-on-mint-accent">
+          <div class="flex items-center gap-gutter-sm">
+            <span class="material-symbols-outlined text-[18px]" aria-hidden="true">check_circle</span>
+            <span id="action-toast-text" class="font-label text-label-md" data-design-text-token="label-md">Updated.</span>
+          </div>
+          <button id="action-toast-close" type="button" aria-label="Dismiss notice" class="text-on-mint-accent hover:opacity-75">
+            <span class="material-symbols-outlined text-[18px]">close</span>
+          </button>
+        </div>
+
+        <!-- Delete Confirmation Banner -->
+        <div id="delete-confirm-bar" hidden role="alertdialog" aria-labelledby="del-confirm-title" class="bg-missing-bg border border-missing/40 rounded-xl p-gutter-md flex flex-col sm:flex-row sm:items-center justify-between gap-gutter-md">
+          <div class="flex items-center gap-2.5 text-on-missing-bg">
+            <span class="material-symbols-outlined text-[20px] shrink-0" aria-hidden="true">delete_forever</span>
+            <span id="del-confirm-title" class="font-label text-label-md" data-design-text-token="label-md">Delete this project from session history?</span>
+          </div>
+          <div class="flex items-center gap-2 shrink-0">
+            <button id="cancel-delete-btn" type="button" class="px-3 py-1.5 rounded-md border border-outline bg-surface-card text-on-surface font-label text-label-sm">Cancel</button>
+            <button id="confirm-delete-btn" type="button" class="px-3.5 py-1.5 rounded-md bg-missing text-on-primary font-label text-label-sm">Delete Project</button>
+          </div>
+        </div>
+
+        <!-- Populated Projects Container -->
+        <section id="projects-container" class="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-gutter-md">
+          <!-- Rendered dynamically -->
+        </section>
+
+        <!-- Loading Skeleton State -->
+        <section id="state-loading" hidden class="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-gutter-md">
+          <div class="bg-surface-card border border-outline rounded-xl p-gutter-md flex flex-col gap-3 animate-pulse">
+            <div class="h-4 w-28 bg-surface-subtle rounded"></div>
+            <div class="h-6 w-3/4 bg-surface-subtle rounded"></div>
+            <div class="h-16 w-full bg-surface-subtle rounded"></div>
+          </div>
+          <div class="bg-surface-card border border-outline rounded-xl p-gutter-md flex flex-col gap-3 animate-pulse">
+            <div class="h-4 w-24 bg-surface-subtle rounded"></div>
+            <div class="h-6 w-2/3 bg-surface-subtle rounded"></div>
+            <div class="h-16 w-full bg-surface-subtle rounded"></div>
+          </div>
+          <div class="bg-surface-card border border-outline rounded-xl p-gutter-md flex flex-col gap-3 animate-pulse">
+            <div class="h-4 w-32 bg-surface-subtle rounded"></div>
+            <div class="h-6 w-4/5 bg-surface-subtle rounded"></div>
+            <div class="h-16 w-full bg-surface-subtle rounded"></div>
+          </div>
+        </section>
+
+        <!-- Empty State -->
+        <section id="state-empty" hidden class="bg-surface-card border border-outline rounded-xl p-gutter-xl text-center flex flex-col items-center gap-gutter-sm">
+          <div class="w-12 h-12 rounded-full bg-mint-tint text-primary flex items-center justify-center">
+            <span class="material-symbols-outlined text-[24px]" aria-hidden="true">folder_off</span>
+          </div>
+          <h2 class="font-title text-title-lg text-on-surface" data-design-text-token="title-lg">No matching projects found</h2>
+          <p class="font-body text-body-md text-on-surface-muted max-w-md" data-design-text-token="body-md">Start a new requirement analysis or clear your search and filter criteria.</p>
+          <a href="../request-analyzer/RequestAnalyzer.html" class="mt-2 inline-flex items-center gap-1.5 px-4 py-2 rounded-md bg-primary text-on-primary font-label text-label-md">Analyze New Request</a>
+        </section>
+
+        <!-- Error State -->
+        <section id="state-error" hidden class="bg-surface-card border border-missing/40 rounded-xl p-gutter-xl text-center flex flex-col items-center gap-gutter-sm">
+          <div class="w-12 h-12 rounded-full bg-missing-bg text-on-missing-bg flex items-center justify-center">
+            <span class="material-symbols-outlined text-[24px]" aria-hidden="true">cloud_off</span>
+          </div>
+          <h2 class="font-title text-title-lg text-on-surface" data-design-text-token="title-lg">Unable to load project library</h2>
+          <p class="font-body text-body-md text-on-surface-muted max-w-md" data-design-text-token="body-md">A temporary storage read error occurred. Your session data is preserved—retry below.</p>
+          <button id="retry-load-btn" type="button" class="mt-2 inline-flex items-center gap-1.5 px-4 py-2 rounded-md bg-primary text-on-primary font-label text-label-md">Retry</button>
+        </section>
+
+      </main>
+    </div>
+  </div>
+
+  <script>
+    (function () {
+      var sidebar = document.getElementById('app-sidebar');
+      var backdrop = document.getElementById('mobile-sidebar-backdrop');
+      var openBtn = document.getElementById('mobile-sidebar-toggle');
+      var closeBtn = document.getElementById('mobile-sidebar-close');
+      var collapseBtn = document.getElementById('sidebar-collapse-btn');
+      var collapsed = false;
+
+      if (openBtn) openBtn.addEventListener('click', function () { sidebar.classList.remove('-translate-x-full'); backdrop.removeAttribute('hidden'); });
+      if (closeBtn) closeBtn.addEventListener('click', function () { sidebar.classList.add('-translate-x-full'); backdrop.setAttribute('hidden', ''); });
+      if (backdrop) backdrop.addEventListener('click', function () { sidebar.classList.add('-translate-x-full'); backdrop.setAttribute('hidden', ''); });
+      if (collapseBtn) collapseBtn.addEventListener('click', function () {
+        collapsed = !collapsed;
+        sidebar.classList.toggle('w-64', !collapsed);
+        sidebar.classList.toggle('w-20', collapsed);
+        document.querySelectorAll('.sidebar-label').forEach(function (el) { el.classList.toggle('hidden', collapsed); });
+      });
+
+      var projects = [
+        {
+          id: 'proj-1',
+          name: 'Northstar Clinic — Patient Booking Portal',
+          type: 'Appointment Booking',
+          status: 'Conflict Detected',
+          updatedTs: 1734700000,
+          updatedLabel: 'Updated 15 mins ago',
+          confirmed: 3,
+          unresolved: 7,
+          readiness: 36
+        },
+        {
+          id: 'proj-2',
+          name: 'Greenleaf Market — Local Grocery Storefront',
+          type: 'E-commerce Platform',
+          status: 'Brief Ready',
+          updatedTs: 1734610000,
+          updatedLabel: 'Updated yesterday',
+          confirmed: 9,
+          unresolved: 0,
+          readiness: 100
+        },
+        {
+          id: 'proj-3',
+          name: 'Veloce Studio — Portfolio & Lead Intake',
+          type: 'Website Development',
+          status: 'In Review',
+          updatedTs: 1734520000,
+          updatedLabel: 'Updated 2 days ago',
+          confirmed: 5,
+          unresolved: 3,
+          readiness: 63
+        }
+      ];
+
+      var viewMode = 'grid';
+      var libState = 'populated';
+      var pendingDeleteId = null;
+      var renamingId = null;
+
+      var statusStyles = {
+        'Conflict Detected': 'bg-conflict-bg text-on-conflict-bg',
+        'In Review': 'bg-unclear-bg text-on-unclear-bg',
+        'Brief Ready': 'bg-confirmed-bg text-on-confirmed-bg'
+      };
+
+      function showToast(msg) {
+        document.getElementById('action-toast-text').textContent = msg;
+        document.getElementById('action-toast').removeAttribute('hidden');
+      }
+      document.getElementById('action-toast-close').addEventListener('click', function () {
+        document.getElementById('action-toast').setAttribute('hidden', '');
+      });
+
+      function render() {
+        var cont = document.getElementById('projects-container');
+        var loadingEl = document.getElementById('state-loading');
+        var emptyEl = document.getElementById('state-empty');
+        var errorEl = document.getElementById('state-error');
+
+        cont.setAttribute('hidden', '');
+        loadingEl.setAttribute('hidden', '');
+        emptyEl.setAttribute('hidden', '');
+        errorEl.setAttribute('hidden', '');
+
+        if (libState === 'loading') { loadingEl.removeAttribute('hidden'); return; }
+        if (libState === 'error') { errorEl.removeAttribute('hidden'); return; }
+        if (libState === 'empty') { emptyEl.removeAttribute('hidden'); return; }
+
+        var q = document.getElementById('search-input').value.trim().toLowerCase();
+        var tFilter = document.getElementById('type-filter').value;
+        var sFilter = document.getElementById('status-filter').value;
+        var sort = document.getElementById('sort-select').value;
+
+        var filtered = projects.filter(function (p) {
+          var mSearch = !q || p.name.toLowerCase().indexOf(q) !== -1 || p.type.toLowerCase().indexOf(q) !== -1;
+          var mType = tFilter === 'all' || p.type === tFilter;
+          var mStatus = sFilter === 'all' || p.status === sFilter;
+          return mSearch && mType && mStatus;
+        }).sort(function (a, b) {
+          return sort === 'newest' ? b.updatedTs - a.updatedTs : a.updatedTs - b.updatedTs;
+        });
+
+        if (filtered.length === 0) { emptyEl.removeAttribute('hidden'); return; }
+
+        cont.removeAttribute('hidden');
+        cont.className = viewMode === 'grid'
+          ? 'grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-gutter-md'
+          : 'flex flex-col gap-gutter-sm';
+        cont.innerHTML = '';
+
+        filtered.forEach(function (p) {
+          var card = document.createElement('article');
+          card.className = 'bg-surface-card border border-outline rounded-xl p-gutter-md shadow-xs flex flex-col justify-between gap-gutter-md';
+
+          var titleBlock = renamingId === p.id
+            ? '<div class="flex items-center gap-2"><input type="text" data-rename-input="' + p.id + '" value="' + p.name.replace(/"/g, '&quot;') + '" class="flex-1 rounded-md border border-primary-teal bg-surface px-2.5 py-1 font-title text-title-md text-on-surface"><button type="button" data-save-rename="' + p.id + '" class="px-2.5 py-1 rounded-md bg-primary text-on-primary font-label text-label-sm">Save</button></div>'
+            : '<h2 class="font-title text-title-md text-on-surface" data-design-text-token="title-md">' + p.name + '</h2>';
+
+          card.innerHTML =
+            '<div class="flex flex-col gap-2">' +
+              '<div class="flex flex-wrap items-center justify-between gap-2">' +
+                '<span class="px-2.5 py-0.5 rounded-full font-label text-label-sm ' + (statusStyles[p.status] || 'bg-surface-subtle text-on-surface') + '" data-design-text-token="label-sm">' + p.status + '</span>' +
+                '<span class="font-body text-body-sm text-on-surface-muted" data-design-text-token="body-sm">' + p.updatedLabel + '</span>' +
+              '</div>' +
+              titleBlock +
+              '<span class="font-body text-body-sm text-on-surface-muted" data-design-text-token="body-sm">' + p.type + '</span>' +
+            '</div>' +
+            '<div class="grid grid-cols-3 gap-2 p-2.5 rounded-lg bg-surface border border-outline text-center">' +
+              '<div><div class="font-label text-label-sm text-on-confirmed-bg" data-design-text-token="label-sm">' + p.confirmed + '</div><div class="font-body text-body-sm text-on-surface-muted" data-design-text-token="body-sm">Confirmed</div></div>' +
+              '<div><div class="font-label text-label-sm text-on-unclear-bg" data-design-text-token="label-sm">' + p.unresolved + '</div><div class="font-body text-body-sm text-on-surface-muted" data-design-text-token="body-sm">Unresolved</div></div>' +
+              '<div><div class="font-label text-label-sm text-primary" data-design-text-token="label-sm">' + p.readiness + '%</div><div class="font-body text-body-sm text-on-surface-muted" data-design-text-token="body-sm">Resolved</div></div>' +
+            '</div>' +
+            '<div class="flex flex-wrap items-center justify-between gap-2 pt-2 border-t border-outline">' +
+              '<a href="../project-details/ProjectDetails.html" class="inline-flex items-center gap-1 px-3 py-1.5 rounded-md bg-primary text-on-primary hover:bg-primary-teal font-label text-label-sm" data-design-text-token="label-sm">Open Project</a>' +
+              '<div class="flex items-center gap-1">' +
+                '<button type="button" data-rename-id="' + p.id + '" title="Rename Project" class="p-1.5 rounded-sm text-on-surface-muted hover:text-on-surface hover:bg-surface-subtle"><span class="material-symbols-outlined text-[18px]">edit</span></button>' +
+                '<button type="button" data-dup-id="' + p.id + '" title="Duplicate Project" class="p-1.5 rounded-sm text-on-surface-muted hover:text-on-surface hover:bg-surface-subtle"><span class="material-symbols-outlined text-[18px]">content_copy</span></button>' +
+                '<button type="button" data-del-id="' + p.id + '" title="Delete Project" class="p-1.5 rounded-sm text-on-surface-muted hover:text-on-missing-bg hover:bg-missing-bg/50"><span class="material-symbols-outlined text-[18px]">delete</span></button>' +
+              '</div>' +
+            '</div>';
+
+          cont.appendChild(card);
+        });
+
+        cont.querySelectorAll('[data-rename-id]').forEach(function (b) {
+          b.addEventListener('click', function () { renamingId = b.getAttribute('data-rename-id'); render(); });
+        });
+        cont.querySelectorAll('[data-save-rename]').forEach(function (b) {
+          b.addEventListener('click', function () {
+            var id = b.getAttribute('data-save-rename');
+            var val = cont.querySelector('[data-rename-input="' + id + '"]').value.trim();
+            var p = projects.find(function (x) { return x.id === id; });
+            if (p && val) { p.name = val; showToast('Renamed project to "' + val + '".'); }
+            renamingId = null;
+            render();
+          });
+        });
+        cont.querySelectorAll('[data-dup-id]').forEach(function (b) {
+          b.addEventListener('click', function () {
+            var p = projects.find(function (x) { return x.id === b.getAttribute('data-dup-id'); });
+            if (p) {
+              var copy = JSON.parse(JSON.stringify(p));
+              copy.id = 'proj-' + Date.now();
+              copy.name = p.name + ' (Copy)';
+              copy.updatedTs = Math.floor(Date.now() / 1000);
+              copy.updatedLabel = 'Updated just now';
+              projects.unshift(copy);
+              render();
+              showToast('Duplicated project.');
+            }
+          });
+        });
+        cont.querySelectorAll('[data-del-id]').forEach(function (b) {
+          b.addEventListener('click', function () {
+            pendingDeleteId = b.getAttribute('data-del-id');
+            document.getElementById('delete-confirm-bar').removeAttribute('hidden');
+          });
+        });
+      }
+
+      document.getElementById('cancel-delete-btn').addEventListener('click', function () {
+        pendingDeleteId = null;
+        document.getElementById('delete-confirm-bar').setAttribute('hidden', '');
+      });
+      document.getElementById('confirm-delete-btn').addEventListener('click', function () {
+        if (pendingDeleteId) {
+          projects = projects.filter(function (p) { return p.id !== pendingDeleteId; });
+          pendingDeleteId = null;
+          document.getElementById('delete-confirm-bar').setAttribute('hidden', '');
+          render();
+          showToast('Project deleted from session history.');
+        }
+      });
+
+      ['search-input', 'type-filter', 'status-filter', 'sort-select'].forEach(function (id) {
+        document.getElementById(id).addEventListener('input', render);
+        document.getElementById(id).addEventListener('change', render);
+      });
+
+      document.getElementById('view-grid-btn').addEventListener('click', function () {
+        viewMode = 'grid';
+        this.className = 'inline-flex items-center gap-1 px-2.5 py-1.5 rounded-sm bg-surface-card shadow-xs font-label text-label-sm text-on-surface';
+        document.getElementById('view-list-btn').className = 'inline-flex items-center gap-1 px-2.5 py-1.5 rounded-sm font-label text-label-sm text-on-surface-muted hover:text-on-surface';
+        render();
+      });
+      document.getElementById('view-list-btn').addEventListener('click', function () {
+        viewMode = 'list';
+        this.className = 'inline-flex items-center gap-1 px-2.5 py-1.5 rounded-sm bg-surface-card shadow-xs font-label text-label-sm text-on-surface';
+        document.getElementById('view-grid-btn').className = 'inline-flex items-center gap-1 px-2.5 py-1.5 rounded-sm font-label text-label-sm text-on-surface-muted hover:text-on-surface';
+        render();
+      });
+
+      document.querySelectorAll('.lib-state-btn').forEach(function (btn) {
+        btn.addEventListener('click', function () {
+          libState = btn.getAttribute('data-lib-state');
+          document.querySelectorAll('.lib-state-btn').forEach(function (b) {
+            b.classList.toggle('bg-surface-card', b === btn);
+            b.classList.toggle('shadow-xs', b === btn);
+          });
+          render();
+        });
+      });
+
+      document.getElementById('retry-load-btn').addEventListener('click', function () {
+        libState = 'populated';
+        render();
+      });
+
+      render();
+    })();
+  </script>
+
+
+</body></html>

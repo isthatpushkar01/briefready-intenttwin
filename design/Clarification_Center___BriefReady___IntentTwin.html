@@ -1,0 +1,980 @@
+<!DOCTYPE html><html lang="en"><head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Clarification Center — BriefReady – IntentTwin</title>
+  <script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+  <script id="tailwind-config" data-stitch-original-src="87dadb26b35319c2===../../tailwind.config.js">/** @type {import('tailwindcss').Config} */
+globalThis.tailwind = globalThis.tailwind || {};
+globalThis.tailwind.config = {
+  darkMode: 'class',
+  theme: {
+    extend: {
+      colors: {
+        'primary': '#0F766E',
+        'on-primary': '#FFFFFF',
+        'primary-teal': '#0D9488',
+        'on-primary-teal': '#00201D',
+        'mint-accent': '#CCFBF1',
+        'on-mint-accent': '#003733',
+        'mint-tint': '#F2FFFC',
+        'surface': '#F8FAFC',
+        'on-surface': '#0F172A',
+        'surface-card': '#FFFFFF',
+        'on-surface-card': '#0F172A',
+        'surface-subtle': '#EEF1F0',
+        'on-surface-muted': '#64748B',
+        'outline': '#E2E8F0',
+        'outline-strong': '#CBD5E1',
+        'confirmed': '#16A34A',
+        'confirmed-bg': '#DCFCE7',
+        'on-confirmed-bg': '#14532D',
+        'unclear': '#D97706',
+        'unclear-bg': '#FEF3C7',
+        'on-unclear-bg': '#78350F',
+        'missing': '#DC2626',
+        'missing-bg': '#FEE2E2',
+        'on-missing-bg': '#7F1D1D',
+        'information': '#2563EB',
+        'information-bg': '#DBEAFE',
+        'on-information-bg': '#1E3A8A',
+        'conflict-bg': '#FFF1F2',
+        'on-conflict-bg': '#9F1239',
+      },
+      borderRadius: {
+        'sm': '8px',
+        'DEFAULT': '12px',
+        'md': '12px',
+        'lg': '16px',
+        'xl': '20px',
+        'full': '9999px',
+      },
+      spacing: {
+        'gutter-xs': '4px',
+        'gutter-sm': '8px',
+        'gutter-md': '16px',
+        'gutter-lg': '24px',
+        'gutter-xl': '32px',
+        'section': '64px',
+        'page-margin': '24px',
+      },
+      fontFamily: {
+        'display': ['"Plus Jakarta Sans"', 'sans-serif'],
+        'headline': ['"Plus Jakarta Sans"', 'sans-serif'],
+        'title': ['"Plus Jakarta Sans"', 'sans-serif'],
+        'body': ['"Inter"', 'sans-serif'],
+        'label': ['"Inter"', 'sans-serif'],
+      },
+      fontSize: {
+        'display-lg': ['52px', { lineHeight: '60px', letterSpacing: '-1.2px', fontWeight: '800' }],
+        'display-lg-mobile': ['32px', { lineHeight: '40px', letterSpacing: '-0.6px', fontWeight: '800' }],
+        'display-md': ['40px', { lineHeight: '48px', letterSpacing: '-0.8px', fontWeight: '700' }],
+        'display-md-mobile': ['28px', { lineHeight: '36px', letterSpacing: '-0.4px', fontWeight: '700' }],
+        'headline-lg': ['34px', { lineHeight: '42px', letterSpacing: '-0.6px', fontWeight: '700' }],
+        'headline-lg-mobile': ['24px', { lineHeight: '32px', letterSpacing: '-0.3px', fontWeight: '700' }],
+        'headline-md': ['24px', { lineHeight: '32px', letterSpacing: '-0.3px', fontWeight: '700' }],
+        'headline-sm': ['20px', { lineHeight: '28px', letterSpacing: '-0.2px', fontWeight: '600' }],
+        'title-lg': ['18px', { lineHeight: '26px', letterSpacing: '-0.1px', fontWeight: '600' }],
+        'title-md': ['16px', { lineHeight: '24px', letterSpacing: '0px', fontWeight: '600' }],
+        'body-lg': ['18px', { lineHeight: '28px', letterSpacing: '0px', fontWeight: '400' }],
+        'body-md': ['15px', { lineHeight: '24px', letterSpacing: '0px', fontWeight: '400' }],
+        'body-sm': ['13px', { lineHeight: '20px', letterSpacing: '0px', fontWeight: '400' }],
+        'label-lg': ['14px', { lineHeight: '20px', letterSpacing: '0px', fontWeight: '600' }],
+        'label-md': ['13px', { lineHeight: '18px', letterSpacing: '0px', fontWeight: '500' }],
+        'label-sm': ['12px', { lineHeight: '16px', letterSpacing: '0.2px', fontWeight: '600' }],
+      },
+      transitionDuration: {
+        'state-change': '180ms',
+        'surface-enter': '300ms',
+        'hero-flow': '750ms',
+      },
+      transitionDelay: {
+        'state-change': '0ms',
+        'surface-enter': '0ms',
+        'hero-flow': '100ms',
+      },
+      transitionTimingFunction: {
+        'state-change': 'ease-out',
+        'surface-enter': 'cubic-bezier(0.2, 0, 0, 1)',
+        'hero-flow': 'cubic-bezier(0.16, 1, 0.3, 1)',
+      },
+    },
+  },
+};
+if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
+</script>
+  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@600;700;800&amp;display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&amp;display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=block" rel="stylesheet">
+  <style data-stitch-original-href="032ae370233b64ea===../../motion.css">/* BriefReady – IntentTwin Shared Motion & Micro-Interaction System
+ * Micro-interactions: 150–250ms
+ * Component transitions: 250–400ms
+ * Hero illustrations: 600–1000ms
+ * Zero layout-shift transforms & full prefers-reduced-motion support.
+ */
+
+/* --- Keyframes --- */
+@keyframes brFadeSlideUp {
+  from {
+    opacity: 0;
+    transform: translateY(10px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@keyframes brHeroEnter {
+  from {
+    opacity: 0;
+    transform: translateY(16px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@keyframes brFadeIn {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+
+@keyframes brScaleIn {
+  from {
+    opacity: 0;
+    transform: scale(0.96) translateY(6px);
+  }
+  to {
+    opacity: 1;
+    transform: scale(1) translateY(0);
+  }
+}
+
+@keyframes brToastIn {
+  from {
+    opacity: 0;
+    transform: translateY(12px) scale(0.97);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+@keyframes brExpandReveal {
+  from {
+    opacity: 0;
+    transform: translateY(-4px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@keyframes brFloatSlow {
+  0%, 100% { transform: translateY(0px); }
+  50% { transform: translateY(-6px); }
+}
+
+@keyframes brPulseDot {
+  0%, 100% { opacity: 0.45; transform: scale(0.95); }
+  50% { opacity: 1; transform: scale(1.08); }
+}
+
+@keyframes brSkeletonShimmer {
+  0% { background-position: 200% 0; }
+  100% { background-position: -200% 0; }
+}
+
+@keyframes brDrawCheck {
+  from { stroke-dashoffset: 32; }
+  to { stroke-dashoffset: 0; }
+}
+
+@keyframes brDrawLine {
+  from { stroke-dashoffset: 120; }
+  to { stroke-dashoffset: 0; }
+}
+
+@keyframes brEvidencePulse {
+  0% { box-shadow: 0 0 0 0 rgba(13, 148, 136, 0.45); }
+  60% { box-shadow: 0 0 0 6px rgba(13, 148, 136, 0); }
+  100% { box-shadow: 0 0 0 0 rgba(13, 148, 136, 0); }
+}
+
+@keyframes brSavePulse {
+  0% { transform: scale(0.92); opacity: 0.6; }
+  50% { transform: scale(1.04); opacity: 1; }
+  100% { transform: scale(1); opacity: 1; }
+}
+
+/* --- Page & Section Entrance --- */
+.animate-enter {
+  animation: brFadeSlideUp 300ms cubic-bezier(0.2, 0, 0, 1) both;
+}
+
+.animate-hero {
+  animation: brHeroEnter 700ms cubic-bezier(0.16, 1, 0.3, 1) both;
+}
+
+.animate-enter-delay-1 { animation-delay: 80ms; }
+.animate-enter-delay-2 { animation-delay: 160ms; }
+.animate-enter-delay-3 { animation-delay: 240ms; }
+
+.animate-stagger {
+  animation: brFadeSlideUp 300ms cubic-bezier(0.2, 0, 0, 1) both;
+  animation-delay: calc(var(--stagger, 0) * 45ms);
+}
+
+.animate-float {
+  animation: brFloatSlow 5s ease-in-out infinite;
+}
+
+.animate-flow-dot {
+  animation: brPulseDot 2.2s ease-in-out infinite;
+}
+
+/* --- Interactive Micro-Interactions (150-250ms) --- */
+button,
+[role="button"],
+a[class*="bg-"],
+a[class*="border"] {
+  transition:
+    transform 160ms ease-out,
+    background-color 180ms ease-out,
+    border-color 180ms ease-out,
+    color 180ms ease-out,
+    box-shadow 180ms ease-out,
+    opacity 180ms ease-out;
+}
+
+button:active:not(:disabled),
+[role="button"]:active:not([aria-disabled="true"]),
+.btn-press:active {
+  transform: scale(0.98);
+}
+
+/* Animated Input Focus States */
+input:not([type="checkbox"]):not([type="radio"]),
+textarea,
+select {
+  transition:
+    border-color 180ms ease-out,
+    box-shadow 180ms ease-out,
+    background-color 180ms ease-out;
+}
+
+input:not([type="checkbox"]):not([type="radio"]):focus,
+textarea:focus,
+select:focus {
+  box-shadow: 0 0 0 3px rgba(13, 148, 136, 0.14);
+}
+
+/* Subtle Card Hover Elevation */
+.card-hover {
+  transition:
+    transform 200ms cubic-bezier(0.2, 0, 0, 1),
+    box-shadow 200ms cubic-bezier(0.2, 0, 0, 1),
+    border-color 200ms ease-out;
+}
+
+.card-hover:hover {
+  transform: translateY(-2px);
+  box-shadow: 0 8px 20px -6px rgba(15, 23, 42, 0.08), 0 2px 6px -2px rgba(15, 23, 42, 0.04);
+}
+
+/* --- Sidebar Smooth Expansion --- */
+#app-sidebar {
+  transition:
+    width 280ms cubic-bezier(0.2, 0, 0, 1),
+    transform 280ms cubic-bezier(0.2, 0, 0, 1);
+}
+
+#app-sidebar .sidebar-label {
+  transition: opacity 200ms ease-out;
+}
+
+/* --- Skeleton Loading Shimmer --- */
+.skeleton-shimmer {
+  background: linear-gradient(90deg, #EEF1F0 25%, #F8FAFC 50%, #EEF1F0 75%);
+  background-size: 200% 100%;
+  animation: brSkeletonShimmer 1.4s ease-in-out infinite;
+}
+
+/* --- Expandable Sections & Accordions --- */
+.expand-panel:not([hidden]) {
+  animation: brExpandReveal 240ms cubic-bezier(0.2, 0, 0, 1) both;
+}
+
+.chevron-rotate {
+  transition: transform 220ms cubic-bezier(0.2, 0, 0, 1);
+}
+
+/* --- Modals & Toasts (250-350ms) --- */
+.modal-backdrop:not([hidden]) {
+  animation: brFadeIn 200ms ease-out both;
+}
+
+.modal-panel {
+  animation: brScaleIn 260ms cubic-bezier(0.2, 0, 0, 1) both;
+}
+
+.toast-enter:not([hidden]) {
+  animation: brToastIn 260ms cubic-bezier(0.2, 0, 0, 1) both;
+}
+
+/* --- Evidence Highlighting & Conflict Reveal --- */
+.evidence-highlight {
+  transition: background-color 220ms ease-out, box-shadow 220ms ease-out;
+}
+
+.evidence-highlight.is-active {
+  animation: brEvidencePulse 900ms ease-out 1;
+}
+
+.comparison-reveal:not([hidden]) {
+  animation: brScaleIn 320ms cubic-bezier(0.2, 0, 0, 1) both;
+}
+
+.connector-line {
+  stroke-dasharray: 120;
+  stroke-dashoffset: 0;
+  animation: brDrawLine 400ms cubic-bezier(0.2, 0, 0, 1) both;
+}
+
+/* --- Success Checkmark & Save Feedback --- */
+.check-draw path,
+.check-draw polyline {
+  stroke-dasharray: 32;
+  stroke-dashoffset: 0;
+  animation: brDrawCheck 340ms cubic-bezier(0.2, 0, 0, 1) both;
+}
+
+.save-feedback-pulse {
+  animation: brSavePulse 300ms cubic-bezier(0.2, 0, 0, 1) both;
+}
+
+/* --- Progress & Step Indicators --- */
+.progress-fill {
+  transition: width 380ms cubic-bezier(0.2, 0, 0, 1);
+}
+
+.step-dot {
+  transition:
+    background-color 220ms ease-out,
+    border-color 220ms ease-out,
+    color 220ms ease-out,
+    transform 220ms cubic-bezier(0.2, 0, 0, 1);
+}
+
+/* --- Accessibility: Respect Reduced Motion --- */
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}
+</style>
+  <style>
+    .material-symbols-outlined, .material-symbols-rounded, .material-symbols-sharp, .material-icons {
+      display: inline-block;
+      width: 1em;
+      height: 1em;
+      line-height: 1 !important;
+      box-sizing: content-box;
+      overflow: hidden;
+      white-space: nowrap;
+      direction: ltr;
+      vertical-align: middle;
+    }
+    [hidden] { display: none !important; }
+  </style>
+</head>
+<body class="bg-surface text-on-surface font-body antialiased selection:bg-mint-accent selection:text-on-mint-accent">
+  <div class="min-h-screen flex bg-surface">
+
+    <!-- Mobile Sidebar Backdrop -->
+    <div id="mobile-sidebar-backdrop" hidden class="fixed inset-0 z-40 bg-on-surface/40 backdrop-blur-xs lg:hidden"></div>
+
+    <!-- Collapsible Authenticated Sidebar (Shell Parity) -->
+    <aside id="app-sidebar" aria-label="Workspace Navigation" class="fixed inset-y-0 left-0 z-50 w-64 bg-surface-card border-r border-outline min-h-screen flex flex-col justify-between transition-transform duration-surface-enter -translate-x-full lg:static lg:translate-x-0 shrink-0">
+      <div class="flex flex-col gap-gutter-md p-gutter-md">
+        <div class="flex items-center justify-between gap-gutter-sm px-1 py-1">
+          <a href="../landing-page/LandingPage.html" class="flex items-center gap-gutter-sm min-w-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary-teal rounded-sm">
+            <div class="w-9 h-9 rounded-md bg-gradient-to-br from-primary to-primary-teal flex items-center justify-center shadow-sm shrink-0">
+              <svg width="20" height="20" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+                <rect x="4" y="4" width="11" height="14" rx="2.5" stroke="#FFFFFF" stroke-width="2"></rect>
+                <path d="M9 9H12M9 13H11" stroke="#CCFBF1" stroke-width="2" stroke-linecap="round"></path>
+                <rect x="10" y="7" width="10" height="13" rx="2.5" fill="#0F766E" stroke="#CCFBF1" stroke-width="1.75"></rect>
+                <path d="M13 12L14.5 13.5L17.5 10.5" stroke="#FFFFFF" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"></path>
+              </svg>
+            </div>
+            <div class="sidebar-label flex items-baseline gap-1.5 truncate">
+              <span class="font-title text-title-md text-on-surface" data-design-text-token="title-md">BriefReady</span>
+            </div>
+          </a>
+
+          <button id="sidebar-collapse-btn" type="button" aria-label="Collapse sidebar" class="hidden lg:inline-flex items-center justify-center w-8 h-8 rounded-sm text-on-surface-muted hover:text-on-surface hover:bg-surface-subtle focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary-teal">
+            <span class="material-symbols-outlined text-[18px]">dock_to_right</span>
+          </button>
+
+          <button id="mobile-sidebar-close" type="button" aria-label="Close navigation menu" class="lg:hidden inline-flex items-center justify-center w-8 h-8 rounded-sm text-on-surface-muted hover:text-on-surface hover:bg-surface-subtle">
+            <span class="material-symbols-outlined text-[20px]">close</span>
+          </button>
+        </div>
+
+        <nav class="flex flex-col gap-1" aria-label="Main">
+          <a href="../user-dashboard/UserDashboard.html" class="flex items-center gap-gutter-sm px-3 py-2.5 rounded-md text-on-surface-muted hover:text-on-surface hover:bg-surface-subtle font-label text-label-md transition-colors duration-state-change">
+            <span class="material-symbols-outlined text-[20px] shrink-0" aria-hidden="true">dashboard</span>
+            <span class="sidebar-label" data-design-text-token="label-md">Overview</span>
+          </a>
+          <a href="../request-analyzer/RequestAnalyzer.html" aria-current="page" class="flex items-center gap-gutter-sm px-3 py-2.5 rounded-md bg-mint-accent/70 text-on-mint-accent font-label text-label-md">
+            <span class="material-symbols-outlined text-[20px] shrink-0" aria-hidden="true">add_box</span>
+            <span class="sidebar-label" data-design-text-token="label-md">New Project</span>
+          </a>
+          <a href="../project-history/ProjectHistory.html" class="flex items-center gap-gutter-sm px-3 py-2.5 rounded-md text-on-surface-muted hover:text-on-surface hover:bg-surface-subtle font-label text-label-md transition-colors duration-state-change">
+            <span class="material-symbols-outlined text-[20px] shrink-0" aria-hidden="true">folder_open</span>
+            <span class="sidebar-label" data-design-text-token="label-md">Project History</span>
+          </a>
+          <a href="../intenttwin-workspace/IntentTwinWorkspace.html" class="flex items-center gap-gutter-sm px-3 py-2.5 rounded-md text-on-surface-muted hover:text-on-surface hover:bg-surface-subtle font-label text-label-md transition-colors duration-state-change">
+            <span class="material-symbols-outlined text-[20px] shrink-0" aria-hidden="true">compare_arrows</span>
+            <span class="sidebar-label" data-design-text-token="label-md">IntentTwin</span>
+          </a>
+          <a href="../settings/Settings.html" class="flex items-center gap-gutter-sm px-3 py-2.5 rounded-md text-on-surface-muted hover:text-on-surface hover:bg-surface-subtle font-label text-label-md transition-colors duration-state-change">
+            <span class="material-symbols-outlined text-[20px] shrink-0" aria-hidden="true">settings</span>
+            <span class="sidebar-label" data-design-text-token="label-md">Settings</span>
+          </a>
+          <a href="../help-center/HelpCenter.html" class="flex items-center gap-gutter-sm px-3 py-2.5 rounded-md text-on-surface-muted hover:text-on-surface hover:bg-surface-subtle font-label text-label-md transition-colors duration-state-change">
+            <span class="material-symbols-outlined text-[20px] shrink-0" aria-hidden="true">help</span>
+            <span class="sidebar-label" data-design-text-token="label-md">Help Center</span>
+          </a>
+        </nav>
+      </div>
+
+      <div class="p-gutter-md border-t border-outline">
+        <div class="flex items-center justify-between gap-gutter-sm p-2 rounded-md bg-surface border border-outline">
+          <div class="flex items-center gap-gutter-sm min-w-0">
+            <div class="w-8 h-8 rounded-full bg-primary text-on-primary flex items-center justify-center font-label text-label-sm shrink-0">
+              <span data-design-text-token="label-sm">ML</span>
+            </div>
+            <div class="sidebar-label flex flex-col min-w-0">
+              <span class="font-label text-label-md text-on-surface truncate" data-design-text-token="label-md">Maya Lin</span>
+              <span class="font-body text-body-sm text-on-surface-muted truncate" data-design-text-token="body-sm">Freelancer</span>
+            </div>
+          </div>
+          <a href="../login/Login.html" aria-label="Account menu" class="sidebar-label text-on-surface-muted hover:text-on-surface p-1 rounded-sm">
+            <span class="material-symbols-outlined text-[18px]">unfold_more</span>
+          </a>
+        </div>
+      </div>
+    </aside>
+
+    <!-- Main Workspace Column -->
+    <div class="flex-1 flex flex-col min-w-0">
+
+      <!-- Top Navigation Bar -->
+      <header class="sticky top-0 z-30 h-16 bg-surface-card/90 backdrop-blur-md border-b border-outline px-gutter-md md:px-gutter-lg flex items-center justify-between gap-gutter-md">
+        <div class="flex items-center gap-gutter-sm min-w-0">
+          <button id="mobile-sidebar-toggle" type="button" aria-label="Open navigation menu" class="lg:hidden inline-flex items-center justify-center w-10 h-10 rounded-md border border-outline bg-surface-card text-on-surface hover:bg-surface-subtle shrink-0">
+            <span class="material-symbols-outlined text-[22px]">menu</span>
+          </button>
+          <span class="font-label text-label-md text-on-surface-muted truncate" data-design-text-token="label-md">Workspace / Clarification Center</span>
+        </div>
+
+        <a href="../requirement-analysis/RequirementAnalysis.html" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-md border border-outline bg-surface-card text-on-surface hover:bg-surface-subtle font-label text-label-sm shrink-0" data-design-text-token="label-sm">
+          <span class="material-symbols-outlined text-[16px]" aria-hidden="true">arrow_back</span>
+          Back to Analysis
+        </a>
+      </header>
+
+      <!-- Main Content -->
+      <main class="flex-1 max-w-6xl w-full mx-auto px-gutter-md md:px-gutter-lg py-gutter-lg flex flex-col gap-gutter-lg">
+
+        <!-- Header & Action Controls -->
+        <section aria-labelledby="clarification-heading" class="bg-surface-card border border-outline rounded-xl p-gutter-md md:p-gutter-lg shadow-xs flex flex-col gap-gutter-md">
+          <div class="flex flex-col xl:flex-row xl:items-center xl:justify-between gap-gutter-md">
+            <div class="flex flex-col gap-1">
+              <div class="flex flex-wrap items-center gap-gutter-sm">
+                <span class="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full bg-unclear-bg text-on-unclear-bg font-label text-label-sm" data-design-text-token="label-sm">
+                  <span class="material-symbols-outlined text-[14px]" aria-hidden="true">quiz</span>
+                  <span id="pending-summary-text">6 Pending Clarifications</span>
+                </span>
+                <span class="font-body text-body-sm text-on-surface-muted" data-design-text-token="body-sm">Northstar Clinic — Patient Booking Portal</span>
+              </div>
+              <h1 id="clarification-heading" class="font-headline text-headline-lg-mobile md:text-headline-lg text-on-surface" data-design-text-token="headline-lg">
+                Clarification Center
+              </h1>
+              <p class="font-body text-body-md text-on-surface-muted" data-design-text-token="body-md">
+                Structured questions targeting real ambiguities and missing decisions from the client request, grouped by scope impact.
+              </p>
+            </div>
+
+            <!-- Primary Workflow Actions -->
+            <div class="flex flex-wrap items-center gap-gutter-sm shrink-0">
+              <button id="toggle-add-question-btn" type="button" class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-md border border-outline bg-surface-card text-on-surface hover:bg-surface-subtle font-label text-label-md transition-colors">
+                <span class="material-symbols-outlined text-[18px] text-primary" aria-hidden="true">add_circle</span>
+                <span data-design-text-token="label-md">Add Custom Question</span>
+              </button>
+
+              <button id="continue-intenttwin-btn" type="button" class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-md border border-primary-teal/40 bg-mint-tint text-on-mint-accent hover:bg-mint-accent/60 font-label text-label-md transition-colors">
+                <span class="material-symbols-outlined text-[18px]" aria-hidden="true">compare_arrows</span>
+                <span data-design-text-token="label-md">Continue to IntentTwin</span>
+              </button>
+
+              <button id="generate-brief-btn" type="button" class="inline-flex items-center gap-1.5 px-4 py-2 rounded-md bg-primary text-on-primary hover:bg-primary-teal font-label text-label-md shadow-xs transition-colors">
+                <span class="material-symbols-outlined text-[18px]" aria-hidden="true">description</span>
+                <span data-design-text-token="label-md">Generate Brief</span>
+              </button>
+            </div>
+          </div>
+
+          <!-- Copy & Progress Sub-bar -->
+          <div class="pt-gutter-md border-t border-outline flex flex-col sm:flex-row sm:items-center sm:justify-between gap-gutter-sm">
+            <div class="flex flex-wrap items-center gap-gutter-sm">
+              <button id="copy-all-btn" type="button" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-md border border-outline bg-surface text-on-surface hover:bg-surface-subtle font-label text-label-sm transition-colors">
+                <span class="material-symbols-outlined text-[16px]" aria-hidden="true">content_copy</span>
+                <span data-design-text-token="label-sm">Copy All Questions</span>
+              </button>
+
+              <button id="copy-selected-btn" type="button" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-md border border-outline bg-surface text-on-surface hover:bg-surface-subtle font-label text-label-sm transition-colors">
+                <span class="material-symbols-outlined text-[16px]" aria-hidden="true">checklist</span>
+                <span id="copy-selected-label" data-design-text-token="label-sm">Copy Selected Questions (0)</span>
+              </button>
+            </div>
+
+            <div class="flex items-center gap-gutter-md font-label text-label-sm">
+              <span class="inline-flex items-center gap-1.5 text-on-confirmed-bg" data-design-text-token="label-sm">
+                <span class="w-2 h-2 rounded-full bg-confirmed"></span>
+                <span id="answered-count-label">2 Answered</span>
+              </span>
+              <span class="inline-flex items-center gap-1.5 text-on-unclear-bg" data-design-text-token="label-sm">
+                <span class="w-2 h-2 rounded-full bg-unclear"></span>
+                <span id="unanswered-count-label">6 Pending</span>
+              </span>
+            </div>
+          </div>
+        </section>
+
+        <!-- Action Feedback Banner -->
+        <div id="action-toast" hidden role="status" class="flex items-center justify-between gap-gutter-sm px-gutter-md py-3 rounded-lg bg-mint-tint border border-primary-teal/40 text-on-mint-accent">
+          <div class="flex items-center gap-gutter-sm">
+            <span class="material-symbols-outlined text-[18px]" aria-hidden="true">check_circle</span>
+            <span id="action-toast-text" class="font-label text-label-md" data-design-text-token="label-md">Action completed.</span>
+          </div>
+          <button id="action-toast-close" type="button" aria-label="Dismiss notice" class="text-on-mint-accent hover:opacity-75">
+            <span class="material-symbols-outlined text-[18px]">close</span>
+          </button>
+        </div>
+
+        <!-- Add Custom Question Collapsible Form -->
+        <section id="custom-question-panel" hidden aria-labelledby="custom-q-heading" class="bg-surface-card border-2 border-primary-teal/40 rounded-xl p-gutter-md md:p-gutter-lg shadow-sm flex flex-col gap-gutter-md">
+          <div class="flex items-center justify-between gap-gutter-sm">
+            <h2 id="custom-q-heading" class="font-title text-title-lg text-on-surface" data-design-text-token="title-lg">Add Custom Clarification Question</h2>
+            <button id="close-custom-q-btn" type="button" aria-label="Close form" class="text-on-surface-muted hover:text-on-surface p-1 rounded-sm">
+              <span class="material-symbols-outlined text-[20px]">close</span>
+            </button>
+          </div>
+
+          <form id="custom-question-form" class="grid grid-cols-1 md:grid-cols-2 gap-gutter-md">
+            <div class="md:col-span-2 flex flex-col gap-1.5">
+              <label for="cq-text" class="font-label text-label-md text-on-surface" data-design-text-token="label-md">Question Text</label>
+              <input id="cq-text" type="text" required placeholder="e.g., Should patients receive SMS reminders 24 hours before their appointment?" class="rounded-md border border-outline bg-surface text-on-surface font-body text-body-md px-3 py-2 focus:border-primary-teal focus:ring-primary-teal">
+            </div>
+
+            <div class="flex flex-col gap-1.5">
+              <label for="cq-req" class="font-label text-label-md text-on-surface" data-design-text-token="label-md">Related Requirement</label>
+              <input id="cq-req" type="text" required placeholder="e.g., Automated Confirmation Emails" class="rounded-md border border-outline bg-surface text-on-surface font-body text-body-md px-3 py-2 focus:border-primary-teal focus:ring-primary-teal">
+            </div>
+
+            <div class="flex flex-col gap-1.5">
+              <label for="cq-priority" class="font-label text-label-md text-on-surface" data-design-text-token="label-md">Priority Level</label>
+              <select id="cq-priority" class="rounded-md border border-outline bg-surface text-on-surface font-body text-body-md px-3 py-2 focus:border-primary-teal focus:ring-primary-teal">
+                <option value="high">High Priority (Scope / Delivery / Behavior)</option>
+                <option value="medium" selected>Medium Priority (Implementation / Content)</option>
+                <option value="low">Low Priority (Secondary Preferences)</option>
+              </select>
+            </div>
+
+            <div class="md:col-span-2 flex flex-col gap-1.5">
+              <label for="cq-reason" class="font-label text-label-md text-on-surface" data-design-text-token="label-md">Reason Clarification Is Necessary</label>
+              <input id="cq-reason" type="text" required placeholder="e.g., Affects SMS gateway integration and ongoing messaging costs." class="rounded-md border border-outline bg-surface text-on-surface font-body text-body-md px-3 py-2 focus:border-primary-teal focus:ring-primary-teal">
+            </div>
+
+            <div class="md:col-span-2 flex items-center justify-end gap-gutter-sm pt-1">
+              <button id="cancel-custom-q-btn" type="button" class="px-3.5 py-2 rounded-md border border-outline bg-surface-card text-on-surface hover:bg-surface-subtle font-label text-label-md" data-design-text-token="label-md">Cancel</button>
+              <button type="submit" class="px-4 py-2 rounded-md bg-primary text-on-primary hover:bg-primary-teal font-label text-label-md" data-design-text-token="label-md">Add Question</button>
+            </div>
+          </form>
+        </section>
+
+        <!-- Priority Groups Container -->
+        <div id="priority-groups-container" class="flex flex-col gap-gutter-xl">
+          <!-- High, Medium, and Low priority sections rendered dynamically -->
+        </div>
+
+      </main>
+    </div>
+  </div>
+
+  <script>
+    (function () {
+      // Sidebar toggle parity
+      var sidebar = document.getElementById('app-sidebar');
+      var backdrop = document.getElementById('mobile-sidebar-backdrop');
+      var openBtn = document.getElementById('mobile-sidebar-toggle');
+      var closeBtn = document.getElementById('mobile-sidebar-close');
+      var collapseBtn = document.getElementById('sidebar-collapse-btn');
+      var collapsed = false;
+
+      function openMobileSidebar() {
+        sidebar.classList.remove('-translate-x-full');
+        backdrop.removeAttribute('hidden');
+      }
+      function closeMobileSidebar() {
+        sidebar.classList.add('-translate-x-full');
+        backdrop.setAttribute('hidden', '');
+      }
+
+      if (openBtn) openBtn.addEventListener('click', openMobileSidebar);
+      if (closeBtn) closeBtn.addEventListener('click', closeMobileSidebar);
+      if (backdrop) backdrop.addEventListener('click', closeMobileSidebar);
+
+      if (collapseBtn) {
+        collapseBtn.addEventListener('click', function () {
+          collapsed = !collapsed;
+          sidebar.classList.toggle('w-64', !collapsed);
+          sidebar.classList.toggle('w-20', collapsed);
+          document.querySelectorAll('.sidebar-label').forEach(function (el) {
+            el.classList.toggle('hidden', collapsed);
+          });
+        });
+      }
+
+      // Real questions derived directly from Northstar Clinic ambiguities & missing decisions
+      var questions = [
+        {
+          id: 'q-1',
+          priority: 'high',
+          question: 'Which specific healthcare privacy standard must the booking portal comply with (e.g., HIPAA, PIPEDA, or standard SSL + consent)?',
+          relatedReq: 'Mobile Support & Healthcare Privacy Scope',
+          reason: '"Basic healthcare privacy checks" is legally ambiguous and dictates database encryption, audit logging, and hosting architecture.',
+          answer: '',
+          answered: false,
+          selected: false
+        },
+        {
+          id: 'q-2',
+          priority: 'high',
+          question: 'Should patients be required to create an account to book and reschedule, or should guest booking via email/SMS verification be supported?',
+          relatedReq: 'Patient Authentication & Guest Booking Policy',
+          reason: 'Significantly affects onboarding friction, security flows, and how patients access their 24-hour rescheduling link.',
+          answer: '',
+          answered: false,
+          selected: false
+        },
+        {
+          id: 'q-3',
+          priority: 'high',
+          question: 'What is the exact target launch date for the spring campaign, and how many days are needed for clinic staff testing before launch?',
+          relatedReq: 'Target Launch Window ("Before Spring Campaign")',
+          reason: '"Before our spring campaign kicks off" lacks a calendar milestone for sprint planning and scope sizing.',
+          answer: 'Target launch is May 12, with UAT starting May 1.',
+          answered: true,
+          selected: false
+        },
+        {
+          id: 'q-4',
+          priority: 'medium',
+          question: 'What format and timeline will your internal team use to deliver clinic photos, doctor bios, and service descriptions?',
+          relatedReq: 'Client-Supplied Clinic Media & Copy',
+          reason: 'Content readiness is a dependency before layout integration; missing copy or uncropped photos can delay build.',
+          answer: '',
+          answered: false,
+          selected: false
+        },
+        {
+          id: 'q-5',
+          priority: 'medium',
+          question: 'Does the clinic require multilingual support (e.g., English and Spanish) or English-only for Phase 1?',
+          relatedReq: 'Clinic Content Handoff Format & Multilingual Needs',
+          reason: 'Multilingual routing and translated confirmation emails impact UI layout, CMS schema, and QA effort.',
+          answer: '',
+          answered: false,
+          selected: false
+        },
+        {
+          id: 'q-6',
+          priority: 'medium',
+          question: 'What acceptance criteria and browser/device targets must pass before the clinic signs off on launch?',
+          relatedReq: 'Sign-Off & Launch Acceptance Criteria',
+          reason: 'Defines objective completion criteria for mobile responsiveness, accessibility, and booking flow QA.',
+          answer: 'Must pass Chrome, Safari iOS, and Android Chrome mobile tests plus WCAG AA contrast.',
+          answered: true,
+          selected: false
+        },
+        {
+          id: 'q-7',
+          priority: 'low',
+          question: 'Can you share 1–2 examples of healthcare apps or clinic sites whose visual tone matches "clean, trustworthy, and modern"?',
+          relatedReq: 'Visual Direction & Branding Interpretation',
+          reason: 'Helps align typography, card density, and imagery style with your existing teal and white clinic branding.',
+          answer: '',
+          answered: false,
+          selected: false
+        },
+        {
+          id: 'q-8',
+          priority: 'low',
+          question: 'What tone or specific cancellation policy wording should appear in the 24-hour reschedule confirmation email?',
+          relatedReq: 'Self-Service Rescheduling (24-Hour Cutoff)',
+          reason: 'Ensures automated patient emails match Northstar Clinic’s front-desk communication style.',
+          answer: '',
+          answered: false,
+          selected: false
+        }
+      ];
+
+      var groupMeta = {
+        high: {
+          title: 'High Priority',
+          subtitle: 'Decisions that significantly affect project scope, delivery, or behavior.',
+          badgeClass: 'bg-missing-bg text-on-missing-bg border border-missing/30',
+          accentBorder: 'border-l-4 border-l-missing',
+          icon: 'priority_high'
+        },
+        medium: {
+          title: 'Medium Priority',
+          subtitle: 'Important implementation and content decisions.',
+          badgeClass: 'bg-unclear-bg text-on-unclear-bg border border-unclear/30',
+          accentBorder: 'border-l-4 border-l-unclear',
+          icon: 'tune'
+        },
+        low: {
+          title: 'Low Priority',
+          subtitle: 'Secondary preferences and refinements.',
+          badgeClass: 'bg-information-bg text-on-information-bg border border-information/30',
+          accentBorder: 'border-l-4 border-l-information',
+          icon: 'low_priority'
+        }
+      };
+
+      function showToast(msg) {
+        var toast = document.getElementById('action-toast');
+        document.getElementById('action-toast-text').textContent = msg;
+        toast.removeAttribute('hidden');
+      }
+
+      document.getElementById('action-toast-close').addEventListener('click', function () {
+        document.getElementById('action-toast').setAttribute('hidden', '');
+      });
+
+      function updateCounters() {
+        var answered = questions.filter(function (q) { return q.answered; }).length;
+        var pending = questions.length - answered;
+        var selectedCount = questions.filter(function (q) { return q.selected; }).length;
+
+        document.getElementById('pending-summary-text').textContent = pending + ' Pending Clarification' + (pending === 1 ? '' : 's');
+        document.getElementById('answered-count-label').textContent = answered + ' Answered';
+        document.getElementById('unanswered-count-label').textContent = pending + ' Pending';
+        document.getElementById('copy-selected-label').textContent = 'Copy Selected Questions (' + selectedCount + ')';
+      }
+
+      function renderGroups() {
+        var container = document.getElementById('priority-groups-container');
+        container.innerHTML = '';
+
+        ['high', 'medium', 'low'].forEach(function (level) {
+          var meta = groupMeta[level];
+          var groupQuestions = questions.filter(function (q) { return q.priority === level; });
+
+          var section = document.createElement('section');
+          section.setAttribute('aria-labelledby', 'group-heading-' + level);
+          section.className = 'flex flex-col gap-gutter-md';
+
+          var headerHtml = '<div class="flex flex-wrap items-center justify-between gap-gutter-sm">' +
+            '<div class="flex flex-col gap-0.5">' +
+              '<div class="flex items-center gap-gutter-sm">' +
+                '<span class="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full font-label text-label-sm ' + meta.badgeClass + '" data-design-text-token="label-sm">' +
+                  '<span class="material-symbols-outlined text-[14px]" aria-hidden="true">' + meta.icon + '</span>' +
+                  meta.title +
+                '</span>' +
+                '<span class="font-label text-label-sm text-on-surface-muted" data-design-text-token="label-sm">' + groupQuestions.length + ' question' + (groupQuestions.length === 1 ? '' : 's') + '</span>' +
+              '</div>' +
+              '<p class="font-body text-body-sm text-on-surface-muted mt-1" data-design-text-token="body-sm">' + meta.subtitle + '</p>' +
+            '</div>' +
+          '</div>';
+
+          var cardsWrap = document.createElement('div');
+          cardsWrap.className = 'flex flex-col gap-gutter-md';
+
+          groupQuestions.forEach(function (q) {
+            var card = document.createElement('article');
+            card.className = 'bg-surface-card border border-outline rounded-xl p-gutter-md md:p-gutter-lg shadow-xs flex flex-col gap-gutter-md ' + meta.accentBorder;
+
+            var statusPill = q.answered
+              ? '<span class="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full bg-confirmed-bg text-on-confirmed-bg font-label text-label-sm shrink-0" data-design-text-token="label-sm"><span class="material-symbols-outlined text-[14px]" aria-hidden="true">check_circle</span>Answered</span>'
+              : '<span class="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full bg-unclear-bg text-on-unclear-bg font-label text-label-sm shrink-0" data-design-text-token="label-sm"><span class="material-symbols-outlined text-[14px]" aria-hidden="true">pending</span>Pending</span>';
+
+            card.innerHTML =
+              '<div class="flex flex-wrap items-start justify-between gap-gutter-sm">' +
+                '<label class="inline-flex items-start gap-gutter-sm cursor-pointer min-w-0 flex-1">' +
+                  '<input type="checkbox" data-select-q="' + q.id + '"' + (q.selected ? ' checked' : '') + ' class="mt-1 rounded-xs border-outline-strong text-primary focus:ring-primary-teal shrink-0">' +
+                  '<span class="font-title text-title-md text-on-surface text-balance" data-design-text-token="title-md">' + q.question + '</span>' +
+                '</label>' +
+                '<div class="flex items-center gap-2 shrink-0">' +
+                  statusPill +
+                '</div>' +
+              '</div>' +
+
+              '<div class="grid grid-cols-1 md:grid-cols-2 gap-gutter-sm bg-surface p-3 rounded-lg border border-outline">' +
+                '<div class="flex flex-col gap-0.5">' +
+                  '<span class="font-label text-label-sm text-on-surface-muted" data-design-text-token="label-sm">Related Requirement</span>' +
+                  '<span class="font-body text-body-sm text-on-surface" data-design-text-token="body-sm">' + q.relatedReq + '</span>' +
+                '</div>' +
+                '<div class="flex flex-col gap-0.5">' +
+                  '<span class="font-label text-label-sm text-on-surface-muted" data-design-text-token="label-sm">Reason Clarification Is Necessary</span>' +
+                  '<span class="font-body text-body-sm text-on-surface-muted" data-design-text-token="body-sm">' + q.reason + '</span>' +
+                '</div>' +
+              '</div>' +
+
+              '<div class="flex flex-col gap-1.5">' +
+                '<label for="ans-' + q.id + '" class="font-label text-label-sm text-on-surface" data-design-text-token="label-sm">Client Answer (Optional)</label>' +
+                '<div class="flex flex-col sm:flex-row gap-gutter-sm items-stretch sm:items-center">' +
+                  '<input id="ans-' + q.id + '" type="text" data-answer-input="' + q.id + '" value="' + q.answer.replace(/"/g, '&quot;') + '" placeholder="Record client response or leave blank until confirmed..." class="flex-1 rounded-md border border-outline bg-surface-card text-on-surface font-body text-body-sm px-3 py-2 focus:border-primary-teal focus:ring-primary-teal">' +
+                  '<button type="button" data-toggle-answered="' + q.id + '" class="inline-flex items-center justify-center gap-1.5 px-3.5 py-2 rounded-md font-label text-label-sm shrink-0 transition-colors ' +
+                    (q.answered ? 'bg-confirmed-bg text-on-confirmed-bg hover:bg-confirmed-bg/80' : 'bg-surface-subtle text-on-surface hover:bg-mint-tint hover:text-on-mint-accent border border-outline') + '" data-design-text-token="label-sm">' +
+                    '<span class="material-symbols-outlined text-[16px]" aria-hidden="true">' + (q.answered ? 'check' : 'task_alt') + '</span>' +
+                    (q.answered ? 'Answered' : 'Mark as Answered') +
+                  '</button>' +
+                '</div>' +
+              '</div>';
+
+            cardsWrap.appendChild(card);
+          });
+
+          section.innerHTML = headerHtml;
+          section.appendChild(cardsWrap);
+          container.appendChild(section);
+        });
+
+        // Wire card controls
+        container.querySelectorAll('[data-select-q]').forEach(function (cb) {
+          cb.addEventListener('change', function () {
+            var id = cb.getAttribute('data-select-q');
+            var q = questions.find(function (item) { return item.id === id; });
+            if (q) q.selected = cb.checked;
+            updateCounters();
+          });
+        });
+
+        container.querySelectorAll('[data-answer-input]').forEach(function (inp) {
+          inp.addEventListener('input', function () {
+            var id = inp.getAttribute('data-answer-input');
+            var q = questions.find(function (item) { return item.id === id; });
+            if (q) q.answer = inp.value;
+          });
+        });
+
+        container.querySelectorAll('[data-toggle-answered]').forEach(function (btn) {
+          btn.addEventListener('click', function () {
+            var id = btn.getAttribute('data-toggle-answered');
+            var q = questions.find(function (item) { return item.id === id; });
+            if (q) {
+              q.answered = !q.answered;
+              updateCounters();
+              renderGroups();
+              showToast(q.answered ? 'Question marked as answered.' : 'Question moved back to pending.');
+            }
+          });
+        });
+      }
+
+      // Copy helpers
+      function formatQuestionsForCopy(list) {
+        return list.map(function (q, i) {
+          return (i + 1) + '. [' + q.priority.toUpperCase() + '] ' + q.question +
+            '\n   Related: ' + q.relatedReq +
+            '\n   Why needed: ' + q.reason +
+            (q.answer ? '\n   Client Answer: ' + q.answer : '');
+        }).join('\n\n');
+      }
+
+      document.getElementById('copy-all-btn').addEventListener('click', function () {
+        var text = formatQuestionsForCopy(questions);
+        if (navigator.clipboard && navigator.clipboard.writeText) {
+          navigator.clipboard.writeText(text).catch(function () {});
+        }
+        showToast('Copied all ' + questions.length + ' clarification questions to clipboard.');
+      });
+
+      document.getElementById('copy-selected-btn').addEventListener('click', function () {
+        var selected = questions.filter(function (q) { return q.selected; });
+        if (selected.length === 0) {
+          showToast('Select at least one question checkbox to copy selected questions.');
+          return;
+        }
+        var text = formatQuestionsForCopy(selected);
+        if (navigator.clipboard && navigator.clipboard.writeText) {
+          navigator.clipboard.writeText(text).catch(function () {});
+        }
+        showToast('Copied ' + selected.length + ' selected question' + (selected.length === 1 ? '' : 's') + ' to clipboard.');
+      });
+
+      // Add Custom Question form
+      var customPanel = document.getElementById('custom-question-panel');
+      document.getElementById('toggle-add-question-btn').addEventListener('click', function () {
+        customPanel.removeAttribute('hidden');
+        document.getElementById('cq-text').focus();
+      });
+      document.getElementById('close-custom-q-btn').addEventListener('click', function () {
+        customPanel.setAttribute('hidden', '');
+      });
+      document.getElementById('cancel-custom-q-btn').addEventListener('click', function () {
+        customPanel.setAttribute('hidden', '');
+      });
+
+      document.getElementById('custom-question-form').addEventListener('submit', function (e) {
+        e.preventDefault();
+        var text = document.getElementById('cq-text').value.trim();
+        var req = document.getElementById('cq-req').value.trim();
+        var priority = document.getElementById('cq-priority').value;
+        var reason = document.getElementById('cq-reason').value.trim();
+        if (!text || !req || !reason) return;
+
+        questions.push({
+          id: 'q-custom-' + Date.now(),
+          priority: priority,
+          question: text,
+          relatedReq: req,
+          reason: reason,
+          answer: '',
+          answered: false,
+          selected: false
+        });
+
+        this.reset();
+        customPanel.setAttribute('hidden', '');
+        updateCounters();
+        renderGroups();
+        showToast('Added custom question to ' + groupMeta[priority].title + '.');
+      });
+
+      document.getElementById('continue-intenttwin-btn').addEventListener('click', function () {
+        showToast('Opening IntentTwin scenario alignment workspace...');
+      });
+
+      document.getElementById('generate-brief-btn').addEventListener('click', function () {
+        showToast('Generating Project Brief (unanswered items remain marked To be confirmed)...');
+      });
+
+      updateCounters();
+      renderGroups();
+    })();
+  </script>
+
+
+</body></html>

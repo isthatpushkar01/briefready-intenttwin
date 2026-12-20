@@ -1,0 +1,925 @@
+<!DOCTYPE html><html lang="en"><head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Conflict Resolution Center — BriefReady – IntentTwin</title>
+  <script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+  <script id="tailwind-config" data-stitch-original-src="87dadb26b35319c2===../../tailwind.config.js">/** @type {import('tailwindcss').Config} */
+globalThis.tailwind = globalThis.tailwind || {};
+globalThis.tailwind.config = {
+  darkMode: 'class',
+  theme: {
+    extend: {
+      colors: {
+        'primary': '#0F766E',
+        'on-primary': '#FFFFFF',
+        'primary-teal': '#0D9488',
+        'on-primary-teal': '#00201D',
+        'mint-accent': '#CCFBF1',
+        'on-mint-accent': '#003733',
+        'mint-tint': '#F2FFFC',
+        'surface': '#F8FAFC',
+        'on-surface': '#0F172A',
+        'surface-card': '#FFFFFF',
+        'on-surface-card': '#0F172A',
+        'surface-subtle': '#EEF1F0',
+        'on-surface-muted': '#64748B',
+        'outline': '#E2E8F0',
+        'outline-strong': '#CBD5E1',
+        'confirmed': '#16A34A',
+        'confirmed-bg': '#DCFCE7',
+        'on-confirmed-bg': '#14532D',
+        'unclear': '#D97706',
+        'unclear-bg': '#FEF3C7',
+        'on-unclear-bg': '#78350F',
+        'missing': '#DC2626',
+        'missing-bg': '#FEE2E2',
+        'on-missing-bg': '#7F1D1D',
+        'information': '#2563EB',
+        'information-bg': '#DBEAFE',
+        'on-information-bg': '#1E3A8A',
+        'conflict-bg': '#FFF1F2',
+        'on-conflict-bg': '#9F1239',
+      },
+      borderRadius: {
+        'sm': '8px',
+        'DEFAULT': '12px',
+        'md': '12px',
+        'lg': '16px',
+        'xl': '20px',
+        'full': '9999px',
+      },
+      spacing: {
+        'gutter-xs': '4px',
+        'gutter-sm': '8px',
+        'gutter-md': '16px',
+        'gutter-lg': '24px',
+        'gutter-xl': '32px',
+        'section': '64px',
+        'page-margin': '24px',
+      },
+      fontFamily: {
+        'display': ['"Plus Jakarta Sans"', 'sans-serif'],
+        'headline': ['"Plus Jakarta Sans"', 'sans-serif'],
+        'title': ['"Plus Jakarta Sans"', 'sans-serif'],
+        'body': ['"Inter"', 'sans-serif'],
+        'label': ['"Inter"', 'sans-serif'],
+      },
+      fontSize: {
+        'display-lg': ['52px', { lineHeight: '60px', letterSpacing: '-1.2px', fontWeight: '800' }],
+        'display-lg-mobile': ['32px', { lineHeight: '40px', letterSpacing: '-0.6px', fontWeight: '800' }],
+        'display-md': ['40px', { lineHeight: '48px', letterSpacing: '-0.8px', fontWeight: '700' }],
+        'display-md-mobile': ['28px', { lineHeight: '36px', letterSpacing: '-0.4px', fontWeight: '700' }],
+        'headline-lg': ['34px', { lineHeight: '42px', letterSpacing: '-0.6px', fontWeight: '700' }],
+        'headline-lg-mobile': ['24px', { lineHeight: '32px', letterSpacing: '-0.3px', fontWeight: '700' }],
+        'headline-md': ['24px', { lineHeight: '32px', letterSpacing: '-0.3px', fontWeight: '700' }],
+        'headline-sm': ['20px', { lineHeight: '28px', letterSpacing: '-0.2px', fontWeight: '600' }],
+        'title-lg': ['18px', { lineHeight: '26px', letterSpacing: '-0.1px', fontWeight: '600' }],
+        'title-md': ['16px', { lineHeight: '24px', letterSpacing: '0px', fontWeight: '600' }],
+        'body-lg': ['18px', { lineHeight: '28px', letterSpacing: '0px', fontWeight: '400' }],
+        'body-md': ['15px', { lineHeight: '24px', letterSpacing: '0px', fontWeight: '400' }],
+        'body-sm': ['13px', { lineHeight: '20px', letterSpacing: '0px', fontWeight: '400' }],
+        'label-lg': ['14px', { lineHeight: '20px', letterSpacing: '0px', fontWeight: '600' }],
+        'label-md': ['13px', { lineHeight: '18px', letterSpacing: '0px', fontWeight: '500' }],
+        'label-sm': ['12px', { lineHeight: '16px', letterSpacing: '0.2px', fontWeight: '600' }],
+      },
+      transitionDuration: {
+        'state-change': '180ms',
+        'surface-enter': '300ms',
+        'hero-flow': '750ms',
+      },
+      transitionDelay: {
+        'state-change': '0ms',
+        'surface-enter': '0ms',
+        'hero-flow': '100ms',
+      },
+      transitionTimingFunction: {
+        'state-change': 'ease-out',
+        'surface-enter': 'cubic-bezier(0.2, 0, 0, 1)',
+        'hero-flow': 'cubic-bezier(0.16, 1, 0.3, 1)',
+      },
+    },
+  },
+};
+if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
+</script>
+  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@600;700;800&amp;display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&amp;display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=block" rel="stylesheet">
+  <style data-stitch-original-href="032ae370233b64ea===../../motion.css">/* BriefReady – IntentTwin Shared Motion & Micro-Interaction System
+ * Micro-interactions: 150–250ms
+ * Component transitions: 250–400ms
+ * Hero illustrations: 600–1000ms
+ * Zero layout-shift transforms & full prefers-reduced-motion support.
+ */
+
+/* --- Keyframes --- */
+@keyframes brFadeSlideUp {
+  from {
+    opacity: 0;
+    transform: translateY(10px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@keyframes brHeroEnter {
+  from {
+    opacity: 0;
+    transform: translateY(16px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@keyframes brFadeIn {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+
+@keyframes brScaleIn {
+  from {
+    opacity: 0;
+    transform: scale(0.96) translateY(6px);
+  }
+  to {
+    opacity: 1;
+    transform: scale(1) translateY(0);
+  }
+}
+
+@keyframes brToastIn {
+  from {
+    opacity: 0;
+    transform: translateY(12px) scale(0.97);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+@keyframes brExpandReveal {
+  from {
+    opacity: 0;
+    transform: translateY(-4px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@keyframes brFloatSlow {
+  0%, 100% { transform: translateY(0px); }
+  50% { transform: translateY(-6px); }
+}
+
+@keyframes brPulseDot {
+  0%, 100% { opacity: 0.45; transform: scale(0.95); }
+  50% { opacity: 1; transform: scale(1.08); }
+}
+
+@keyframes brSkeletonShimmer {
+  0% { background-position: 200% 0; }
+  100% { background-position: -200% 0; }
+}
+
+@keyframes brDrawCheck {
+  from { stroke-dashoffset: 32; }
+  to { stroke-dashoffset: 0; }
+}
+
+@keyframes brDrawLine {
+  from { stroke-dashoffset: 120; }
+  to { stroke-dashoffset: 0; }
+}
+
+@keyframes brEvidencePulse {
+  0% { box-shadow: 0 0 0 0 rgba(13, 148, 136, 0.45); }
+  60% { box-shadow: 0 0 0 6px rgba(13, 148, 136, 0); }
+  100% { box-shadow: 0 0 0 0 rgba(13, 148, 136, 0); }
+}
+
+@keyframes brSavePulse {
+  0% { transform: scale(0.92); opacity: 0.6; }
+  50% { transform: scale(1.04); opacity: 1; }
+  100% { transform: scale(1); opacity: 1; }
+}
+
+/* --- Page & Section Entrance --- */
+.animate-enter {
+  animation: brFadeSlideUp 300ms cubic-bezier(0.2, 0, 0, 1) both;
+}
+
+.animate-hero {
+  animation: brHeroEnter 700ms cubic-bezier(0.16, 1, 0.3, 1) both;
+}
+
+.animate-enter-delay-1 { animation-delay: 80ms; }
+.animate-enter-delay-2 { animation-delay: 160ms; }
+.animate-enter-delay-3 { animation-delay: 240ms; }
+
+.animate-stagger {
+  animation: brFadeSlideUp 300ms cubic-bezier(0.2, 0, 0, 1) both;
+  animation-delay: calc(var(--stagger, 0) * 45ms);
+}
+
+.animate-float {
+  animation: brFloatSlow 5s ease-in-out infinite;
+}
+
+.animate-flow-dot {
+  animation: brPulseDot 2.2s ease-in-out infinite;
+}
+
+/* --- Interactive Micro-Interactions (150-250ms) --- */
+button,
+[role="button"],
+a[class*="bg-"],
+a[class*="border"] {
+  transition:
+    transform 160ms ease-out,
+    background-color 180ms ease-out,
+    border-color 180ms ease-out,
+    color 180ms ease-out,
+    box-shadow 180ms ease-out,
+    opacity 180ms ease-out;
+}
+
+button:active:not(:disabled),
+[role="button"]:active:not([aria-disabled="true"]),
+.btn-press:active {
+  transform: scale(0.98);
+}
+
+/* Animated Input Focus States */
+input:not([type="checkbox"]):not([type="radio"]),
+textarea,
+select {
+  transition:
+    border-color 180ms ease-out,
+    box-shadow 180ms ease-out,
+    background-color 180ms ease-out;
+}
+
+input:not([type="checkbox"]):not([type="radio"]):focus,
+textarea:focus,
+select:focus {
+  box-shadow: 0 0 0 3px rgba(13, 148, 136, 0.14);
+}
+
+/* Subtle Card Hover Elevation */
+.card-hover {
+  transition:
+    transform 200ms cubic-bezier(0.2, 0, 0, 1),
+    box-shadow 200ms cubic-bezier(0.2, 0, 0, 1),
+    border-color 200ms ease-out;
+}
+
+.card-hover:hover {
+  transform: translateY(-2px);
+  box-shadow: 0 8px 20px -6px rgba(15, 23, 42, 0.08), 0 2px 6px -2px rgba(15, 23, 42, 0.04);
+}
+
+/* --- Sidebar Smooth Expansion --- */
+#app-sidebar {
+  transition:
+    width 280ms cubic-bezier(0.2, 0, 0, 1),
+    transform 280ms cubic-bezier(0.2, 0, 0, 1);
+}
+
+#app-sidebar .sidebar-label {
+  transition: opacity 200ms ease-out;
+}
+
+/* --- Skeleton Loading Shimmer --- */
+.skeleton-shimmer {
+  background: linear-gradient(90deg, #EEF1F0 25%, #F8FAFC 50%, #EEF1F0 75%);
+  background-size: 200% 100%;
+  animation: brSkeletonShimmer 1.4s ease-in-out infinite;
+}
+
+/* --- Expandable Sections & Accordions --- */
+.expand-panel:not([hidden]) {
+  animation: brExpandReveal 240ms cubic-bezier(0.2, 0, 0, 1) both;
+}
+
+.chevron-rotate {
+  transition: transform 220ms cubic-bezier(0.2, 0, 0, 1);
+}
+
+/* --- Modals & Toasts (250-350ms) --- */
+.modal-backdrop:not([hidden]) {
+  animation: brFadeIn 200ms ease-out both;
+}
+
+.modal-panel {
+  animation: brScaleIn 260ms cubic-bezier(0.2, 0, 0, 1) both;
+}
+
+.toast-enter:not([hidden]) {
+  animation: brToastIn 260ms cubic-bezier(0.2, 0, 0, 1) both;
+}
+
+/* --- Evidence Highlighting & Conflict Reveal --- */
+.evidence-highlight {
+  transition: background-color 220ms ease-out, box-shadow 220ms ease-out;
+}
+
+.evidence-highlight.is-active {
+  animation: brEvidencePulse 900ms ease-out 1;
+}
+
+.comparison-reveal:not([hidden]) {
+  animation: brScaleIn 320ms cubic-bezier(0.2, 0, 0, 1) both;
+}
+
+.connector-line {
+  stroke-dasharray: 120;
+  stroke-dashoffset: 0;
+  animation: brDrawLine 400ms cubic-bezier(0.2, 0, 0, 1) both;
+}
+
+/* --- Success Checkmark & Save Feedback --- */
+.check-draw path,
+.check-draw polyline {
+  stroke-dasharray: 32;
+  stroke-dashoffset: 0;
+  animation: brDrawCheck 340ms cubic-bezier(0.2, 0, 0, 1) both;
+}
+
+.save-feedback-pulse {
+  animation: brSavePulse 300ms cubic-bezier(0.2, 0, 0, 1) both;
+}
+
+/* --- Progress & Step Indicators --- */
+.progress-fill {
+  transition: width 380ms cubic-bezier(0.2, 0, 0, 1);
+}
+
+.step-dot {
+  transition:
+    background-color 220ms ease-out,
+    border-color 220ms ease-out,
+    color 220ms ease-out,
+    transform 220ms cubic-bezier(0.2, 0, 0, 1);
+}
+
+/* --- Accessibility: Respect Reduced Motion --- */
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}
+</style>
+  <style>
+    .material-symbols-outlined, .material-symbols-rounded, .material-symbols-sharp, .material-icons {
+      display: inline-block;
+      width: 1em;
+      height: 1em;
+      line-height: 1 !important;
+      box-sizing: content-box;
+      overflow: hidden;
+      white-space: nowrap;
+      direction: ltr;
+      vertical-align: middle;
+    }
+    [hidden] { display: none !important; }
+
+    @keyframes mutualSuccessPop {
+      0% {
+        opacity: 0;
+        transform: scale(0.96);
+      }
+      60% {
+        opacity: 1;
+        transform: scale(1.015);
+      }
+      100% {
+        opacity: 1;
+        transform: scale(1);
+      }
+    }
+
+    .animate-mutual-success {
+      animation: mutualSuccessPop 0.45s cubic-bezier(0.16, 1, 0.3, 1) both;
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      .animate-mutual-success {
+        animation: none !important;
+        transition: none !important;
+      }
+    }
+  </style>
+</head>
+<body class="bg-surface text-on-surface font-body antialiased selection:bg-mint-accent selection:text-on-mint-accent">
+  <div class="min-h-screen flex bg-surface">
+
+    <!-- Mobile Sidebar Backdrop -->
+    <div id="mobile-sidebar-backdrop" hidden class="fixed inset-0 z-40 bg-on-surface/40 backdrop-blur-xs lg:hidden"></div>
+
+    <!-- Collapsible Authenticated Sidebar (Shell Parity) -->
+    <aside id="app-sidebar" aria-label="Workspace Navigation" class="fixed inset-y-0 left-0 z-50 w-64 bg-surface-card border-r border-outline min-h-screen flex flex-col justify-between transition-transform duration-surface-enter -translate-x-full lg:static lg:translate-x-0 shrink-0">
+      <div class="flex flex-col gap-gutter-md p-gutter-md">
+        <div class="flex items-center justify-between gap-gutter-sm px-1 py-1">
+          <a href="../landing-page/LandingPage.html" class="flex items-center gap-gutter-sm min-w-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary-teal rounded-sm">
+            <div class="w-9 h-9 rounded-md bg-gradient-to-br from-primary to-primary-teal flex items-center justify-center shadow-sm shrink-0">
+              <svg width="20" height="20" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+                <rect x="4" y="4" width="11" height="14" rx="2.5" stroke="#FFFFFF" stroke-width="2"></rect>
+                <path d="M9 9H12M9 13H11" stroke="#CCFBF1" stroke-width="2" stroke-linecap="round"></path>
+                <rect x="10" y="7" width="10" height="13" rx="2.5" fill="#0F766E" stroke="#CCFBF1" stroke-width="1.75"></rect>
+                <path d="M13 12L14.5 13.5L17.5 10.5" stroke="#FFFFFF" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"></path>
+              </svg>
+            </div>
+            <div class="sidebar-label flex items-baseline gap-1.5 truncate">
+              <span class="font-title text-title-md text-on-surface" data-design-text-token="title-md">BriefReady</span>
+            </div>
+          </a>
+
+          <button id="sidebar-collapse-btn" type="button" aria-label="Collapse sidebar" class="hidden lg:inline-flex items-center justify-center w-8 h-8 rounded-sm text-on-surface-muted hover:text-on-surface hover:bg-surface-subtle focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary-teal">
+            <span class="material-symbols-outlined text-[18px]">dock_to_right</span>
+          </button>
+
+          <button id="mobile-sidebar-close" type="button" aria-label="Close navigation menu" class="lg:hidden inline-flex items-center justify-center w-8 h-8 rounded-sm text-on-surface-muted hover:text-on-surface hover:bg-surface-subtle">
+            <span class="material-symbols-outlined text-[20px]">close</span>
+          </button>
+        </div>
+
+        <nav class="flex flex-col gap-1" aria-label="Main">
+          <a href="../user-dashboard/UserDashboard.html" class="flex items-center gap-gutter-sm px-3 py-2.5 rounded-md text-on-surface-muted hover:text-on-surface hover:bg-surface-subtle font-label text-label-md transition-colors duration-state-change">
+            <span class="material-symbols-outlined text-[20px] shrink-0" aria-hidden="true">dashboard</span>
+            <span class="sidebar-label" data-design-text-token="label-md">Overview</span>
+          </a>
+          <a href="../request-analyzer/RequestAnalyzer.html" class="flex items-center gap-gutter-sm px-3 py-2.5 rounded-md text-on-surface-muted hover:text-on-surface hover:bg-surface-subtle font-label text-label-md transition-colors duration-state-change">
+            <span class="material-symbols-outlined text-[20px] shrink-0" aria-hidden="true">add_box</span>
+            <span class="sidebar-label" data-design-text-token="label-md">New Project</span>
+          </a>
+          <a href="../project-history/ProjectHistory.html" class="flex items-center gap-gutter-sm px-3 py-2.5 rounded-md text-on-surface-muted hover:text-on-surface hover:bg-surface-subtle font-label text-label-md transition-colors duration-state-change">
+            <span class="material-symbols-outlined text-[20px] shrink-0" aria-hidden="true">folder_open</span>
+            <span class="sidebar-label" data-design-text-token="label-md">Project History</span>
+          </a>
+          <a href="../intenttwin-workspace/IntentTwinWorkspace.html" aria-current="page" class="flex items-center gap-gutter-sm px-3 py-2.5 rounded-md bg-mint-accent/70 text-on-mint-accent font-label text-label-md">
+            <span class="material-symbols-outlined text-[20px] shrink-0" aria-hidden="true">compare_arrows</span>
+            <span class="sidebar-label" data-design-text-token="label-md">IntentTwin</span>
+          </a>
+          <a href="../settings/Settings.html" class="flex items-center gap-gutter-sm px-3 py-2.5 rounded-md text-on-surface-muted hover:text-on-surface hover:bg-surface-subtle font-label text-label-md transition-colors duration-state-change">
+            <span class="material-symbols-outlined text-[20px] shrink-0" aria-hidden="true">settings</span>
+            <span class="sidebar-label" data-design-text-token="label-md">Settings</span>
+          </a>
+          <a href="../help-center/HelpCenter.html" class="flex items-center gap-gutter-sm px-3 py-2.5 rounded-md text-on-surface-muted hover:text-on-surface hover:bg-surface-subtle font-label text-label-md transition-colors duration-state-change">
+            <span class="material-symbols-outlined text-[20px] shrink-0" aria-hidden="true">help</span>
+            <span class="sidebar-label" data-design-text-token="label-md">Help Center</span>
+          </a>
+        </nav>
+      </div>
+
+      <div class="p-gutter-md border-t border-outline">
+        <div class="flex items-center justify-between gap-gutter-sm p-2 rounded-md bg-surface border border-outline">
+          <div class="flex items-center gap-gutter-sm min-w-0">
+            <div class="w-8 h-8 rounded-full bg-primary text-on-primary flex items-center justify-center font-label text-label-sm shrink-0">
+              <span data-design-text-token="label-sm">ML</span>
+            </div>
+            <div class="sidebar-label flex flex-col min-w-0">
+              <span class="font-label text-label-md text-on-surface truncate" data-design-text-token="label-md">Maya Lin</span>
+              <span class="font-body text-body-sm text-on-surface-muted truncate" data-design-text-token="body-sm">Freelancer</span>
+            </div>
+          </div>
+          <a href="../login/Login.html" aria-label="Account menu" class="sidebar-label text-on-surface-muted hover:text-on-surface p-1 rounded-sm">
+            <span class="material-symbols-outlined text-[18px]">unfold_more</span>
+          </a>
+        </div>
+      </div>
+    </aside>
+
+    <!-- Main Workspace Column -->
+    <div class="flex-1 flex flex-col min-w-0">
+
+      <!-- Top Navigation Bar -->
+      <header class="sticky top-0 z-30 h-16 bg-surface-card/90 backdrop-blur-md border-b border-outline px-gutter-md md:px-gutter-lg flex items-center justify-between gap-gutter-md">
+        <div class="flex items-center gap-gutter-sm min-w-0">
+          <button id="mobile-sidebar-toggle" type="button" aria-label="Open navigation menu" class="lg:hidden inline-flex items-center justify-center w-10 h-10 rounded-md border border-outline bg-surface-card text-on-surface hover:bg-surface-subtle shrink-0">
+            <span class="material-symbols-outlined text-[22px]">menu</span>
+          </button>
+          <span class="font-label text-label-md text-on-surface-muted truncate" data-design-text-token="label-md">Workspace / Conflict Resolution Center</span>
+        </div>
+
+        <a href="../intenttwin-workspace/IntentTwinWorkspace.html" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-md border border-outline bg-surface-card text-on-surface hover:bg-surface-subtle font-label text-label-sm shrink-0" data-design-text-token="label-sm">
+          <span class="material-symbols-outlined text-[16px]" aria-hidden="true">arrow_back</span>
+          Back to IntentTwin
+        </a>
+      </header>
+
+      <!-- Main Content -->
+      <main class="flex-1 max-w-6xl w-full mx-auto px-gutter-md md:px-gutter-lg py-gutter-lg flex flex-col gap-gutter-lg">
+
+        <!-- Header & Resolution Status -->
+        <section aria-labelledby="conflict-heading" class="bg-surface-card border border-outline rounded-xl p-gutter-md md:p-gutter-lg shadow-xs flex flex-col gap-gutter-md">
+          <div class="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-gutter-md">
+            <div class="flex flex-col gap-1">
+              <div class="flex flex-wrap items-center gap-gutter-sm">
+                <span id="resolution-status-badge" class="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-unclear-bg text-on-unclear-bg border border-unclear/30 font-label text-label-sm" data-design-text-token="label-sm">
+                  <span id="resolution-status-icon" class="material-symbols-outlined text-[14px]" aria-hidden="true">pending</span>
+                  <span id="resolution-status-text">To be confirmed</span>
+                </span>
+                <span class="font-body text-body-sm text-on-surface-muted" data-design-text-token="body-sm">Northstar Clinic — Patient Booking Portal</span>
+              </div>
+              <h1 id="conflict-heading" class="font-headline text-headline-lg-mobile md:text-headline-lg text-on-surface" data-design-text-token="headline-lg">
+                Conflict Resolution Center
+              </h1>
+            </div>
+
+            <div class="flex flex-wrap items-center gap-gutter-sm shrink-0">
+              <button id="demo-mutual-approve-btn" type="button" class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-md border border-primary-teal/40 bg-mint-tint text-on-mint-accent hover:bg-mint-accent/60 font-label text-label-sm transition-colors" data-design-text-token="label-sm">
+                <span class="material-symbols-outlined text-[16px]" aria-hidden="true">bolt</span>
+                Preview Mutual Approval
+              </button>
+              <button id="proceed-brief-btn" type="button" class="inline-flex items-center gap-1.5 px-4 py-2 rounded-md bg-primary text-on-primary hover:bg-primary-teal font-label text-label-md shadow-xs transition-colors" data-design-text-token="label-md">
+                <span class="material-symbols-outlined text-[18px]" aria-hidden="true">description</span>
+                Review Brief Readiness
+              </button>
+            </div>
+          </div>
+
+          <!-- Context Summary Grid: Original Requirement + Scenario Question -->
+          <div class="grid grid-cols-1 md:grid-cols-2 gap-gutter-md pt-gutter-md border-t border-outline">
+            <div class="p-3.5 rounded-lg bg-surface border border-outline flex flex-col gap-1">
+              <span class="font-label text-label-sm text-on-surface-muted" data-design-text-token="label-sm">Original Requirement</span>
+              <p class="font-body text-body-sm text-on-surface italic" data-design-text-token="body-sm">
+                “We need a patient appointment booking portal with a 3-step booking flow (specialty, clinician, time slot) and automated confirmation emails.”
+              </p>
+            </div>
+            <div class="p-3.5 rounded-lg bg-surface border border-outline flex flex-col gap-1">
+              <span class="font-label text-label-sm text-on-surface-muted" data-design-text-token="label-sm">Scenario Question</span>
+              <p class="font-title text-title-md text-on-surface" data-design-text-token="title-md">
+                A customer books an available appointment at 4 PM. What should the system do?
+              </p>
+            </div>
+          </div>
+        </section>
+
+        <!-- Mutual Approval Success Banner (Hidden until both approve) -->
+        <section id="mutual-success-banner" hidden aria-live="polite" class="animate-mutual-success bg-confirmed-bg border border-confirmed/40 rounded-xl p-gutter-md md:p-gutter-lg flex flex-col sm:flex-row sm:items-center justify-between gap-gutter-md">
+          <div class="flex items-start gap-gutter-sm">
+            <div class="w-10 h-10 rounded-full bg-confirmed text-on-primary flex items-center justify-center shrink-0">
+              <span class="material-symbols-outlined text-[22px]" aria-hidden="true">verified</span>
+            </div>
+            <div class="flex flex-col gap-0.5">
+              <h2 class="font-title text-title-md text-on-confirmed-bg" data-design-text-token="title-md">Mutual Approval Achieved — Promoted to User-Approved Decision</h2>
+              <p class="font-body text-body-sm text-on-confirmed-bg" data-design-text-token="body-sm">Both Dr. Elena Vance and Maya Lin approved the shared decision. The Given / When / Then acceptance criterion below is ready for the project brief.</p>
+            </div>
+          </div>
+        </section>
+
+        <!-- Side-by-Side Expectations & Conflict Analysis -->
+        <div class="grid grid-cols-1 lg:grid-cols-12 gap-gutter-lg items-start">
+
+          <!-- Left Column (7 cols): Conflict Details, Shared Decision, Independent Approvals, GWT -->
+          <div class="lg:col-span-7 flex flex-col gap-gutter-lg">
+
+            <!-- Conflicting Expectations & Scope Implications -->
+            <section aria-labelledby="diff-heading" class="bg-surface-card border border-outline rounded-xl p-gutter-md md:p-gutter-lg shadow-xs flex flex-col gap-gutter-md">
+              <div class="flex items-center justify-between gap-gutter-sm">
+                <h2 id="diff-heading" class="font-title text-title-lg text-on-surface" data-design-text-token="title-lg">Conflicting Decision &amp; Scope Impact</h2>
+                <span class="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full bg-conflict-bg text-on-conflict-bg font-label text-label-sm shrink-0" data-design-text-token="label-sm">
+                  <span class="material-symbols-outlined text-[14px]" aria-hidden="true">warning</span>
+                  Divergent Expectations
+                </span>
+              </div>
+
+              <div class="grid grid-cols-1 sm:grid-cols-2 gap-gutter-md">
+                <div class="p-3.5 rounded-lg bg-surface border border-outline border-l-4 border-l-primary flex flex-col gap-1">
+                  <span class="font-label text-label-sm text-on-surface-muted" data-design-text-token="label-sm">Client Expectation (Dr. Elena Vance)</span>
+                  <p class="font-title text-title-md text-on-surface" data-design-text-token="title-md">Confirm the booking immediately</p>
+                  <p class="font-body text-body-sm text-on-surface-muted" data-design-text-token="body-sm">Patient receives an instant confirmation email and the 4 PM slot locks right away.</p>
+                </div>
+
+                <div class="p-3.5 rounded-lg bg-surface border border-outline border-l-4 border-l-primary-teal flex flex-col gap-1">
+                  <span class="font-label text-label-sm text-on-surface-muted" data-design-text-token="label-sm">Developer Expectation (Maya Lin)</span>
+                  <p class="font-title text-title-md text-on-surface" data-design-text-token="title-md">Keep pending until staff approval</p>
+                  <p class="font-body text-body-sm text-on-surface-muted" data-design-text-token="body-sm">Clinic front desk reviews clinician availability before sending final confirmation.</p>
+                </div>
+              </div>
+
+              <div class="p-3.5 rounded-lg bg-unclear-bg/50 border border-unclear/30 flex flex-col gap-1">
+                <div class="flex items-center gap-1.5 text-on-unclear-bg">
+                  <span class="material-symbols-outlined text-[18px]" aria-hidden="true">account_tree</span>
+                  <span class="font-label text-label-sm" data-design-text-token="label-sm">Potential Scope Implications</span>
+                </div>
+                <p class="font-body text-body-sm text-on-surface" data-design-text-token="body-sm">
+                  Staff-gated approval requires an internal clinic approval queue, pending slot-hold expiration logic, and two-stage email templates. Instant confirmation requires real-time EHR/calendar conflict locking.
+                </p>
+              </div>
+            </section>
+
+            <!-- Proposed Shared Decision & Suggested Clarification Options -->
+            <section aria-labelledby="shared-decision-heading" class="bg-surface-card border border-outline rounded-xl p-gutter-md md:p-gutter-lg shadow-xs flex flex-col gap-gutter-md">
+              <div class="flex flex-col gap-1">
+                <h2 id="shared-decision-heading" class="font-title text-title-lg text-on-surface" data-design-text-token="title-lg">Proposed Shared Decision</h2>
+                <p class="font-body text-body-sm text-on-surface-muted" data-design-text-token="body-sm">Select a suggested compromise or write a custom shared rule. Changing the proposal resets prior approvals.</p>
+              </div>
+
+              <!-- Suggested Clarification Options -->
+              <div class="flex flex-col gap-1.5">
+                <span class="font-label text-label-sm text-on-surface-muted" data-design-text-token="label-sm">Suggested Clarification Options</span>
+                <div class="flex flex-wrap gap-gutter-sm">
+                  <button type="button" data-suggestion="Auto-confirm returning patients immediately; hold new-patient bookings pending front-desk approval within 2 business hours." class="suggestion-chip text-left px-3 py-1.5 rounded-md border border-outline bg-surface hover:bg-mint-tint hover:border-primary-teal/40 font-body text-body-sm text-on-surface transition-colors">
+                    Hybrid: Auto-confirm returning, hold new patients
+                  </button>
+                  <button type="button" data-suggestion="Confirm all available slots immediately and send an instant confirmation email, with real-time calendar sync preventing double-booking." class="suggestion-chip text-left px-3 py-1.5 rounded-md border border-outline bg-surface hover:bg-mint-tint hover:border-primary-teal/40 font-body text-body-sm text-on-surface transition-colors">
+                    Instant confirmation with calendar sync
+                  </button>
+                  <button type="button" data-suggestion="Keep all bookings in Pending status until clinic staff approves, and notify patients that confirmation arrives within 4 hours." class="suggestion-chip text-left px-3 py-1.5 rounded-md border border-outline bg-surface hover:bg-mint-tint hover:border-primary-teal/40 font-body text-body-sm text-on-surface transition-colors">
+                    Staff approval required for all bookings
+                  </button>
+                </div>
+              </div>
+
+              <div class="flex flex-col gap-1.5">
+                <label for="shared-decision-input" class="font-label text-label-md text-on-surface" data-design-text-token="label-md">Shared Decision Text</label>
+                <textarea id="shared-decision-input" rows="3" class="w-full rounded-lg border border-outline bg-surface text-on-surface font-body text-body-md p-3 focus:border-primary-teal focus:ring-primary-teal">Auto-confirm returning patients immediately; hold new-patient bookings pending front-desk approval within 2 business hours.</textarea>
+              </div>
+
+              <!-- Independent Approval Actions for Both Participants -->
+              <div class="pt-gutter-sm border-t border-outline grid grid-cols-1 sm:grid-cols-2 gap-gutter-md">
+                <!-- Client Approval Card -->
+                <div class="p-3.5 rounded-lg bg-surface border border-outline flex flex-col gap-gutter-sm">
+                  <div class="flex items-center justify-between gap-2">
+                    <span class="font-label text-label-md text-on-surface" data-design-text-token="label-md">Client Approval</span>
+                    <span id="client-approval-badge" class="px-2 py-0.5 rounded-full bg-confirmed-bg text-on-confirmed-bg font-label text-label-sm" data-design-text-token="label-sm">Approved</span>
+                  </div>
+                  <span class="font-body text-body-sm text-on-surface-muted" data-design-text-token="body-sm">Dr. Elena Vance</span>
+                  <div class="flex items-center gap-2 pt-1">
+                    <button type="button" id="client-approve-btn" class="flex-1 inline-flex items-center justify-center gap-1 px-3 py-1.5 rounded-md bg-primary text-on-primary font-label text-label-sm transition-colors" data-design-text-token="label-sm">
+                      <span class="material-symbols-outlined text-[15px]" aria-hidden="true">thumb_up</span>
+                      Approve
+                    </button>
+                    <button type="button" id="client-disagree-btn" class="flex-1 inline-flex items-center justify-center gap-1 px-3 py-1.5 rounded-md border border-outline bg-surface-card text-on-surface hover:bg-missing-bg hover:text-on-missing-bg font-label text-label-sm transition-colors" data-design-text-token="label-sm">
+                      <span class="material-symbols-outlined text-[15px]" aria-hidden="true">thumb_down</span>
+                      Disagree
+                    </button>
+                  </div>
+                </div>
+
+                <!-- Developer Approval Card -->
+                <div class="p-3.5 rounded-lg bg-surface border border-outline flex flex-col gap-gutter-sm">
+                  <div class="flex items-center justify-between gap-2">
+                    <span class="font-label text-label-md text-on-surface" data-design-text-token="label-md">Developer Approval</span>
+                    <span id="dev-approval-badge" class="px-2 py-0.5 rounded-full bg-unclear-bg text-on-unclear-bg font-label text-label-sm" data-design-text-token="label-sm">Pending</span>
+                  </div>
+                  <span class="font-body text-body-sm text-on-surface-muted" data-design-text-token="body-sm">Maya Lin</span>
+                  <div class="flex items-center gap-2 pt-1">
+                    <button type="button" id="dev-approve-btn" class="flex-1 inline-flex items-center justify-center gap-1 px-3 py-1.5 rounded-md border border-outline bg-surface-card text-on-surface hover:bg-confirmed-bg hover:text-on-confirmed-bg font-label text-label-sm transition-colors" data-design-text-token="label-sm">
+                      <span class="material-symbols-outlined text-[15px]" aria-hidden="true">thumb_up</span>
+                      Approve
+                    </button>
+                    <button type="button" id="dev-disagree-btn" class="flex-1 inline-flex items-center justify-center gap-1 px-3 py-1.5 rounded-md border border-outline bg-surface-card text-on-surface hover:bg-missing-bg hover:text-on-missing-bg font-label text-label-sm transition-colors" data-design-text-token="label-sm">
+                      <span class="material-symbols-outlined text-[15px]" aria-hidden="true">thumb_down</span>
+                      Disagree
+                    </button>
+                  </div>
+                </div>
+              </div>
+            </section>
+
+            <!-- Proposed Acceptance Criterion (Given / When / Then) -->
+            <section aria-labelledby="gwt-heading" class="bg-surface-card border border-outline rounded-xl p-gutter-md md:p-gutter-lg shadow-xs flex flex-col gap-gutter-sm">
+              <div class="flex flex-wrap items-center justify-between gap-gutter-sm">
+                <div class="flex items-center gap-2">
+                  <span class="material-symbols-outlined text-[20px] text-primary" aria-hidden="true">rule</span>
+                  <h2 id="gwt-heading" class="font-title text-title-lg text-on-surface" data-design-text-token="title-lg">Proposed Acceptance Criterion (Given / When / Then)</h2>
+                </div>
+                <span id="gwt-lock-badge" class="px-2.5 py-0.5 rounded-full bg-unclear-bg text-on-unclear-bg font-label text-label-sm" data-design-text-token="label-sm">Awaiting Mutual Approval</span>
+              </div>
+
+              <div id="gwt-box" class="p-gutter-md rounded-lg bg-surface border border-outline flex flex-col gap-2 font-body text-body-sm text-on-surface">
+                <p><strong class="font-label text-primary">Given</strong> a patient selects an available 4:00 PM appointment slot in the 3-step booking flow,</p>
+                <p><strong class="font-label text-primary">When</strong> they submit the booking request,</p>
+                <p id="gwt-then-line"><strong class="font-label text-primary">Then</strong> <span class="italic text-on-surface-muted">[To be confirmed — requires mutual approval from both Client and Developer]</span></p>
+              </div>
+            </section>
+
+          </div>
+
+          <!-- Right Column (5 cols): Decision History Timeline -->
+          <aside aria-labelledby="history-heading" class="lg:col-span-5 bg-surface-card border border-outline rounded-xl p-gutter-md md:p-gutter-lg shadow-xs flex flex-col gap-gutter-md">
+            <div class="flex items-center justify-between gap-2 pb-gutter-sm border-b border-outline">
+              <div class="flex items-center gap-2">
+                <span class="material-symbols-outlined text-[20px] text-primary" aria-hidden="true">history</span>
+                <h2 id="history-heading" class="font-title text-title-lg text-on-surface" data-design-text-token="title-lg">Decision History</h2>
+              </div>
+              <span id="history-count" class="font-label text-label-sm text-on-surface-muted" data-design-text-token="label-sm">5 events</span>
+            </div>
+
+            <ol id="decision-history-list" class="relative border-l border-outline ml-2.5 flex flex-col gap-gutter-md">
+              <!-- Populated dynamically -->
+            </ol>
+          </aside>
+
+        </div>
+
+      </main>
+    </div>
+  </div>
+
+  <script>
+    (function () {
+      // Sidebar toggle parity
+      var sidebar = document.getElementById('app-sidebar');
+      var backdrop = document.getElementById('mobile-sidebar-backdrop');
+      var openBtn = document.getElementById('mobile-sidebar-toggle');
+      var closeBtn = document.getElementById('mobile-sidebar-close');
+      var collapseBtn = document.getElementById('sidebar-collapse-btn');
+      var collapsed = false;
+
+      function openMobileSidebar() {
+        sidebar.classList.remove('-translate-x-full');
+        backdrop.removeAttribute('hidden');
+      }
+      function closeMobileSidebar() {
+        sidebar.classList.add('-translate-x-full');
+        backdrop.setAttribute('hidden', '');
+      }
+
+      if (openBtn) openBtn.addEventListener('click', openMobileSidebar);
+      if (closeBtn) closeBtn.addEventListener('click', closeMobileSidebar);
+      if (backdrop) backdrop.addEventListener('click', closeMobileSidebar);
+
+      if (collapseBtn) {
+        collapseBtn.addEventListener('click', function () {
+          collapsed = !collapsed;
+          sidebar.classList.toggle('w-64', !collapsed);
+          sidebar.classList.toggle('w-20', collapsed);
+          document.querySelectorAll('.sidebar-label').forEach(function (el) {
+            el.classList.toggle('hidden', collapsed);
+          });
+        });
+      }
+
+      // Resolution State
+      var clientStatus = 'approved'; // 'pending' | 'approved' | 'disagreed'
+      var devStatus = 'pending';     // 'pending' | 'approved' | 'disagreed'
+
+      var historyEvents = [
+        { time: '10:12 AM', actor: 'AI Analysis', text: 'Extracted booking flow requirement from Dr. Elena Vance’s email.', tone: 'neutral' },
+        { time: '10:18 AM', actor: 'Client (IntentTwin)', text: 'Selected "Confirm the booking immediately" for 4 PM booking scenario.', tone: 'neutral' },
+        { time: '10:21 AM', actor: 'Developer (IntentTwin)', text: 'Selected "Keep pending until staff approval" for 4 PM booking scenario.', tone: 'neutral' },
+        { time: '10:22 AM', actor: 'IntentTwin Engine', text: 'Conflict Detected — status set to To be confirmed.', tone: 'conflict' },
+        { time: '10:25 AM', actor: 'Dr. Elena Vance', text: 'Approved the proposed hybrid returning/new-patient decision.', tone: 'approved' }
+      ];
+
+      function renderHistory() {
+        var list = document.getElementById('decision-history-list');
+        list.innerHTML = '';
+        document.getElementById('history-count').textContent = historyEvents.length + ' events';
+
+        historyEvents.slice().reverse().forEach(function (ev) {
+          var dotColor = 'bg-outline-strong';
+          if (ev.tone === 'approved') dotColor = 'bg-confirmed';
+          if (ev.tone === 'conflict' || ev.tone === 'disagreed') dotColor = 'bg-missing';
+
+          var li = document.createElement('li');
+          li.className = 'pl-4 relative flex flex-col gap-0.5';
+          li.innerHTML =
+            '<span class="absolute -left-[5px] top-1.5 w-2.5 h-2.5 rounded-full ' + dotColor + ' ring-2 ring-surface-card"></span>' +
+            '<div class="flex items-center justify-between gap-2">' +
+              '<span class="font-label text-label-sm text-on-surface" data-design-text-token="label-sm">' + ev.actor + '</span>' +
+              '<span class="font-body text-body-sm text-on-surface-muted" data-design-text-token="body-sm">' + ev.time + '</span>' +
+            '</div>' +
+            '<p class="font-body text-body-sm text-on-surface-muted" data-design-text-token="body-sm">' + ev.text + '</p>';
+          list.appendChild(li);
+        });
+      }
+
+      function updateApprovalUI() {
+        var clientBadge = document.getElementById('client-approval-badge');
+        var devBadge = document.getElementById('dev-approval-badge');
+
+        function styleBadge(el, status) {
+          if (status === 'approved') {
+            el.textContent = 'Approved';
+            el.className = 'px-2 py-0.5 rounded-full bg-confirmed-bg text-on-confirmed-bg font-label text-label-sm';
+          } else if (status === 'disagreed') {
+            el.textContent = 'Disagreed';
+            el.className = 'px-2 py-0.5 rounded-full bg-missing-bg text-on-missing-bg font-label text-label-sm';
+          } else {
+            el.textContent = 'Pending';
+            el.className = 'px-2 py-0.5 rounded-full bg-unclear-bg text-on-unclear-bg font-label text-label-sm';
+          }
+        }
+
+        styleBadge(clientBadge, clientStatus);
+        styleBadge(devBadge, devStatus);
+
+        // Button active states
+        var cApp = document.getElementById('client-approve-btn');
+        var cDis = document.getElementById('client-disagree-btn');
+        cApp.className = 'flex-1 inline-flex items-center justify-center gap-1 px-3 py-1.5 rounded-md font-label text-label-sm transition-colors ' +
+          (clientStatus === 'approved' ? 'bg-primary text-on-primary' : 'border border-outline bg-surface-card text-on-surface hover:bg-confirmed-bg hover:text-on-confirmed-bg');
+        cDis.className = 'flex-1 inline-flex items-center justify-center gap-1 px-3 py-1.5 rounded-md font-label text-label-sm transition-colors ' +
+          (clientStatus === 'disagreed' ? 'bg-missing text-on-primary' : 'border border-outline bg-surface-card text-on-surface hover:bg-missing-bg hover:text-on-missing-bg');
+
+        var dApp = document.getElementById('dev-approve-btn');
+        var dDis = document.getElementById('dev-disagree-btn');
+        dApp.className = 'flex-1 inline-flex items-center justify-center gap-1 px-3 py-1.5 rounded-md font-label text-label-sm transition-colors ' +
+          (devStatus === 'approved' ? 'bg-primary text-on-primary' : 'border border-outline bg-surface-card text-on-surface hover:bg-confirmed-bg hover:text-on-confirmed-bg');
+        dDis.className = 'flex-1 inline-flex items-center justify-center gap-1 px-3 py-1.5 rounded-md font-label text-label-sm transition-colors ' +
+          (devStatus === 'disagreed' ? 'bg-missing text-on-primary' : 'border border-outline bg-surface-card text-on-surface hover:bg-missing-bg hover:text-on-missing-bg');
+
+        // Mutual Approval Gate
+        var isMutual = (clientStatus === 'approved' && devStatus === 'approved');
+        var statusBadge = document.getElementById('resolution-status-badge');
+        var statusIcon = document.getElementById('resolution-status-icon');
+        var statusText = document.getElementById('resolution-status-text');
+        var successBanner = document.getElementById('mutual-success-banner');
+        var gwtLockBadge = document.getElementById('gwt-lock-badge');
+        var gwtThenLine = document.getElementById('gwt-then-line');
+        var sharedText = document.getElementById('shared-decision-input').value.trim();
+
+        if (isMutual) {
+          statusBadge.className = 'inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-confirmed-bg text-on-confirmed-bg border border-confirmed/30 font-label text-label-sm';
+          statusIcon.textContent = 'check_circle';
+          statusText.textContent = 'User-Approved Decision';
+          successBanner.removeAttribute('hidden');
+          gwtLockBadge.className = 'px-2.5 py-0.5 rounded-full bg-confirmed-bg text-on-confirmed-bg font-label text-label-sm';
+          gwtLockBadge.textContent = 'Approved Criterion';
+          gwtThenLine.innerHTML = '<strong class="font-label text-primary">Then</strong> the system shall: ' + sharedText;
+        } else {
+          statusBadge.className = 'inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-unclear-bg text-on-unclear-bg border border-unclear/30 font-label text-label-sm';
+          statusIcon.textContent = 'pending';
+          statusText.textContent = 'To be confirmed';
+          successBanner.setAttribute('hidden', '');
+          gwtLockBadge.className = 'px-2.5 py-0.5 rounded-full bg-unclear-bg text-on-unclear-bg font-label text-label-sm';
+          gwtLockBadge.textContent = 'Awaiting Mutual Approval';
+          gwtThenLine.innerHTML = '<strong class="font-label text-primary">Then</strong> <span class="italic text-on-surface-muted">[To be confirmed — requires mutual approval from both Client and Developer]</span>';
+        }
+      }
+
+      function addHistory(actor, text, tone) {
+        var now = new Date();
+        var timeStr = now.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
+        historyEvents.push({ time: timeStr, actor: actor, text: text, tone: tone });
+        renderHistory();
+      }
+
+      // Suggested chips
+      document.querySelectorAll('.suggestion-chip').forEach(function (chip) {
+        chip.addEventListener('click', function () {
+          document.getElementById('shared-decision-input').value = chip.getAttribute('data-suggestion');
+          clientStatus = 'pending';
+          devStatus = 'pending';
+          addHistory('Proposal Updated', 'Selected suggested shared decision; approvals reset for mutual review.', 'neutral');
+          updateApprovalUI();
+        });
+      });
+
+      document.getElementById('shared-decision-input').addEventListener('input', function () {
+        if (clientStatus === 'approved' || devStatus === 'approved') {
+          clientStatus = 'pending';
+          devStatus = 'pending';
+          updateApprovalUI();
+        }
+      });
+
+      document.getElementById('client-approve-btn').addEventListener('click', function () {
+        clientStatus = 'approved';
+        addHistory('Dr. Elena Vance (Client)', 'Approved the proposed shared decision.', 'approved');
+        updateApprovalUI();
+      });
+      document.getElementById('client-disagree-btn').addEventListener('click', function () {
+        clientStatus = 'disagreed';
+        addHistory('Dr. Elena Vance (Client)', 'Disagreed with the proposal — status remains To be confirmed.', 'disagreed');
+        updateApprovalUI();
+      });
+      document.getElementById('dev-approve-btn').addEventListener('click', function () {
+        devStatus = 'approved';
+        addHistory('Maya Lin (Developer)', 'Approved the proposed shared decision.', 'approved');
+        updateApprovalUI();
+      });
+      document.getElementById('dev-disagree-btn').addEventListener('click', function () {
+        devStatus = 'disagreed';
+        addHistory('Maya Lin (Developer)', 'Disagreed with the proposal — status remains To be confirmed.', 'disagreed');
+        updateApprovalUI();
+      });
+
+      document.getElementById('demo-mutual-approve-btn').addEventListener('click', function () {
+        clientStatus = 'approved';
+        devStatus = 'approved';
+        addHistory('Mutual Approval', 'Both participants approved the shared decision; Given/When/Then criterion generated.', 'approved');
+        updateApprovalUI();
+      });
+
+      renderHistory();
+      updateApprovalUI();
+    })();
+  </script>
+
+
+</body></html>
