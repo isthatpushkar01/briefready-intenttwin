@@ -1,4 +1,4 @@
-import { auth } from './firebase';
+import { authenticatedFetch, AppApiError } from './apiClient';
 import type {
   BriefSection,
   ClarificationQuestion,
@@ -21,13 +21,15 @@ export class VoiceApiError extends Error {
   }
 }
 
-async function getAuthHeader(): Promise<Record<string, string>> {
-  const user = auth.currentUser;
-  if (!user) {
-    throw new VoiceApiError('Please sign in to use Clara voice features.', 401, 'AUTH_REQUIRED');
+async function voiceFetch(url: string, init?: RequestInit): Promise<Response> {
+  try {
+    return await authenticatedFetch(url, init);
+  } catch (err) {
+    if (err instanceof AppApiError) {
+      throw new VoiceApiError(err.message, err.status, err.code);
+    }
+    throw err;
   }
-  const token = await user.getIdToken();
-  return { Authorization: `Bearer ${token}` };
 }
 
 async function parseError(res: Response, fallback: string): Promise<VoiceApiError> {
@@ -72,8 +74,7 @@ export async function fetchVoices(): Promise<{
   provider?: string;
   message?: string;
 }> {
-  const headers = await getAuthHeader();
-  const res = await fetch('/api/voice/voices', { headers });
+  const res = await voiceFetch('/api/voice/voices');
   if (!res.ok) throw await parseError(res, 'Could not load optional external voices.');
   return (await res.json()) as {
     voices: VoiceOption[];
@@ -99,16 +100,14 @@ export async function transcribeAudioFile(
   fileName: string,
   options?: { language?: VoiceLanguage; diarize?: boolean; provider?: 'auto' | 'gemini' | 'elevenlabs'; signal?: AbortSignal }
 ): Promise<TranscribeResponse> {
-  const headers = await getAuthHeader();
   const form = new FormData();
   form.append('audio', file, fileName);
   form.append('language', options?.language || 'en');
   form.append('diarize', String(options?.diarize ?? false));
   form.append('provider', options?.provider || 'auto');
 
-  const res = await fetch('/api/voice/transcribe', {
+  const res = await voiceFetch('/api/voice/transcribe', {
     method: 'POST',
-    headers,
     body: form,
     signal: options?.signal,
   });
@@ -127,10 +126,9 @@ export async function initVoiceSession(
   mode: VoiceSessionMode,
   language: VoiceLanguage
 ): Promise<VoiceSessionInit> {
-  const headers = await getAuthHeader();
-  const res = await fetch('/api/voice/session', {
+  const res = await voiceFetch('/api/voice/session', {
     method: 'POST',
-    headers: { ...headers, 'Content-Type': 'application/json' },
+    headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify({ mode, language }),
   });
   if (!res.ok) throw await parseError(res, 'Could not start Clara voice session.');
@@ -161,10 +159,9 @@ export async function sendClaraClarifyTurn(payload: {
   };
   signal?: AbortSignal;
 }): Promise<ClarifyTurnResult> {
-  const headers = await getAuthHeader();
-  const res = await fetch('/api/voice/clarify', {
+  const res = await voiceFetch('/api/voice/clarify', {
     method: 'POST',
-    headers: { ...headers, 'Content-Type': 'application/json' },
+    headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify({
       userMessage: payload.userMessage,
       language: payload.language,
@@ -183,10 +180,9 @@ export async function confirmAnswerApi(payload: {
   clarificationId: string;
   confirmedAnswer: string;
 }): Promise<{ ok: boolean }> {
-  const headers = await getAuthHeader();
-  const res = await fetch('/api/voice/confirm-answer', {
+  const res = await voiceFetch('/api/voice/confirm-answer', {
     method: 'POST',
-    headers: { ...headers, 'Content-Type': 'application/json' },
+    headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify(payload),
   });
   if (!res.ok) throw await parseError(res, 'Could not confirm clarification answer.');
@@ -223,10 +219,9 @@ export async function generateBriefAudioSummary(payload: {
   forceRegenerate?: boolean;
   signal?: AbortSignal;
 }): Promise<GeneratedAudioSummary> {
-  const headers = await getAuthHeader();
-  const res = await fetch('/api/voice/generate-summary', {
+  const res = await voiceFetch('/api/voice/generate-summary', {
     method: 'POST',
-    headers: { ...headers, 'Content-Type': 'application/json' },
+    headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify(payload),
     signal: payload.signal,
   });
@@ -235,9 +230,7 @@ export async function generateBriefAudioSummary(payload: {
 }
 
 export async function deleteCachedRecording(idOrAll: string): Promise<void> {
-  const headers = await getAuthHeader();
-  await fetch(`/api/voice/recordings/${encodeURIComponent(idOrAll)}`, {
+  await voiceFetch(`/api/voice/recordings/${encodeURIComponent(idOrAll)}`, {
     method: 'DELETE',
-    headers,
   }).catch(() => {});
 }

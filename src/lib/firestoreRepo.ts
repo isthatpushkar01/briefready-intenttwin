@@ -17,10 +17,13 @@ import {
 import { db, handleFirestoreError, OperationType } from './firebase';
 import { formatRelativeTime, generateInviteToken, generateSafeId } from './readiness';
 import type {
+  AnalysisStatus,
   AudioSummaryRecord,
   BriefChecklistItem,
+  BriefProvenance,
   BriefSection,
   BriefVersionRecord,
+  ClarificationPriority,
   ClarificationQuestion,
   DecisionRecord,
   IntentScenario,
@@ -31,6 +34,8 @@ import type {
   ProjectRecord,
   ProjectStatus,
   ProjectType,
+  RequirementCategory,
+  RequirementClassification,
   RequirementItem,
   SpeakerSegment,
   StakeholderResponseRecord,
@@ -42,6 +47,63 @@ import type {
   VoiceSessionRecord,
   VoiceTranscriptRecord,
 } from '../types';
+
+const VALID_CLASSIFICATIONS: RequirementClassification[] = [
+  'confirmed',
+  'unclear',
+  'missing',
+  'excluded',
+];
+const VALID_CATEGORIES: RequirementCategory[] = [
+  'Deliverables',
+  'Features',
+  'Design',
+  'Deadline',
+  'Content',
+  'Responsibilities',
+  'Constraints',
+  'Acceptance Criteria',
+];
+const VALID_PRIORITIES: ClarificationPriority[] = ['high', 'medium', 'low'];
+const VALID_PROVENANCE: BriefProvenance[] = ['confirmed', 'approved', 'user', 'tbc'];
+const VALID_PROJECT_TYPES: ProjectType[] = [
+  'Website Development',
+  'Mobile Application',
+  'E-commerce Platform',
+  'UI/UX Design',
+  'Appointment Booking',
+  'Custom Dashboard',
+];
+
+function safeClassification(val: unknown): RequirementClassification {
+  return VALID_CLASSIFICATIONS.includes(val as RequirementClassification)
+    ? (val as RequirementClassification)
+    : 'unclear';
+}
+
+function safeCategory(val: unknown): RequirementCategory {
+  return VALID_CATEGORIES.includes(val as RequirementCategory)
+    ? (val as RequirementCategory)
+    : 'Features';
+}
+
+function safePriority(val: unknown): ClarificationPriority {
+  return VALID_PRIORITIES.includes(val as ClarificationPriority)
+    ? (val as ClarificationPriority)
+    : 'medium';
+}
+
+function safeProvenance(val: unknown): BriefProvenance {
+  return VALID_PROVENANCE.includes(val as BriefProvenance)
+    ? (val as BriefProvenance)
+    : 'tbc';
+}
+
+function safeProjectType(val: unknown): ProjectType {
+  return VALID_PROJECT_TYPES.includes(val as ProjectType)
+    ? (val as ProjectType)
+    : 'Website Development';
+}
 
 function clampStr(val: unknown, maxLen: number, fallback = ''): string {
   const s = typeof val === 'string' ? val.trim() : fallback;
@@ -516,6 +578,8 @@ export async function hydrateProject(
     clientEmail: String(data.clientEmail || ''),
     clientMessage: String(data.clientMessage || ''),
     status: (data.status || 'In Review') as ProjectStatus,
+    analysisStatus: (data.analysisStatus as AnalysisStatus) || 'completed',
+    lastErrorCode: typeof data.lastErrorCode === 'string' ? data.lastErrorCode : '',
     memberUids: Array.isArray(data.memberUids) ? (data.memberUids as string[]) : [],
     createdAt: toMs(data.createdAt),
     updatedAt,
@@ -529,6 +593,325 @@ export async function hydrateProject(
     briefUpdatedAt: briefSnap.exists() ? toMs(briefSnap.data().updatedAt) : updatedAt,
     deliverables,
   };
+}
+
+export async function createDraftProject(
+  ownerUid: string,
+  ownerName: string,
+  input: {
+    name: string;
+    type: ProjectType;
+    senderName?: string;
+    clientEmail?: string;
+    clientMessage: string;
+    analysisStatus?: AnalysisStatus;
+  }
+): Promise<string> {
+  const projectId = generateSafeId('proj');
+  const batch = writeBatch(db);
+
+  batch.set(doc(db, 'projects', projectId), {
+    id: projectId,
+    ownerId: ownerUid,
+    name: clampStr(input.name, 180, 'Untitled Project Draft'),
+    type: safeProjectType(input.type),
+    senderName: clampStr(input.senderName || 'Client Stakeholder', 160, 'Client Stakeholder'),
+    clientEmail: clampStr(input.clientEmail || '', 200),
+    clientMessage: clampStr(input.clientMessage, 10000, 'Project brief request.'),
+    status: 'In Review',
+    analysisStatus: input.analysisStatus || 'analyzing',
+    lastErrorCode: '',
+    memberUids: [ownerUid],
+    createdAt: serverTimestamp(),
+    updatedAt: serverTimestamp(),
+  });
+
+  batch.set(doc(db, 'projects', projectId, 'members', ownerUid), {
+    uid: ownerUid,
+    projectId,
+    role: 'owner',
+    displayName: clampStr(ownerName, 120, 'Project Owner'),
+    inviteToken: '',
+    joinedAt: serverTimestamp(),
+  });
+
+  try {
+    await batch.commit();
+    return projectId;
+  } catch (err) {
+    handleFirestoreError(err, OperationType.WRITE, `projects/${projectId}`);
+  }
+}
+
+export async function updateProjectAnalysisState(
+  projectId: string,
+  patch: Partial<{
+    name: string;
+    type: ProjectType;
+    senderName: string;
+    clientMessage: string;
+    status: ProjectStatus;
+    analysisStatus: AnalysisStatus;
+    lastErrorCode: string;
+  }>
+): Promise<void> {
+  const clean: Record<string, unknown> = { updatedAt: serverTimestamp() };
+  if (patch.name !== undefined) clean.name = clampStr(patch.name, 180, 'Untitled Project');
+  if (patch.type !== undefined) clean.type = safeProjectType(patch.type);
+  if (patch.senderName !== undefined) clean.senderName = clampStr(patch.senderName, 160, 'Client Stakeholder');
+  if (patch.clientMessage !== undefined) clean.clientMessage = clampStr(patch.clientMessage, 10000, 'Project brief request.');
+  if (patch.status !== undefined) clean.status = patch.status;
+  if (patch.analysisStatus !== undefined) clean.analysisStatus = patch.analysisStatus;
+  if (patch.lastErrorCode !== undefined) clean.lastErrorCode = clampStr(patch.lastErrorCode, 64);
+  try {
+    await updateDoc(doc(db, 'projects', projectId), clean);
+  } catch (err) {
+    handleFirestoreError(err, OperationType.UPDATE, `projects/${projectId}`);
+  }
+}
+
+export async function saveProjectAnalysisResults(
+  projectId: string,
+  ownerUid: string,
+  draft: {
+    name: string;
+    type: ProjectType;
+    senderName: string;
+    clientMessage: string;
+    status: ProjectStatus;
+    requirements: RequirementItem[];
+    clarifications: ClarificationQuestion[];
+    scenarios: IntentScenario[];
+    briefSections: BriefSection[];
+  }
+): Promise<void> {
+  // Read existing subcollection doc IDs so retries preserve immutable fields (createdAt/ownerId)
+  // and clean up any stale higher-index docs if a re-analysis produced fewer items.
+  let existingReqIds = new Set<string>();
+  let existingClarIds = new Set<string>();
+  let existingScenIds = new Set<string>();
+  let existingDelivIds = new Set<string>();
+  let existingBriefVersion = 0;
+  let briefExists = false;
+
+  try {
+    const [reqSnap, clarSnap, scenSnap, delivSnap, briefSnap] = await Promise.all([
+      getDocs(query(collection(db, 'projects', projectId, 'requirements'), limit(100))),
+      getDocs(query(collection(db, 'projects', projectId, 'clarifications'), limit(100))),
+      getDocs(query(collection(db, 'projects', projectId, 'scenarios'), limit(30))),
+      getDocs(query(collection(db, 'projects', projectId, 'deliverables'), limit(100))),
+      getDoc(doc(db, 'projects', projectId, 'briefs', 'current')),
+    ]);
+    existingReqIds = new Set(reqSnap.docs.map((d) => d.id));
+    existingClarIds = new Set(clarSnap.docs.map((d) => d.id));
+    existingScenIds = new Set(scenSnap.docs.map((d) => d.id));
+    existingDelivIds = new Set(delivSnap.docs.map((d) => d.id));
+    briefExists = briefSnap.exists();
+    if (briefSnap.exists()) {
+      existingBriefVersion = Number(briefSnap.data()?.version || 1);
+    }
+  } catch (err) {
+    handleFirestoreError(err, OperationType.LIST, `projects/${projectId}`);
+  }
+
+  const batch = writeBatch(db);
+
+  batch.update(doc(db, 'projects', projectId), {
+    name: clampStr(draft.name, 180, 'Untitled Project Brief'),
+    type: safeProjectType(draft.type),
+    senderName: clampStr(draft.senderName, 160, 'Client Stakeholder'),
+    clientMessage: clampStr(draft.clientMessage, 10000, 'Project brief request.'),
+    status: draft.status,
+    analysisStatus: 'completed',
+    lastErrorCode: '',
+    updatedAt: serverTimestamp(),
+  });
+
+  const targetReqIds = new Set<string>();
+  draft.requirements.slice(0, 60).forEach((r, idx) => {
+    const reqId = `req-${idx}`;
+    targetReqIds.add(reqId);
+    const classification = safeClassification(r.classification);
+    const ref = doc(db, 'projects', projectId, 'requirements', reqId);
+    const mutable = {
+      title: clampStr(r.title, 240, `Requirement ${idx + 1}`),
+      classification,
+      category: safeCategory(r.category),
+      quote: classification === 'missing' ? '' : clampStr(r.quote, 2000),
+      evidenceContext: clampStr(r.evidenceContext, 600),
+      explanation: clampStr(r.explanation, 1500),
+      needsReview: Boolean(r.needsReview),
+      sortOrder: idx,
+      updatedAt: serverTimestamp(),
+    };
+    if (existingReqIds.has(reqId)) {
+      batch.update(ref, mutable);
+    } else {
+      batch.set(ref, {
+        id: reqId,
+        projectId,
+        ownerId: ownerUid,
+        ...mutable,
+        createdAt: serverTimestamp(),
+      });
+    }
+  });
+  existingReqIds.forEach((id) => {
+    if (!targetReqIds.has(id)) {
+      batch.delete(doc(db, 'projects', projectId, 'requirements', id));
+    }
+  });
+
+  const targetClarIds = new Set<string>();
+  draft.clarifications.slice(0, 60).forEach((q, idx) => {
+    const qId = `q-${idx}`;
+    targetClarIds.add(qId);
+    const ref = doc(db, 'projects', projectId, 'clarifications', qId);
+    const mutable = {
+      relatedReqId: clampStr(q.relatedReqId || '', 128),
+      relatedReq: clampStr(q.relatedReq, 240, 'General Scope'),
+      priority: safePriority(q.priority),
+      question: clampStr(q.question, 1200, 'Clarification needed'),
+      reason: clampStr(q.reason, 1000),
+      answer: clampStr(q.answer, 3000),
+      answered: Boolean(q.answered),
+      answeredByUid: q.answered ? ownerUid : '',
+      selected: false,
+      sortOrder: idx,
+      updatedAt: serverTimestamp(),
+    };
+    if (existingClarIds.has(qId)) {
+      batch.update(ref, mutable);
+    } else {
+      batch.set(ref, {
+        id: qId,
+        projectId,
+        ownerId: ownerUid,
+        ...mutable,
+        createdAt: serverTimestamp(),
+      });
+    }
+  });
+  existingClarIds.forEach((id) => {
+    if (!targetClarIds.has(id)) {
+      batch.delete(doc(db, 'projects', projectId, 'clarifications', id));
+    }
+  });
+
+  const targetScenIds = new Set<string>();
+  draft.scenarios.slice(0, 15).forEach((s, idx) => {
+    const scenId = `sc-${idx}`;
+    targetScenIds.add(scenId);
+    const safeOptions = (s.options || []).slice(0, 6).map((o, oIdx) => ({
+      id: clampStr(o.id, 64, `opt_${oIdx + 1}`),
+      label: clampStr(o.label, 240, 'Option'),
+      previewTitle: clampStr(o.previewTitle, 160),
+      previewBadge: clampStr(o.previewBadge, 80),
+      previewDesc: clampStr(o.previewDesc, 400),
+    }));
+    const ref = doc(db, 'projects', projectId, 'scenarios', scenId);
+    const mutable = {
+      category: clampStr(s.category, 120, 'Alignment'),
+      quote: clampStr(s.quote, 2000),
+      question: clampStr(s.question, 1000, 'Confirm expected behavior'),
+      options: safeOptions,
+      scopeImplications: clampStr(s.scopeImplications, 1500),
+      clientSubmitted: false,
+      devSubmitted: false,
+      revealed: false,
+      sortOrder: idx,
+      updatedAt: serverTimestamp(),
+    };
+    if (existingScenIds.has(scenId)) {
+      batch.update(ref, mutable);
+    } else {
+      batch.set(ref, {
+        id: scenId,
+        projectId,
+        ownerId: ownerUid,
+        ...mutable,
+        createdAt: serverTimestamp(),
+      });
+    }
+  });
+  existingScenIds.forEach((id) => {
+    if (!targetScenIds.has(id)) {
+      batch.delete(doc(db, 'projects', projectId, 'scenarios', id));
+    }
+  });
+
+  const cleanSections = draft.briefSections.slice(0, 30).map((sec, idx) => ({
+    id: clampStr(sec.id || `sec-${idx + 1}`, 64),
+    title: clampStr(sec.title, 160, `Section ${idx + 1}`),
+    provenance: safeProvenance(sec.provenance),
+    evidence: clampStr(sec.evidence, 600),
+    body: clampStr(sec.body, 4000),
+    isChecklist: Boolean(sec.isChecklist || (sec.checklist && sec.checklist.length > 0)),
+  }));
+
+  const briefRef = doc(db, 'projects', projectId, 'briefs', 'current');
+  if (briefExists) {
+    batch.update(briefRef, {
+      title: clampStr(draft.name, 180, 'Untitled Project Brief'),
+      sections: cleanSections,
+      version: Math.max(1, existingBriefVersion),
+      updatedByUid: ownerUid,
+      updatedAt: serverTimestamp(),
+    });
+  } else {
+    batch.set(briefRef, {
+      id: 'current',
+      projectId,
+      ownerId: ownerUid,
+      title: clampStr(draft.name, 180, 'Untitled Project Brief'),
+      sections: cleanSections,
+      version: 1,
+      updatedByUid: ownerUid,
+      createdAt: serverTimestamp(),
+      updatedAt: serverTimestamp(),
+    });
+  }
+
+  const targetDelivIds = new Set<string>();
+  let delivOrder = 0;
+  draft.briefSections.slice(0, 30).forEach((sec, sIdx) => {
+    const secId = clampStr(sec.id || `sec-${sIdx + 1}`, 64);
+    (sec.checklist || []).slice(0, 30).forEach((item) => {
+      const delivId = `deliv-${delivOrder}`;
+      targetDelivIds.add(delivId);
+      const ref = doc(db, 'projects', projectId, 'deliverables', delivId);
+      const mutable = {
+        sectionId: secId,
+        text: clampStr(item.text, 400, 'Deliverable item'),
+        checked: Boolean(item.checked),
+        sortOrder: delivOrder,
+        updatedAt: serverTimestamp(),
+      };
+      if (existingDelivIds.has(delivId)) {
+        batch.update(ref, mutable);
+      } else {
+        batch.set(ref, {
+          id: delivId,
+          projectId,
+          ownerId: ownerUid,
+          ...mutable,
+          createdAt: serverTimestamp(),
+        });
+      }
+      delivOrder += 1;
+    });
+  });
+  existingDelivIds.forEach((id) => {
+    if (!targetDelivIds.has(id)) {
+      batch.delete(doc(db, 'projects', projectId, 'deliverables', id));
+    }
+  });
+
+  try {
+    await batch.commit();
+  } catch (err) {
+    handleFirestoreError(err, OperationType.WRITE, `projects/${projectId}`);
+  }
 }
 
 export async function createFullProject(
@@ -554,11 +937,13 @@ export async function createFullProject(
     id: projectId,
     ownerId: ownerUid,
     name: clampStr(draft.name, 180, 'Untitled Project Brief'),
-    type: draft.type,
+    type: safeProjectType(draft.type),
     senderName: clampStr(draft.senderName, 160, 'Client Stakeholder'),
     clientEmail: clampStr(draft.clientEmail || '', 200),
     clientMessage: clampStr(draft.clientMessage, 10000, 'Project brief request.'),
     status: draft.status,
+    analysisStatus: 'completed',
+    lastErrorCode: '',
     memberUids: [ownerUid],
     createdAt: serverTimestamp(),
     updatedAt: serverTimestamp(),
@@ -574,15 +959,16 @@ export async function createFullProject(
   });
 
   draft.requirements.slice(0, 60).forEach((r, idx) => {
-    const reqId = generateSafeId('req');
+    const reqId = `req-${idx}`;
+    const classification = safeClassification(r.classification);
     batch.set(doc(db, 'projects', projectId, 'requirements', reqId), {
       id: reqId,
       projectId,
       ownerId: ownerUid,
       title: clampStr(r.title, 240, `Requirement ${idx + 1}`),
-      classification: r.classification || 'unclear',
-      category: r.category || 'Features',
-      quote: r.classification === 'missing' ? '' : clampStr(r.quote, 2000),
+      classification,
+      category: safeCategory(r.category),
+      quote: classification === 'missing' ? '' : clampStr(r.quote, 2000),
       evidenceContext: clampStr(r.evidenceContext, 600),
       explanation: clampStr(r.explanation, 1500),
       needsReview: Boolean(r.needsReview),
@@ -593,14 +979,14 @@ export async function createFullProject(
   });
 
   draft.clarifications.slice(0, 60).forEach((q, idx) => {
-    const qId = generateSafeId('q');
+    const qId = `q-${idx}`;
     batch.set(doc(db, 'projects', projectId, 'clarifications', qId), {
       id: qId,
       projectId,
       ownerId: ownerUid,
       relatedReqId: clampStr(q.relatedReqId || '', 128),
       relatedReq: clampStr(q.relatedReq, 240, 'General Scope'),
-      priority: q.priority || 'medium',
+      priority: safePriority(q.priority),
       question: clampStr(q.question, 1200, 'Clarification needed'),
       reason: clampStr(q.reason, 1000),
       answer: clampStr(q.answer, 3000),
@@ -614,7 +1000,7 @@ export async function createFullProject(
   });
 
   draft.scenarios.slice(0, 15).forEach((s, idx) => {
-    const scenId = generateSafeId('sc');
+    const scenId = `sc-${idx}`;
     const safeOptions = (s.options || []).slice(0, 6).map((o, oIdx) => ({
       id: clampStr(o.id, 64, `opt_${oIdx + 1}`),
       label: clampStr(o.label, 240, 'Option'),
@@ -641,9 +1027,9 @@ export async function createFullProject(
   });
 
   const cleanSections = draft.briefSections.slice(0, 30).map((sec, idx) => ({
-    id: clampStr(sec.id || `sec-${idx}`, 64),
+    id: clampStr(sec.id || `sec-${idx + 1}`, 64),
     title: clampStr(sec.title, 160, `Section ${idx + 1}`),
-    provenance: sec.provenance || 'tbc',
+    provenance: safeProvenance(sec.provenance),
     evidence: clampStr(sec.evidence, 600),
     body: clampStr(sec.body, 4000),
     isChecklist: Boolean(sec.isChecklist || (sec.checklist && sec.checklist.length > 0)),
@@ -663,9 +1049,9 @@ export async function createFullProject(
 
   let delivOrder = 0;
   draft.briefSections.slice(0, 30).forEach((sec, sIdx) => {
-    const secId = clampStr(sec.id || `sec-${sIdx}`, 64);
+    const secId = clampStr(sec.id || `sec-${sIdx + 1}`, 64);
     (sec.checklist || []).slice(0, 30).forEach((item) => {
-      const delivId = generateSafeId('deliv');
+      const delivId = `deliv-${delivOrder}`;
       batch.set(doc(db, 'projects', projectId, 'deliverables', delivId), {
         id: delivId,
         projectId,
@@ -695,7 +1081,7 @@ export async function updateProjectFields(
   const clean: Record<string, unknown> = { updatedAt: serverTimestamp() };
   if (patch.name !== undefined) clean.name = clampStr(patch.name, 180, 'Untitled Project');
   if (patch.status !== undefined) clean.status = patch.status;
-  if (patch.type !== undefined) clean.type = patch.type;
+  if (patch.type !== undefined) clean.type = safeProjectType(patch.type);
   if (patch.senderName !== undefined) clean.senderName = clampStr(patch.senderName, 160);
   try {
     await updateDoc(doc(db, 'projects', projectId), clean);

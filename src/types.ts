@@ -221,6 +221,23 @@ export interface NotificationRecord {
 
 export type ProjectStatus = 'Conflict Detected' | 'In Review' | 'Brief Ready';
 
+export type AnalysisStatus = 'draft' | 'analyzing' | 'completed' | 'failed';
+
+export type AppErrorCode =
+  | 'AUTH_REQUIRED'
+  | 'TOKEN_EXPIRED'
+  | 'PROJECT_ACCESS_DENIED'
+  | 'PROJECT_NOT_FOUND'
+  | 'FIRESTORE_WRITE_DENIED'
+  | 'FIRESTORE_READ_DENIED'
+  | 'FIREBASE_CONFIGURATION_ERROR'
+  | 'SERVER_IAM_ERROR'
+  | 'GEMINI_CONFIGURATION_ERROR'
+  | 'GEMINI_QUOTA_EXCEEDED'
+  | 'ANALYSIS_GENERATION_FAILED'
+  | 'ANALYSIS_SAVE_FAILED'
+  | 'NETWORK_ERROR';
+
 export interface ProjectRecord {
   id: string;
   ownerId: string;
@@ -230,6 +247,8 @@ export interface ProjectRecord {
   clientEmail?: string;
   clientMessage: string;
   status: ProjectStatus;
+  analysisStatus?: AnalysisStatus;
+  lastErrorCode?: string;
   memberUids: string[];
   createdAt: number;
   updatedAt: number;
@@ -273,6 +292,16 @@ export interface PendingAnalysisInput {
   title: string;
   projectType: ProjectType | 'auto';
   message: string;
+}
+
+export interface AnalysisResultPayload {
+  projectName?: string;
+  detectedType?: ProjectType;
+  senderName?: string;
+  requirements?: Partial<RequirementItem>[];
+  clarifications?: Partial<ClarificationQuestion>[];
+  scenarios?: Partial<IntentScenario>[];
+  briefSections?: Partial<BriefSection>[];
 }
 
 export interface ReadinessStats {

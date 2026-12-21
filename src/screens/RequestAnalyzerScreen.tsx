@@ -120,7 +120,7 @@ export function RequestAnalyzerScreen() {
     setTranscriptMeta(null);
     setShowOriginal(false);
     setValidationError('');
-    clearAnalysisError();
+    clearAnalysisError(true);
   };
 
   const isAnalyzing = submitting || analysisState.status === 'processing';

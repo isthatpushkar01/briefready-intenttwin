@@ -29,16 +29,26 @@ import type { User } from 'firebase/auth';
 import { deleteDoc, doc } from 'firebase/firestore';
 import {
   auth,
+  classifyAppError,
   db,
   googleProvider,
+  logSafeDiagnostic,
   mapFirebaseAuthError,
+  OperationType,
   parseFriendlyError,
 } from '../lib/firebase';
+import {
+  AppApiError,
+  authenticatedFetch,
+  parseApiErrorResponse,
+  waitForAuthReady,
+} from '../lib/apiClient';
 import {
   acceptInvitation,
   addDeliverableItem,
   answerClarificationAsMember,
   approveDecisionAsRole,
+  createDraftProject,
   createFullProject,
   createInvitation,
   createNotification,
@@ -57,8 +67,10 @@ import {
   saveBriefDocument,
   saveBriefVersionSnapshot,
   saveDecisionProposal,
+  saveProjectAnalysisResults,
   submitBlindResponse,
   toggleDeliverableChecked,
+  updateProjectAnalysisState,
   updateProjectFields,
   updateUserProfileDoc,
   upsertClarification,
@@ -68,6 +80,8 @@ import {
 import { deriveProjectStatus, generateSafeId } from '../lib/readiness';
 import { useTheme } from './ThemeContext';
 import type {
+  AnalysisResultPayload,
+  AppErrorCode,
   BriefSection,
   BriefVersionRecord,
   ClarificationQuestion,
@@ -88,7 +102,62 @@ import type { ToastMessage } from '../components/Toast';
 
 const LEGACY_PROJECTS_STORAGE_KEY = 'briefready_projects_v1';
 const STORAGE_ACTIVE_PROJECT_KEY = 'briefready_active_project_v2';
+const STORAGE_PENDING_DRAFT_KEY = 'briefready_pending_analysis_v1';
 const ANALYSIS_TIMEOUT_MS = 55000;
+
+function inputSignature(input: PendingAnalysisInput): string {
+  return `${input.title.trim()}||${input.projectType}||${input.message.trim()}`;
+}
+
+function readStoredPendingDraft(): {
+  pendingInput: PendingAnalysisInput | null;
+  pendingProjectId: string | null;
+} {
+  try {
+    const raw = localStorage.getItem(STORAGE_PENDING_DRAFT_KEY);
+    if (!raw) return { pendingInput: null, pendingProjectId: null };
+    const parsed = JSON.parse(raw) as {
+      pendingInput?: PendingAnalysisInput | null;
+      pendingProjectId?: string | null;
+    };
+    const input = parsed?.pendingInput;
+    if (!input || typeof input.message !== 'string' || !input.message.trim()) {
+      return { pendingInput: null, pendingProjectId: null };
+    }
+    return {
+      pendingInput: {
+        title: typeof input.title === 'string' ? input.title : '',
+        projectType: (input.projectType || 'auto') as ProjectType | 'auto',
+        message: input.message,
+      },
+      pendingProjectId:
+        typeof parsed.pendingProjectId === 'string' && parsed.pendingProjectId
+          ? parsed.pendingProjectId
+          : null,
+    };
+  } catch {
+    return { pendingInput: null, pendingProjectId: null };
+  }
+}
+
+function persistPendingDraft(
+  pendingInput: PendingAnalysisInput | null,
+  pendingProjectId: string | null
+): boolean {
+  try {
+    if (!pendingInput || !pendingInput.message.trim()) {
+      localStorage.removeItem(STORAGE_PENDING_DRAFT_KEY);
+      return true;
+    }
+    localStorage.setItem(
+      STORAGE_PENDING_DRAFT_KEY,
+      JSON.stringify({ pendingInput, pendingProjectId })
+    );
+    return true;
+  } catch {
+    return false;
+  }
+}
 
 const PUBLIC_ROUTES: RouteId[] = [
   'landing',
@@ -151,8 +220,13 @@ function readLegacyLocalDrafts(): Array<Record<string, unknown>> {
 
 interface AnalysisState {
   status: 'idle' | 'processing' | 'error';
+  stage: 'saving_draft' | 'analyzing' | 'saving_results' | null;
   errorMessage: string | null;
+  errorCode: AppErrorCode | null;
   pendingInput: PendingAnalysisInput | null;
+  pendingProjectId: string | null;
+  saveStatus: 'cloud' | 'local' | 'unsaved';
+  cachedResult: AnalysisResultPayload | null;
 }
 
 interface AppContextValue {
@@ -215,7 +289,7 @@ interface AppContextValue {
   startAnalysis: (input: PendingAnalysisInput) => Promise<void>;
   retryAnalysis: () => Promise<void>;
   cancelAnalysis: () => void;
-  clearAnalysisError: () => void;
+  clearAnalysisError: (resetDraft?: boolean) => void;
 
   // Project CRUD
   renameProject: (projectId: string, newName: string) => Promise<void>;
@@ -289,16 +363,26 @@ export function AppProvider({ children }: { children: ReactNode }) {
 
   const [legacyDraftCount, setLegacyDraftCount] = useState<number>(() => readLegacyLocalDrafts().length);
 
-  const [analysisState, setAnalysisState] = useState<AnalysisState>({
-    status: 'idle',
-    errorMessage: null,
-    pendingInput: null,
+  const [analysisState, setAnalysisState] = useState<AnalysisState>(() => {
+    const stored = readStoredPendingDraft();
+    return {
+      status: 'idle',
+      stage: null,
+      errorMessage: null,
+      errorCode: null,
+      pendingInput: stored.pendingInput,
+      pendingProjectId: stored.pendingProjectId,
+      saveStatus: stored.pendingProjectId ? 'cloud' : stored.pendingInput ? 'local' : 'unsaved',
+      cachedResult: null,
+    };
   });
 
   const abortControllerRef = useRef<AbortController | null>(null);
   const requestIdRef = useRef(0);
   const timeoutRef = useRef<number | null>(null);
   const inFlightRef = useRef(false);
+  const cachedResultRef = useRef<{ signature: string; result: AnalysisResultPayload } | null>(null);
+  const pendingProjectIdRef = useRef<string | null>(analysisState.pendingProjectId);
 
   const showToast = useCallback((text: string, tone: ToastMessage['tone'] = 'success') => {
     const id = `${Date.now()}-${Math.random()}`;
@@ -452,6 +536,14 @@ export function AppProvider({ children }: { children: ReactNode }) {
         setProjects([]);
         setNotifications([]);
         setActiveProjectId(null);
+        pendingProjectIdRef.current = null;
+        cachedResultRef.current = null;
+        setAnalysisState((prev) => ({
+          ...prev,
+          pendingProjectId: null,
+          cachedResult: null,
+          saveStatus: prev.pendingInput ? 'local' : 'unsaved',
+        }));
       }
       setAuthReady(true);
     });
@@ -766,13 +858,23 @@ export function AppProvider({ children }: { children: ReactNode }) {
     }
   }, []);
 
-  // ─── Gemini Analysis (Authenticated Server-Side) ─────────────────────────
+  // ─── Gemini Analysis (Two-Phase Draft + Authenticated Server-Side AI) ────
 
   const runAnalysisRequest = useCallback(
     async (input: PendingAnalysisInput) => {
-      const fbUser = auth.currentUser;
+      const fbUser = await waitForAuthReady();
       if (!fbUser) {
+        persistPendingDraft(input, pendingProjectIdRef.current);
         setIntendedRoute('analyzer');
+        setAnalysisState((prev) => ({
+          ...prev,
+          status: 'error',
+          stage: null,
+          errorCode: 'AUTH_REQUIRED',
+          errorMessage: 'Please sign in before analyzing your request.',
+          pendingInput: input,
+          saveStatus: 'local',
+        }));
         navigate('login');
         return;
       }
@@ -787,6 +889,21 @@ export function AppProvider({ children }: { children: ReactNode }) {
       const currentRequestId = ++requestIdRef.current;
       let didTimeout = false;
 
+      const sig = inputSignature(input);
+      const localSaved = persistPendingDraft(input, pendingProjectIdRef.current);
+      let activeDraftId = pendingProjectIdRef.current;
+      let draftSaveStatus: 'cloud' | 'local' | 'unsaved' = localSaved ? 'local' : 'unsaved';
+
+      // Clear cached result if input changed
+      if (cachedResultRef.current && cachedResultRef.current.signature !== sig) {
+        cachedResultRef.current = null;
+      }
+
+      const defaultTitle = input.title.trim() || 'Untitled Project Draft';
+      const defaultType = (
+        input.projectType !== 'auto' ? input.projectType : 'Website Development'
+      ) as ProjectType;
+
       timeoutRef.current = window.setTimeout(() => {
         if (requestIdRef.current === currentRequestId) {
           didTimeout = true;
@@ -794,37 +911,125 @@ export function AppProvider({ children }: { children: ReactNode }) {
         }
       }, ANALYSIS_TIMEOUT_MS);
 
-      setAnalysisState({ status: 'processing', errorMessage: null, pendingInput: input });
+      setAnalysisState({
+        status: 'processing',
+        stage: 'saving_draft',
+        errorMessage: null,
+        errorCode: null,
+        pendingInput: input,
+        pendingProjectId: activeDraftId,
+        saveStatus: activeDraftId ? 'cloud' : draftSaveStatus,
+        cachedResult: cachedResultRef.current?.result || null,
+      });
       navigate('processing');
 
       try {
-        const idToken = await fbUser.getIdToken();
-        const res = await fetch('/api/analyze', {
-          method: 'POST',
-          headers: {
-            'Content-Type': 'application/json',
-            Authorization: `Bearer ${idToken}`,
-          },
-          signal: controller.signal,
-          body: JSON.stringify({
-            title: input.title.trim(),
-            projectType: input.projectType,
-            message: input.message.trim(),
-          }),
-        });
+        // Phase 1: Ensure draft project exists in Firestore so retries reuse the same record.
+        if (activeDraftId) {
+          try {
+            await updateProjectAnalysisState(activeDraftId, {
+              name: defaultTitle,
+              type: defaultType,
+              clientMessage: input.message.trim(),
+              analysisStatus: 'analyzing',
+              lastErrorCode: '',
+            });
+            draftSaveStatus = 'cloud';
+          } catch (draftErr) {
+            const classified = classifyAppError(draftErr, '', OperationType.UPDATE);
+            if (classified.code === 'PROJECT_NOT_FOUND') {
+              activeDraftId = null;
+              pendingProjectIdRef.current = null;
+            } else {
+              throw draftErr;
+            }
+          }
+        }
 
-        const data = await res.json().catch(() => ({}));
+        if (!activeDraftId) {
+          activeDraftId = await createDraftProject(
+            fbUser.uid,
+            user?.name || fbUser.displayName || 'Project Owner',
+            {
+              name: defaultTitle,
+              type: defaultType,
+              clientMessage: input.message.trim(),
+              analysisStatus: 'analyzing',
+            }
+          );
+          pendingProjectIdRef.current = activeDraftId;
+          draftSaveStatus = 'cloud';
+          persistPendingDraft(input, activeDraftId);
+        }
+
         if (requestIdRef.current !== currentRequestId || controller.signal.aborted) {
           return;
         }
-        if (!res.ok || !data?.result) {
-          throw new Error(data?.error || `Analysis request failed (${res.status}).`);
+
+        // Phase 2: Call Gemini backend via authenticatedFetch (reuses cachedResult on save-only retry)
+        let r: AnalysisResultPayload | null =
+          cachedResultRef.current?.signature === sig ? cachedResultRef.current.result : null;
+
+        if (!r) {
+          setAnalysisState((prev) => ({
+            ...prev,
+            stage: 'analyzing',
+            pendingProjectId: activeDraftId,
+            saveStatus: draftSaveStatus,
+          }));
+
+          const res = await authenticatedFetch(
+            `/api/projects/${encodeURIComponent(activeDraftId)}/analyze`,
+            {
+              method: 'POST',
+              headers: { 'Content-Type': 'application/json' },
+              signal: controller.signal,
+              body: JSON.stringify({
+                projectId: activeDraftId,
+                title: input.title.trim(),
+                projectType: input.projectType,
+                message: input.message.trim(),
+              }),
+            }
+          );
+
+          if (requestIdRef.current !== currentRequestId || controller.signal.aborted) {
+            return;
+          }
+
+          if (!res.ok) {
+            throw await parseApiErrorResponse(res, `Analysis request failed (${res.status}).`);
+          }
+
+          const data = (await res.json().catch(() => ({}))) as { result?: AnalysisResultPayload };
+          if (!data?.result) {
+            throw new AppApiError(
+              'The analysis service returned an incomplete response. Please retry.',
+              502,
+              'ANALYSIS_GENERATION_FAILED'
+            );
+          }
+
+          r = data.result;
+          cachedResultRef.current = { signature: sig, result: r };
         }
 
-        const r = data.result;
+        if (requestIdRef.current !== currentRequestId || controller.signal.aborted) {
+          return;
+        }
+
+        // Phase 3: Save structured analysis results atomically with deterministic IDs
+        setAnalysisState((prev) => ({
+          ...prev,
+          stage: 'saving_results',
+          pendingProjectId: activeDraftId,
+          saveStatus: draftSaveStatus,
+          cachedResult: r,
+        }));
+
         const requirements: RequirementItem[] = (Array.isArray(r.requirements) ? r.requirements : []).map(
           (req: Partial<RequirementItem>, idx: number) => ({
-            id: generateSafeId('req'),
+            id: `req-${idx}`,
             title: req.title || `Requirement ${idx + 1}`,
             classification: (req.classification || 'unclear') as RequirementClassification,
             category: req.category || 'Features',
@@ -839,7 +1044,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
         const clarifications: ClarificationQuestion[] = (
           Array.isArray(r.clarifications) ? r.clarifications : []
         ).map((q: Partial<ClarificationQuestion>, idx: number) => ({
-          id: generateSafeId('q'),
+          id: `q-${idx}`,
           priority: q.priority || 'medium',
           question: q.question || '',
           relatedReq: q.relatedReq || 'General Scope',
@@ -852,7 +1057,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
 
         const scenarios: IntentScenario[] = (Array.isArray(r.scenarios) ? r.scenarios : []).map(
           (s: Partial<IntentScenario>, idx: number) => ({
-            id: generateSafeId('sc'),
+            id: `sc-${idx}`,
             category: s.category || 'Workflow · Alignment',
             quote: s.quote || '',
             question: s.question || '',
@@ -878,7 +1083,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
           isChecklist: Boolean(sec.isChecklist || (Array.isArray(sec.checklist) && sec.checklist.length > 0)),
           checklist: Array.isArray(sec.checklist)
             ? sec.checklist.map((item, cIdx) => ({
-                id: generateSafeId('deliv'),
+                id: `deliv-${idx}-${cIdx}`,
                 text: item.text || `Deliverable ${cIdx + 1}`,
                 checked: false,
               }))
@@ -890,25 +1095,21 @@ export function AppProvider({ children }: { children: ReactNode }) {
           input.projectType !== 'auto' ? input.projectType : r.detectedType || 'Website Development'
         ) as ProjectType;
 
-        const projectId = await createFullProject(
-          fbUser.uid,
-          user?.name || fbUser.displayName || 'Project Owner',
-          {
-            name: projectName,
-            type: projectType,
-            senderName: r.senderName || 'Client Stakeholder',
-            clientMessage: input.message.trim(),
-            status: 'In Review',
-            requirements,
-            clarifications,
-            scenarios,
-            briefSections,
-          }
-        );
+        await saveProjectAnalysisResults(activeDraftId, fbUser.uid, {
+          name: projectName,
+          type: projectType,
+          senderName: r.senderName || 'Client Stakeholder',
+          clientMessage: input.message.trim(),
+          status: 'In Review',
+          requirements,
+          clarifications,
+          scenarios,
+          briefSections,
+        });
 
         await createNotification({
           userId: fbUser.uid,
-          projectId,
+          projectId: activeDraftId,
           type: 'analysis_complete',
           title: 'Requirement analysis complete',
           message: `"${projectName}" extracted ${requirements.length} requirements and ${clarifications.length} clarification questions.`,
@@ -922,10 +1123,23 @@ export function AppProvider({ children }: { children: ReactNode }) {
         abortControllerRef.current = null;
         inFlightRef.current = false;
 
+        cachedResultRef.current = null;
+        pendingProjectIdRef.current = null;
+        persistPendingDraft(null, null);
+
         await Promise.all([reloadProjects(), reloadNotifications()]);
-        setActiveProjectId(projectId);
-        setAnalysisState({ status: 'idle', errorMessage: null, pendingInput: null });
-        showToast('Analysis complete and saved to your account.');
+        setActiveProjectId(activeDraftId);
+        setAnalysisState({
+          status: 'idle',
+          stage: null,
+          errorMessage: null,
+          errorCode: null,
+          pendingInput: null,
+          pendingProjectId: null,
+          saveStatus: 'cloud',
+          cachedResult: null,
+        });
+        showToast('Analysis complete and saved to cloud.');
         navigate('analysis');
       } catch (err: unknown) {
         if (requestIdRef.current !== currentRequestId) return;
@@ -937,18 +1151,55 @@ export function AppProvider({ children }: { children: ReactNode }) {
         inFlightRef.current = false;
 
         if (didTimeout) {
+          if (activeDraftId) {
+            void updateProjectAnalysisState(activeDraftId, {
+              analysisStatus: 'failed',
+              lastErrorCode: 'NETWORK_ERROR',
+            }).catch(() => {});
+          }
           setAnalysisState({
             status: 'error',
+            stage: null,
+            errorCode: 'NETWORK_ERROR',
             errorMessage: 'The analysis request timed out. Your original input is preserved — please retry.',
             pendingInput: input,
+            pendingProjectId: activeDraftId,
+            saveStatus: activeDraftId ? 'cloud' : draftSaveStatus,
+            cachedResult: cachedResultRef.current?.result || null,
           });
           return;
         }
         if (err instanceof DOMException && err.name === 'AbortError') return;
+
+        const classified = classifyAppError(err, 'Unable to complete AI analysis.');
+        logSafeDiagnostic('analysis-workflow-failed', {
+          code: classified.code,
+          path: activeDraftId ? `projects/${activeDraftId}` : 'projects',
+          requestId: classified.requestId,
+        });
+
+        if (activeDraftId) {
+          void updateProjectAnalysisState(activeDraftId, {
+            analysisStatus: 'failed',
+            lastErrorCode: classified.code,
+          }).catch(() => {});
+        }
+
+        const hasCached = Boolean(cachedResultRef.current?.signature === sig && cachedResultRef.current?.result);
+        const displayMessage =
+          hasCached && classified.code === 'FIRESTORE_WRITE_DENIED'
+            ? 'AI analysis finished, but saving results to the database was denied. Your generated results are preserved here — retry saving once permissions are resolved.'
+            : classified.message;
+
         setAnalysisState({
           status: 'error',
-          errorMessage: parseFriendlyError(err, 'Unable to complete AI analysis.'),
+          stage: null,
+          errorCode: hasCached && classified.code === 'ANALYSIS_GENERATION_FAILED' ? 'ANALYSIS_SAVE_FAILED' : classified.code,
+          errorMessage: displayMessage,
           pendingInput: input,
+          pendingProjectId: activeDraftId,
+          saveStatus: draftSaveStatus,
+          cachedResult: hasCached ? cachedResultRef.current!.result : null,
         });
       }
     },
@@ -972,14 +1223,38 @@ export function AppProvider({ children }: { children: ReactNode }) {
     if (!inFlightRef.current) return;
     abortInFlightAnalysis();
     setAnalysisState((prev) => ({
+      ...prev,
       status: 'error',
+      stage: null,
+      errorCode: null,
       errorMessage: 'Analysis was cancelled. Your original request is preserved below.',
-      pendingInput: prev.pendingInput,
     }));
   }, [abortInFlightAnalysis]);
 
-  const clearAnalysisError = useCallback(() => {
-    setAnalysisState((prev) => ({ ...prev, status: 'idle', errorMessage: null }));
+  const clearAnalysisError = useCallback((resetDraft = false) => {
+    if (resetDraft) {
+      cachedResultRef.current = null;
+      pendingProjectIdRef.current = null;
+      persistPendingDraft(null, null);
+      setAnalysisState({
+        status: 'idle',
+        stage: null,
+        errorMessage: null,
+        errorCode: null,
+        pendingInput: null,
+        pendingProjectId: null,
+        saveStatus: 'unsaved',
+        cachedResult: null,
+      });
+      return;
+    }
+    setAnalysisState((prev) => ({
+      ...prev,
+      status: 'idle',
+      stage: null,
+      errorMessage: null,
+      errorCode: null,
+    }));
   }, []);
 
   // ─── Project CRUD ──────────────────────────────────────────────────────────

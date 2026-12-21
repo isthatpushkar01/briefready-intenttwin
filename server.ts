@@ -1,5 +1,6 @@
 import express from 'express';
 import type { NextFunction, Request, Response } from 'express';
+import crypto from 'crypto';
 import path from 'path';
 import fs from 'fs';
 import { fileURLToPath } from 'url';
@@ -20,15 +21,20 @@ app.use(express.json({ limit: '1mb' }));
 const PORT = Number(process.env.PORT) || 3000;
 
 // Initialize Firebase Admin solely for verifyIdToken (requires no extra IAM roles)
-let firebaseProjectId = process.env.FIREBASE_PROJECT_ID || '';
+let firebaseProjectId = process.env.FIREBASE_PROJECT_ID || process.env.GOOGLE_CLOUD_PROJECT || '';
+let firestoreDatabaseId = '(default)';
 try {
   const cfgPath = path.resolve(__dirname, 'firebase-applet-config.json');
   if (fs.existsSync(cfgPath)) {
-    const rawCfg = JSON.parse(fs.readFileSync(cfgPath, 'utf-8')) as { projectId?: string };
+    const rawCfg = JSON.parse(fs.readFileSync(cfgPath, 'utf-8')) as {
+      projectId?: string;
+      firestoreDatabaseId?: string;
+    };
     if (rawCfg?.projectId) firebaseProjectId = rawCfg.projectId;
+    if (rawCfg?.firestoreDatabaseId) firestoreDatabaseId = rawCfg.firestoreDatabaseId;
   }
-} catch (err) {
-  console.warn('[server] Unable to read firebase-applet-config.json:', err);
+} catch {
+  console.warn('[server] Unable to read firebase-applet-config.json');
 }
 
 const adminApp = firebaseProjectId
@@ -38,29 +44,84 @@ const adminApp = firebaseProjectId
   : null;
 const adminAuth = adminApp ? getAuth(adminApp) : null;
 
+function generateRequestId(): string {
+  return crypto.randomBytes(6).toString('hex');
+}
+
+function logSafeServerEvent(
+  operation: string,
+  meta: {
+    requestId?: string;
+    code?: string;
+    status?: number;
+    projectId?: string;
+    hasUid?: boolean;
+  } = {}
+): void {
+  console.info(
+    JSON.stringify({
+      scope: 'briefready-server',
+      operation,
+      requestId: meta.requestId || undefined,
+      code: meta.code || undefined,
+      status: meta.status || undefined,
+      projectId: meta.projectId || undefined,
+      hasUid: meta.hasUid,
+    })
+  );
+}
+
+// Startup validation log: presence booleans & non-secret IDs only
+console.info(
+  JSON.stringify({
+    scope: 'briefready-server-startup',
+    firebaseProjectId: firebaseProjectId || null,
+    firestoreDatabaseId,
+    authConfigured: Boolean(adminAuth),
+    geminiConfigured: Boolean(process.env.GEMINI_API_KEY),
+    elevenLabsConfigured: Boolean(process.env.ELEVENLABS_API_KEY),
+    nodeEnv: process.env.NODE_ENV || 'development',
+  })
+);
+
 interface AuthenticatedRequest extends Request {
   uid?: string;
+  requestId?: string;
 }
 
 const verifyAuthMiddleware = async (req: AuthenticatedRequest, res: Response, next: NextFunction) => {
+  const requestId = generateRequestId();
+  req.requestId = requestId;
+
   if (!adminAuth) {
+    logSafeServerEvent('auth-verify', { requestId, code: 'FIREBASE_CONFIGURATION_ERROR', status: 503 });
     res.status(503).json({
       error: 'Authentication verification service is not configured on the server.',
+      code: 'FIREBASE_CONFIGURATION_ERROR',
+      requestId,
     });
     return;
   }
 
   const header = req.headers.authorization || '';
   if (!header.startsWith('Bearer ')) {
+    logSafeServerEvent('auth-verify', { requestId, code: 'AUTH_REQUIRED', status: 401 });
     res.status(401).json({
       error: 'Authentication required. Please sign in before running AI analysis.',
+      code: 'AUTH_REQUIRED',
+      requestId,
     });
     return;
   }
 
   const token = header.slice('Bearer '.length).trim();
   if (!token) {
-    res.status(401).json({ error: 'Missing authentication token.' });
+    logSafeServerEvent('auth-verify', { requestId, code: 'AUTH_REQUIRED', status: 401 });
+    res.status(401).json({
+      error: 'Missing authentication token. Please sign in and retry.',
+      code: 'AUTH_REQUIRED',
+      requestId,
+    });
     return;
   }
 
@@ -68,9 +129,21 @@ const verifyAuthMiddleware = async (req: AuthenticatedRequest, res: Response, ne
     const decoded = await adminAuth.verifyIdToken(token);
     req.uid = decoded.uid;
     next();
-  } catch {
+  } catch (err: unknown) {
+    const fbCode =
+      typeof err === 'object' && err !== null && 'code' in err
+        ? String((err as { code?: unknown }).code || '')
+        : '';
+    const isExpired =
+      fbCode === 'auth/id-token-expired' || fbCode === 'auth/id-token-revoked';
+    const code = isExpired ? 'TOKEN_EXPIRED' : 'AUTH_REQUIRED';
+    logSafeServerEvent('auth-verify', { requestId, code, status: 401 });
     res.status(401).json({
-      error: 'Invalid or expired session token. Please sign in again.',
+      error: isExpired
+        ? 'Your session token has expired. Please sign in again and retry.'
+        : 'Invalid session token. Please sign in again.',
+      code,
+      requestId,
     });
   }
 };
@@ -255,9 +328,13 @@ const analysisSchema = {
   ],
 };
 
+const VALID_PROJECT_ID_RE = /^[a-zA-Z0-9_-]{1,128}$/;
+
 app.get('/api/health', (_req: Request, res: Response) => {
   res.json({
     ok: true,
+    firebaseProjectId: firebaseProjectId || null,
+    firestoreDatabaseId,
     geminiConfigured: Boolean(process.env.GEMINI_API_KEY),
     authConfigured: Boolean(adminAuth),
     defaultVoicePipeline: process.env.GEMINI_API_KEY ? 'gemini-browser-voice' : 'browser-voice-only',
@@ -269,12 +346,31 @@ app.get('/api/health', (_req: Request, res: Response) => {
 
 app.use('/api/voice', createVoiceRouter({ verifyAuthMiddleware, getGeminiClient, getAudioGeminiClient }));
 
-app.post('/api/analyze', verifyAuthMiddleware, async (req: AuthenticatedRequest, res: Response) => {
+async function handleAnalyzeRequest(req: AuthenticatedRequest, res: Response) {
+  const requestId = req.requestId || generateRequestId();
+  const rawProjectId =
+    typeof req.params?.id === 'string' && req.params.id.trim()
+      ? req.params.id.trim()
+      : typeof req.body?.projectId === 'string' && req.body.projectId.trim()
+        ? req.body.projectId.trim()
+        : undefined;
+
+  if (rawProjectId && !VALID_PROJECT_ID_RE.test(rawProjectId)) {
+    res.status(400).json({
+      error: 'Invalid project identifier format.',
+      code: 'PROJECT_NOT_FOUND',
+      requestId,
+    });
+    return;
+  }
+
   const { message, title, projectType } = req.body ?? {};
 
   if (typeof message !== 'string' || message.trim().length < 15) {
     res.status(400).json({
       error: 'Please paste a client request with at least 15 characters before starting analysis.',
+      code: 'ANALYSIS_GENERATION_FAILED',
+      requestId,
     });
     return;
   }
@@ -282,14 +378,25 @@ app.post('/api/analyze', verifyAuthMiddleware, async (req: AuthenticatedRequest,
   if (message.length > 5000) {
     res.status(400).json({
       error: 'Client request exceeds the 5,000-character limit. Please trim and try again.',
+      code: 'ANALYSIS_GENERATION_FAILED',
+      requestId,
     });
     return;
   }
 
   const ai = getGeminiClient();
   if (!ai) {
+    logSafeServerEvent('analyze-request', {
+      requestId,
+      projectId: rawProjectId,
+      code: 'GEMINI_CONFIGURATION_ERROR',
+      status: 503,
+      hasUid: Boolean(req.uid),
+    });
     res.status(503).json({
       error: 'GEMINI_API_KEY is not configured on the server. Add it in Settings > Secrets to run live AI requirement analysis.',
+      code: 'GEMINI_CONFIGURATION_ERROR',
+      requestId,
     });
     return;
   }
@@ -336,7 +443,17 @@ app.post('/api/analyze', verifyAuthMiddleware, async (req: AuthenticatedRequest,
 
     const raw = interaction.output_text?.trim();
     if (!raw) {
-      res.status(502).json({ error: 'The analysis service returned an empty response. Please try again.' });
+      logSafeServerEvent('analyze-request', {
+        requestId,
+        projectId: rawProjectId,
+        code: 'ANALYSIS_GENERATION_FAILED',
+        status: 502,
+      });
+      res.status(502).json({
+        error: 'The analysis service returned an empty response. Please try again.',
+        code: 'ANALYSIS_GENERATION_FAILED',
+        requestId,
+      });
       return;
     }
 
@@ -369,27 +486,72 @@ app.post('/api/analyze', verifyAuthMiddleware, async (req: AuthenticatedRequest,
       });
     }
 
-    res.json({ result: parsed, meta: { verifiedAt: new Date().toISOString(), quoteVerification: 'strict' } });
+    logSafeServerEvent('analyze-request-ok', {
+      requestId,
+      projectId: rawProjectId,
+      status: 200,
+      hasUid: Boolean(req.uid),
+    });
+
+    res.json({
+      result: parsed,
+      meta: {
+        verifiedAt: new Date().toISOString(),
+        quoteVerification: 'strict',
+        requestId,
+        model: 'gemini-helium',
+      },
+    });
   } catch (err: unknown) {
     const messageErr = err instanceof Error ? err.message : 'Unexpected server error during analysis.';
-    console.error('[/api/analyze] Gemini API error:', messageErr);
-    if (messageErr.includes('API_KEY_INVALID') || messageErr.includes('PERMISSION_DENIED') || messageErr.includes('403')) {
-      res.status(403).json({
+    if (
+      messageErr.includes('API_KEY_INVALID') ||
+      messageErr.includes('PERMISSION_DENIED') ||
+      messageErr.includes('403')
+    ) {
+      logSafeServerEvent('analyze-request', {
+        requestId,
+        projectId: rawProjectId,
+        code: 'GEMINI_CONFIGURATION_ERROR',
+        status: 503,
+      });
+      res.status(503).json({
         error: 'Gemini API authentication failed. Please verify GEMINI_API_KEY in Settings > Secrets.',
+        code: 'GEMINI_CONFIGURATION_ERROR',
+        requestId,
       });
       return;
     }
     if (messageErr.includes('RESOURCE_EXHAUSTED') || messageErr.includes('429')) {
+      logSafeServerEvent('analyze-request', {
+        requestId,
+        projectId: rawProjectId,
+        code: 'GEMINI_QUOTA_EXCEEDED',
+        status: 429,
+      });
       res.status(429).json({
-        error: 'Gemini API quota exceeded. Please wait a moment and retry, or check your billing plan in Settings > Secrets.',
+        error: 'Gemini API quota exceeded. Please wait a moment and retry.',
+        code: 'GEMINI_QUOTA_EXCEEDED',
+        requestId,
       });
       return;
     }
+    logSafeServerEvent('analyze-request', {
+      requestId,
+      projectId: rawProjectId,
+      code: 'ANALYSIS_GENERATION_FAILED',
+      status: 502,
+    });
     res.status(502).json({
-      error: `Unable to complete AI analysis: ${messageErr}`,
+      error: 'Unable to complete AI analysis right now. Please retry.',
+      code: 'ANALYSIS_GENERATION_FAILED',
+      requestId,
     });
   }
-});
+}
+
+app.post('/api/analyze', verifyAuthMiddleware, handleAnalyzeRequest);
+app.post('/api/projects/:id/analyze', verifyAuthMiddleware, handleAnalyzeRequest);
 
 async function startServer() {
   const isProd = process.env.NODE_ENV === 'production';

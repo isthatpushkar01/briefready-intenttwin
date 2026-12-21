@@ -1,4 +1,4 @@
-import { AlertCircle, RotateCcw, ArrowLeft, XCircle, FilePlus2 } from 'lucide-react';
+import { AlertCircle, RotateCcw, ArrowLeft, XCircle, FilePlus2, CloudCheck, HardDrive, CloudOff } from 'lucide-react';
 import { WorkspaceLayout } from '../components/WorkspaceLayout';
 import { ActionButton } from '../components/MotionPrimitives';
 import { SpeedLoader } from '../components/SpeedLoader';
@@ -12,6 +12,35 @@ export function ProcessingScreen() {
   const isIdle = analysisState.status === 'idle';
   const title = analysisState.pendingInput?.title?.trim() || 'Client Project Request';
   const preservedMessage = analysisState.pendingInput?.message || '';
+  const hasCachedResult = Boolean(analysisState.cachedResult);
+
+  const stageLabel =
+    analysisState.stage === 'saving_draft'
+      ? 'Saving draft project to cloud…'
+      : analysisState.stage === 'saving_results'
+        ? 'Saving structured brief to cloud…'
+        : 'Analyzing your request…';
+
+  const saveStatusMeta =
+    analysisState.saveStatus === 'cloud'
+      ? {
+          label: 'Saved to cloud',
+          className: 'text-confirmed',
+          Icon: CloudCheck,
+        }
+      : analysisState.saveStatus === 'local'
+        ? {
+            label: 'Draft saved on this device',
+            className: 'text-unclear',
+            Icon: HardDrive,
+          }
+        : {
+            label: 'Not saved to cloud',
+            className: 'text-missing',
+            Icon: CloudOff,
+          };
+
+  const StatusIcon = saveStatusMeta.Icon;
 
   return (
     <WorkspaceLayout breadcrumb="Analyzing Request">
@@ -42,12 +71,16 @@ export function ProcessingScreen() {
             </div>
 
             {/* Dedicated, centered, relative, isolated, overflow-hidden Uiverse SpeedLoader stage */}
-            <SpeedLoader statusText="Analyzing your request…" />
+            <SpeedLoader statusText={stageLabel} />
 
             {preservedMessage && (
               <div className="p-4 rounded-2xl border border-outline bg-surface">
-                <div className="text-xs font-semibold text-navy mb-1.5">
-                  Submitted Request
+                <div className="flex items-center justify-between gap-2 text-xs mb-1.5">
+                  <span className="font-semibold text-navy">Submitted Request</span>
+                  <span className={`inline-flex items-center gap-1 font-semibold ${saveStatusMeta.className}`}>
+                    <StatusIcon className="w-3.5 h-3.5" />
+                    {saveStatusMeta.label}
+                  </span>
                 </div>
                 <p className="text-xs sm:text-sm text-on-surface-muted leading-relaxed whitespace-pre-line line-clamp-6">
                   {preservedMessage}
@@ -56,7 +89,7 @@ export function ProcessingScreen() {
             )}
 
             <p className="text-xs text-on-surface-muted text-center">
-              Results open immediately when the server completes your request. No progress is fabricated.
+              Results open immediately when the server completes and saves your request. No progress is fabricated.
             </p>
           </section>
         )}
@@ -68,12 +101,17 @@ export function ProcessingScreen() {
                 <AlertCircle className="w-6 h-6" />
               </div>
               <h1 className="font-display font-bold text-xl sm:text-2xl text-navy">
-                Analysis could not be completed
+                {hasCachedResult ? 'Analysis generated, save failed' : 'Analysis could not be completed'}
               </h1>
               <p className="mt-2 text-sm text-on-surface-muted leading-relaxed">
                 {analysisState.errorMessage ||
-                  'The request could not be completed. Your original client input has been preserved safely below.'}
+                  'The request could not be completed. Your original client input has been preserved below.'}
               </p>
+              {analysisState.errorCode && (
+                <p className="mt-2 text-[11px] font-mono text-on-surface-muted">
+                  Reference code: {analysisState.errorCode}
+                </p>
+              )}
 
               <div className="mt-6 flex flex-wrap items-center gap-3">
                 <ActionButton
@@ -82,7 +120,7 @@ export function ProcessingScreen() {
                   className="inline-flex items-center gap-2 px-5 py-2.5 rounded-xl bg-navy text-white text-sm font-semibold hover:bg-primary"
                 >
                   <RotateCcw className="w-4 h-4" />
-                  Retry Analysis
+                  {hasCachedResult ? 'Retry Saving Results' : 'Retry Analysis'}
                 </ActionButton>
                 <ActionButton
                   onClick={() => navigate('analyzer')}
@@ -96,9 +134,12 @@ export function ProcessingScreen() {
 
             {preservedMessage && (
               <div className="p-5 rounded-2xl bg-white border border-outline">
-                <div className="flex items-center justify-between text-xs mb-2">
+                <div className="flex flex-wrap items-center justify-between gap-2 text-xs mb-2">
                   <span className="font-semibold text-navy">Preserved Client Request</span>
-                  <span className="text-confirmed font-semibold">Saved Safely</span>
+                  <span className={`inline-flex items-center gap-1 font-semibold ${saveStatusMeta.className}`}>
+                    <StatusIcon className="w-3.5 h-3.5" />
+                    {saveStatusMeta.label}
+                  </span>
                 </div>
                 <p className="text-sm text-on-surface-muted leading-relaxed whitespace-pre-line">
                   {preservedMessage}
