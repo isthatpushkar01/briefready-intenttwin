@@ -1,0 +1,937 @@
+rules_version = '2';
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // Global safety net: default deny everything
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // ─── Primitive Helpers ───────────────────────────────────────────────────
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isOwnerUid(uid) {
+      return isSignedIn() && request.auth.uid == uid;
+    }
+
+    function isValidStr(val, minLen, maxLen) {
+      return val is string && val.size() >= minLen && val.size() <= maxLen;
+    }
+
+    function isBoundedStringList(arr, maxLen) {
+      return arr is list && arr.size() <= maxLen && (arr.size() == 0 || arr[0] is string);
+    }
+
+    function isBoundedMapList(arr, maxLen) {
+      return arr is list && arr.size() <= maxLen && (arr.size() == 0 || arr[0] is map);
+    }
+
+    function projectPath(projectId) {
+      return /databases/$(database)/documents/projects/$(projectId);
+    }
+
+    function memberPath(projectId, uid) {
+      return /databases/$(database)/documents/projects/$(projectId)/members/$(uid);
+    }
+
+    function scenarioPath(projectId, scenarioId) {
+      return /databases/$(database)/documents/projects/$(projectId)/scenarios/$(scenarioId);
+    }
+
+    function decisionPath(projectId, decisionId) {
+      return /databases/$(database)/documents/projects/$(projectId)/decisions/$(decisionId);
+    }
+
+    function isProjectOwner(projectId) {
+      return isSignedIn() && exists(projectPath(projectId)) && get(projectPath(projectId)).data.ownerId == request.auth.uid;
+    }
+
+    function isProjectMember(projectId) {
+      return isSignedIn() && (
+        exists(memberPath(projectId, request.auth.uid)) ||
+        (exists(projectPath(projectId)) && get(projectPath(projectId)).data.ownerId == request.auth.uid)
+      );
+    }
+
+    function memberRole(projectId) {
+      return get(memberPath(projectId, request.auth.uid)).data.role;
+    }
+
+    function canActAsStakeholderRole(projectId, role) {
+      return isSignedIn() && (
+        (exists(memberPath(projectId, request.auth.uid)) && (
+          memberRole(projectId) == role ||
+          (memberRole(projectId) == 'owner' && role == 'developer')
+        ))
+      );
+    }
+
+    function otherStakeholderRole(role) {
+      return role == 'client' ? 'developer' : 'client';
+    }
+
+    // ─── Validation Blueprints ───────────────────────────────────────────────
+    function isValidProfile(data, userId) {
+      return data.keys().hasAll(['uid', 'name', 'email', 'role', 'themePreference', 'conflictAlerts', 'clarificationResponses', 'onboardingCompleted', 'createdAt', 'updatedAt'])
+        && data.keys().hasOnly(['uid', 'name', 'email', 'role', 'avatarDataUrl', 'themePreference', 'conflictAlerts', 'clarificationResponses', 'onboardingCompleted', 'createdAt', 'updatedAt'])
+        && data.uid == userId
+        && isValidStr(data.name, 1, 120)
+        && isValidStr(data.email, 3, 200)
+        && data.role in ['Freelancer', 'Developer', 'Client', 'Agency', 'Student', 'Project Manager']
+        && (!('avatarDataUrl' in data) || isValidStr(data.avatarDataUrl, 0, 120000))
+        && data.themePreference in ['light', 'dark']
+        && data.conflictAlerts is bool
+        && data.clarificationResponses is bool
+        && data.onboardingCompleted is bool
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidNotification(data, notifId) {
+      return data.keys().hasAll(['id', 'userId', 'projectId', 'type', 'title', 'message', 'targetRoute', 'read', 'createdAt'])
+        && data.keys().hasOnly(['id', 'userId', 'projectId', 'type', 'title', 'message', 'targetRoute', 'read', 'createdAt'])
+        && data.id == notifId
+        && isValidId(data.userId)
+        && isValidStr(data.projectId, 0, 128)
+        && data.type in ['analysis_complete', 'clarification_answered', 'invite_created', 'invite_accepted', 'response_submitted', 'conflict_detected', 'decision_approved', 'brief_saved']
+        && isValidStr(data.title, 1, 160)
+        && isValidStr(data.message, 1, 600)
+        && isValidStr(data.targetRoute, 0, 64)
+        && data.read is bool
+        && data.createdAt is timestamp;
+    }
+
+    function isValidProject(data, projectId) {
+      return data.keys().hasAll(['id', 'ownerId', 'name', 'type', 'senderName', 'clientEmail', 'clientMessage', 'status', 'memberUids', 'createdAt', 'updatedAt'])
+        && data.keys().hasOnly(['id', 'ownerId', 'name', 'type', 'senderName', 'clientEmail', 'clientMessage', 'status', 'memberUids', 'createdAt', 'updatedAt'])
+        && data.id == projectId
+        && isValidId(data.ownerId)
+        && isValidStr(data.name, 1, 180)
+        && data.type in ['Website Development', 'Mobile Application', 'E-commerce Platform', 'UI/UX Design', 'Appointment Booking', 'Custom Dashboard']
+        && isValidStr(data.senderName, 1, 160)
+        && isValidStr(data.clientEmail, 0, 200)
+        && isValidStr(data.clientMessage, 1, 10000)
+        && data.status in ['Conflict Detected', 'In Review', 'Brief Ready']
+        && isBoundedStringList(data.memberUids, 20)
+        && data.memberUids.size() >= 1
+        && data.ownerId in data.memberUids
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidMember(data, projectId, memberUid) {
+      return data.keys().hasAll(['uid', 'projectId', 'role', 'displayName', 'inviteToken', 'joinedAt'])
+        && data.keys().hasOnly(['uid', 'projectId', 'role', 'displayName', 'inviteToken', 'joinedAt'])
+        && data.uid == memberUid
+        && data.projectId == projectId
+        && data.role in ['owner', 'client', 'developer', 'collaborator']
+        && isValidStr(data.displayName, 1, 120)
+        && isValidStr(data.inviteToken, 0, 128)
+        && data.joinedAt is timestamp;
+    }
+
+    function invitePath(token) {
+      return /databases/$(database)/documents/invitations/$(token);
+    }
+
+    function isValidInvitation(data, token) {
+      return data.keys().hasAll(['token', 'projectId', 'projectName', 'ownerId', 'role', 'invitedEmail', 'status', 'acceptedByUid', 'expiresAt', 'createdAt', 'updatedAt'])
+        && data.keys().hasOnly(['token', 'projectId', 'projectName', 'ownerId', 'role', 'invitedEmail', 'status', 'acceptedByUid', 'expiresAt', 'createdAt', 'updatedAt'])
+        && data.token == token
+        && isValidId(data.projectId)
+        && isValidStr(data.projectName, 1, 180)
+        && isValidId(data.ownerId)
+        && data.role in ['client', 'developer']
+        && isValidStr(data.invitedEmail, 0, 200)
+        && data.status in ['active', 'accepted', 'revoked']
+        && isValidStr(data.acceptedByUid, 0, 128)
+        && data.expiresAt is timestamp
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidRequirement(data, projectId, reqId) {
+      return data.keys().hasAll(['id', 'projectId', 'ownerId', 'title', 'classification', 'category', 'quote', 'evidenceContext', 'explanation', 'needsReview', 'sortOrder', 'createdAt', 'updatedAt'])
+        && data.keys().hasOnly(['id', 'projectId', 'ownerId', 'title', 'classification', 'category', 'quote', 'evidenceContext', 'explanation', 'needsReview', 'sortOrder', 'createdAt', 'updatedAt'])
+        && data.id == reqId
+        && data.projectId == projectId
+        && isValidId(data.ownerId)
+        && isValidStr(data.title, 1, 240)
+        && data.classification in ['confirmed', 'unclear', 'missing', 'excluded']
+        && data.category in ['Deliverables', 'Features', 'Design', 'Deadline', 'Content', 'Responsibilities', 'Constraints', 'Acceptance Criteria']
+        && isValidStr(data.quote, 0, 2000)
+        && isValidStr(data.evidenceContext, 0, 600)
+        && isValidStr(data.explanation, 0, 1500)
+        && data.needsReview is bool
+        && data.sortOrder is number
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidClarification(data, projectId, qId) {
+      return data.keys().hasAll(['id', 'projectId', 'ownerId', 'relatedReqId', 'relatedReq', 'priority', 'question', 'reason', 'answer', 'answered', 'answeredByUid', 'selected', 'sortOrder', 'createdAt', 'updatedAt'])
+        && data.keys().hasOnly(['id', 'projectId', 'ownerId', 'relatedReqId', 'relatedReq', 'priority', 'question', 'reason', 'answer', 'answered', 'answeredByUid', 'selected', 'sortOrder', 'createdAt', 'updatedAt'])
+        && data.id == qId
+        && data.projectId == projectId
+        && isValidId(data.ownerId)
+        && isValidStr(data.relatedReqId, 0, 128)
+        && isValidStr(data.relatedReq, 1, 240)
+        && data.priority in ['high', 'medium', 'low']
+        && isValidStr(data.question, 1, 1200)
+        && isValidStr(data.reason, 0, 1000)
+        && isValidStr(data.answer, 0, 3000)
+        && data.answered is bool
+        && isValidStr(data.answeredByUid, 0, 128)
+        && data.selected is bool
+        && data.sortOrder is number
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidScenario(data, projectId, scenarioId) {
+      return data.keys().hasAll(['id', 'projectId', 'ownerId', 'category', 'quote', 'question', 'options', 'scopeImplications', 'clientSubmitted', 'devSubmitted', 'revealed', 'sortOrder', 'createdAt', 'updatedAt'])
+        && data.keys().hasOnly(['id', 'projectId', 'ownerId', 'category', 'quote', 'question', 'options', 'scopeImplications', 'clientSubmitted', 'devSubmitted', 'revealed', 'sortOrder', 'createdAt', 'updatedAt'])
+        && data.id == scenarioId
+        && data.projectId == projectId
+        && isValidId(data.ownerId)
+        && isValidStr(data.category, 1, 120)
+        && isValidStr(data.quote, 0, 2000)
+        && isValidStr(data.question, 1, 1000)
+        && isBoundedMapList(data.options, 6)
+        && isValidStr(data.scopeImplications, 0, 1500)
+        && data.clientSubmitted is bool
+        && data.devSubmitted is bool
+        && data.revealed is bool
+        && data.sortOrder is number
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidStakeholderResponse(data, projectId, scenarioId, role) {
+      return data.keys().hasAll(['id', 'projectId', 'scenarioId', 'role', 'authorUid', 'optionId', 'note', 'submittedAt', 'updatedAt'])
+        && data.keys().hasOnly(['id', 'projectId', 'scenarioId', 'role', 'authorUid', 'optionId', 'note', 'submittedAt', 'updatedAt'])
+        && data.id == role
+        && data.projectId == projectId
+        && data.scenarioId == scenarioId
+        && data.role in ['client', 'developer']
+        && data.role == role
+        && data.authorUid == request.auth.uid
+        && isValidStr(data.optionId, 1, 128)
+        && isValidStr(data.note, 0, 1000)
+        && data.submittedAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidDecision(data, projectId, decisionId) {
+      return data.keys().hasAll(['id', 'projectId', 'ownerId', 'scenarioId', 'proposedDecision', 'givenText', 'whenText', 'thenText', 'version', 'status', 'clientApprovedBy', 'devApprovedBy', 'clientApprovedVersion', 'devApprovedVersion', 'createdAt', 'updatedAt'])
+        && data.keys().hasOnly(['id', 'projectId', 'ownerId', 'scenarioId', 'proposedDecision', 'givenText', 'whenText', 'thenText', 'version', 'status', 'clientApprovedBy', 'devApprovedBy', 'clientApprovedVersion', 'devApprovedVersion', 'createdAt', 'updatedAt'])
+        && data.id == decisionId
+        && data.projectId == projectId
+        && isValidId(data.ownerId)
+        && isValidStr(data.scenarioId, 1, 128)
+        && isValidStr(data.proposedDecision, 0, 2000)
+        && isValidStr(data.givenText, 0, 1000)
+        && isValidStr(data.whenText, 0, 1000)
+        && isValidStr(data.thenText, 0, 1000)
+        && data.version is number
+        && data.version >= 1
+        && data.status in ['pending', 'approved']
+        && isValidStr(data.clientApprovedBy, 0, 128)
+        && isValidStr(data.devApprovedBy, 0, 128)
+        && (data.clientApprovedBy == '' || data.devApprovedBy == '' || data.clientApprovedBy != data.devApprovedBy)
+        && data.clientApprovedVersion is number
+        && data.devApprovedVersion is number
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidDecisionApproval(data, projectId, decisionId, role) {
+      return data.keys().hasAll(['id', 'projectId', 'decisionId', 'role', 'approverUid', 'decisionVersion', 'approved', 'approvedAt'])
+        && data.keys().hasOnly(['id', 'projectId', 'decisionId', 'role', 'approverUid', 'decisionVersion', 'approved', 'approvedAt'])
+        && data.id == role
+        && data.projectId == projectId
+        && data.decisionId == decisionId
+        && data.role in ['client', 'developer']
+        && data.role == role
+        && data.approverUid == request.auth.uid
+        && data.decisionVersion is number
+        && data.decisionVersion >= 1
+        && data.approved is bool
+        && data.approvedAt is timestamp;
+    }
+
+    function isValidBrief(data, projectId, briefId) {
+      return data.keys().hasAll(['id', 'projectId', 'ownerId', 'title', 'sections', 'version', 'updatedByUid', 'createdAt', 'updatedAt'])
+        && data.keys().hasOnly(['id', 'projectId', 'ownerId', 'title', 'sections', 'version', 'updatedByUid', 'createdAt', 'updatedAt'])
+        && data.id == briefId
+        && data.projectId == projectId
+        && isValidId(data.ownerId)
+        && isValidStr(data.title, 1, 180)
+        && isBoundedMapList(data.sections, 30)
+        && data.version is number
+        && data.version >= 1
+        && data.updatedByUid == request.auth.uid
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidBriefVersion(data, projectId, versionId) {
+      return data.keys().hasAll(['id', 'projectId', 'ownerId', 'version', 'label', 'title', 'sections', 'createdByUid', 'createdAt'])
+        && data.keys().hasOnly(['id', 'projectId', 'ownerId', 'version', 'label', 'title', 'sections', 'createdByUid', 'createdAt'])
+        && data.id == versionId
+        && data.projectId == projectId
+        && isValidId(data.ownerId)
+        && data.version is number
+        && data.version >= 1
+        && isValidStr(data.label, 1, 140)
+        && isValidStr(data.title, 1, 180)
+        && isBoundedMapList(data.sections, 30)
+        && data.createdByUid == request.auth.uid
+        && data.createdAt is timestamp;
+    }
+
+    function isValidDeliverable(data, projectId, deliverableId) {
+      return data.keys().hasAll(['id', 'projectId', 'ownerId', 'sectionId', 'text', 'checked', 'sortOrder', 'createdAt', 'updatedAt'])
+        && data.keys().hasOnly(['id', 'projectId', 'ownerId', 'sectionId', 'text', 'checked', 'sortOrder', 'createdAt', 'updatedAt'])
+        && data.id == deliverableId
+        && data.projectId == projectId
+        && isValidId(data.ownerId)
+        && isValidStr(data.sectionId, 1, 128)
+        && isValidStr(data.text, 1, 400)
+        && data.checked is bool
+        && data.sortOrder is number
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidVoicePreference(data, userId) {
+      return data.keys().hasAll(['uid', 'voiceId', 'voiceName', 'language', 'playbackSpeed', 'volume', 'enableAssistant', 'enableSpokenClarification', 'showLiveTranscript', 'retainAudio', 'updatedAt'])
+        && data.keys().hasOnly(['uid', 'voiceId', 'voiceName', 'ttsVoiceUri', 'speechLang', 'language', 'playbackSpeed', 'pitch', 'volume', 'enableAssistant', 'enableSpokenClarification', 'showLiveTranscript', 'retainAudio', 'updatedAt'])
+        && data.uid == userId
+        && isValidStr(data.voiceId, 0, 128)
+        && isValidStr(data.voiceName, 0, 120)
+        && (!('ttsVoiceUri' in data) || isValidStr(data.ttsVoiceUri, 0, 240))
+        && (!('speechLang' in data) || data.speechLang in ['en-IN', 'en-US', 'hi-IN'])
+        && data.language in ['en', 'hi', 'hinglish']
+        && data.playbackSpeed is number
+        && data.playbackSpeed >= 0.5
+        && data.playbackSpeed <= 2.5
+        && (!('pitch' in data) || (data.pitch is number && data.pitch >= 0.5 && data.pitch <= 2.0))
+        && data.volume is number
+        && data.volume >= 0
+        && data.volume <= 1
+        && data.enableAssistant is bool
+        && data.enableSpokenClarification is bool
+        && data.showLiveTranscript is bool
+        && data.retainAudio is bool
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidVoiceSession(data, sessionId) {
+      return data.keys().hasAll(['id', 'userId', 'projectId', 'mode', 'language', 'status', 'startedAt'])
+        && data.keys().hasOnly(['id', 'userId', 'projectId', 'mode', 'language', 'status', 'startedAt', 'endedAt'])
+        && data.id == sessionId
+        && data.userId == request.auth.uid
+        && isValidStr(data.projectId, 0, 128)
+        && data.mode in ['assistant', 'clarification', 'readback', 'intenttwin']
+        && data.language in ['en', 'hi', 'hinglish']
+        && data.status in ['active', 'ended', 'error']
+        && data.startedAt is timestamp
+        && (!('endedAt' in data) || data.endedAt is timestamp);
+    }
+
+    function isValidVoiceTranscript(data, transcriptId) {
+      return data.keys().hasAll(['id', 'userId', 'projectId', 'source', 'language', 'originalTranscript', 'editedTranscript', 'translation', 'fileName', 'mimeType', 'durationSec', 'speakers', 'createdAt', 'updatedAt'])
+        && data.keys().hasOnly(['id', 'userId', 'projectId', 'source', 'language', 'originalTranscript', 'editedTranscript', 'translation', 'fileName', 'mimeType', 'durationSec', 'speakers', 'createdAt', 'updatedAt'])
+        && data.id == transcriptId
+        && data.userId == request.auth.uid
+        && isValidStr(data.projectId, 0, 128)
+        && data.source in ['recording', 'upload', 'live']
+        && isValidStr(data.language, 0, 32)
+        && isValidStr(data.originalTranscript, 0, 20000)
+        && isValidStr(data.editedTranscript, 0, 20000)
+        && isValidStr(data.translation, 0, 20000)
+        && isValidStr(data.fileName, 0, 200)
+        && isValidStr(data.mimeType, 0, 120)
+        && data.durationSec is number
+        && data.durationSec >= 0
+        && isBoundedMapList(data.speakers, 20)
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidVoiceMessage(data, messageId) {
+      return data.keys().hasAll(['id', 'sessionId', 'userId', 'projectId', 'role', 'text', 'language', 'relatedReqId', 'proposedDecision', 'confirmed', 'createdAt'])
+        && data.keys().hasOnly(['id', 'sessionId', 'userId', 'projectId', 'role', 'text', 'language', 'relatedReqId', 'proposedDecision', 'confirmed', 'createdAt'])
+        && data.id == messageId
+        && isValidId(data.sessionId)
+        && data.userId == request.auth.uid
+        && isValidStr(data.projectId, 0, 128)
+        && data.role in ['user', 'assistant', 'system']
+        && isValidStr(data.text, 0, 6000)
+        && isValidStr(data.language, 0, 32)
+        && isValidStr(data.relatedReqId, 0, 128)
+        && isValidStr(data.proposedDecision, 0, 2000)
+        && data.confirmed is bool
+        && data.createdAt is timestamp;
+    }
+
+    function isValidAudioSummary(data, projectId, summaryId) {
+      return data.keys().hasAll(['id', 'projectId', 'ownerId', 'briefVersion', 'narrationType', 'voiceId', 'voiceName', 'language', 'narrationText', 'durationSec', 'cacheKey', 'outdated', 'createdAt', 'updatedAt'])
+        && data.keys().hasOnly(['id', 'projectId', 'ownerId', 'briefVersion', 'narrationType', 'voiceId', 'voiceName', 'language', 'narrationText', 'durationSec', 'cacheKey', 'outdated', 'createdAt', 'updatedAt'])
+        && data.id == summaryId
+        && data.projectId == projectId
+        && isValidId(data.ownerId)
+        && data.briefVersion is number
+        && data.briefVersion >= 1
+        && data.narrationType in ['quick', 'full']
+        && isValidStr(data.voiceId, 0, 128)
+        && isValidStr(data.voiceName, 0, 120)
+        && data.language in ['en', 'hi', 'hinglish']
+        && isValidStr(data.narrationText, 0, 16000)
+        && data.durationSec is number
+        && data.durationSec >= 0
+        && isValidStr(data.cacheKey, 0, 160)
+        && data.outdated is bool
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    // ─── Profiles (PII Isolated to Owner) ────────────────────────────────────
+    match /profiles/{userId} {
+      allow get: if isValidId(userId) && isOwnerUid(userId);
+      allow list: if false;
+      allow create: if isValidId(userId)
+        && isOwnerUid(userId)
+        && isValidProfile(incoming(), userId)
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+      allow update: if isValidId(userId)
+        && isOwnerUid(userId)
+        && isValidProfile(incoming(), userId)
+        && incoming().uid == existing().uid
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && incoming().diff(existing()).affectedKeys().hasOnly(['name', 'email', 'role', 'avatarDataUrl', 'themePreference', 'conflictAlerts', 'clarificationResponses', 'onboardingCompleted', 'updatedAt']);
+      allow delete: if isValidId(userId) && isOwnerUid(userId);
+    }
+
+    // ─── Notifications (Owner-Scoped, Event-Driven) ──────────────────────────
+    match /notifications/{notificationId} {
+      allow get: if isValidId(notificationId) && isOwnerUid(existing().userId);
+      allow list: if isSignedIn() && resource.data.userId == request.auth.uid;
+      allow create: if isValidId(notificationId)
+        && isSignedIn()
+        && isValidNotification(incoming(), notificationId)
+        && incoming().createdAt == request.time
+        && (
+          incoming().userId == request.auth.uid ||
+          (incoming().projectId != '' && isProjectMember(incoming().projectId))
+        );
+      allow update: if isValidId(notificationId)
+        && isOwnerUid(existing().userId)
+        && isValidNotification(incoming(), notificationId)
+        && incoming().id == existing().id
+        && incoming().userId == existing().userId
+        && incoming().createdAt == existing().createdAt
+        && incoming().diff(existing()).affectedKeys().hasOnly(['read']);
+      allow delete: if isValidId(notificationId) && isOwnerUid(existing().userId);
+    }
+
+    // ─── Invitations (Scoped, Expiring, Revocable Tokens) ────────────────────
+    match /invitations/{inviteToken} {
+      allow get: if isValidId(inviteToken) && isSignedIn() && inviteToken.size() >= 16;
+      allow list: if isSignedIn() && resource.data.ownerId == request.auth.uid;
+      allow create: if isValidId(inviteToken)
+        && inviteToken.size() >= 16
+        && isSignedIn()
+        && isValidInvitation(incoming(), inviteToken)
+        && incoming().ownerId == request.auth.uid
+        && incoming().status == 'active'
+        && incoming().acceptedByUid == ''
+        && incoming().expiresAt > request.time
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time
+        && isProjectOwner(incoming().projectId);
+      allow update: if isValidId(inviteToken)
+        && isSignedIn()
+        && isValidInvitation(incoming(), inviteToken)
+        && incoming().token == existing().token
+        && incoming().projectId == existing().projectId
+        && incoming().ownerId == existing().ownerId
+        && incoming().role == existing().role
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && (
+          // Action: Owner revokes invitation
+          (existing().ownerId == request.auth.uid
+            && existing().status == 'active'
+            && incoming().status == 'revoked'
+            && incoming().diff(existing()).affectedKeys().hasOnly(['status', 'updatedAt'])) ||
+          // Action: Authenticated recipient accepts valid unexpired invitation
+          (existing().status == 'active'
+            && existing().expiresAt > request.time
+            && incoming().status == 'accepted'
+            && incoming().acceptedByUid == request.auth.uid
+            && (existing().invitedEmail == '' || (request.auth.token.email_verified == true && request.auth.token.email.lower() == existing().invitedEmail.lower()))
+            && existsAfter(memberPath(existing().projectId, request.auth.uid))
+            && incoming().diff(existing()).affectedKeys().hasOnly(['status', 'acceptedByUid', 'updatedAt']))
+        );
+      allow delete: if isValidId(inviteToken) && isOwnerUid(existing().ownerId);
+    }
+
+    // ─── Projects & Subcollections ───────────────────────────────────────────
+    match /projects/{projectId} {
+      allow get: if isValidId(projectId)
+        && isSignedIn()
+        && (existing().ownerId == request.auth.uid || request.auth.uid in existing().memberUids);
+      allow list: if isSignedIn()
+        && (resource.data.ownerId == request.auth.uid || request.auth.uid in resource.data.memberUids);
+      allow create: if isValidId(projectId)
+        && isSignedIn()
+        && isValidProject(incoming(), projectId)
+        && incoming().ownerId == request.auth.uid
+        && incoming().memberUids.size() == 1
+        && incoming().memberUids[0] == request.auth.uid
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time
+        && existsAfter(memberPath(projectId, request.auth.uid));
+      allow update: if isValidId(projectId)
+        && isSignedIn()
+        && isValidProject(incoming(), projectId)
+        && incoming().id == existing().id
+        && incoming().ownerId == existing().ownerId
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && (
+          // Action: Owner updates project details or members
+          (existing().ownerId == request.auth.uid
+            && incoming().diff(existing()).affectedKeys().hasOnly(['name', 'type', 'senderName', 'clientEmail', 'clientMessage', 'status', 'memberUids', 'updatedAt'])) ||
+          // Action: Accepted stakeholder adds self to memberUids alongside member doc & consumed invite
+          (incoming().diff(existing()).affectedKeys().hasOnly(['memberUids', 'updatedAt'])
+            && request.auth.uid in incoming().memberUids
+            && !(request.auth.uid in existing().memberUids)
+            && incoming().memberUids.size() == existing().memberUids.size() + 1
+            && incoming().memberUids.hasAll(existing().memberUids)
+            && existsAfter(memberPath(projectId, request.auth.uid))
+            && getAfter(memberPath(projectId, request.auth.uid)).data.inviteToken.size() >= 16
+            && get(invitePath(getAfter(memberPath(projectId, request.auth.uid)).data.inviteToken)).data.status == 'active'
+            && get(invitePath(getAfter(memberPath(projectId, request.auth.uid)).data.inviteToken)).data.projectId == projectId
+            && getAfter(invitePath(getAfter(memberPath(projectId, request.auth.uid)).data.inviteToken)).data.status == 'accepted'
+            && getAfter(invitePath(getAfter(memberPath(projectId, request.auth.uid)).data.inviteToken)).data.acceptedByUid == request.auth.uid) ||
+          // Action: Member updates derived project status
+          (isProjectMember(projectId)
+            && incoming().diff(existing()).affectedKeys().hasOnly(['status', 'updatedAt']))
+        );
+      allow delete: if isValidId(projectId) && isOwnerUid(existing().ownerId);
+
+      // Members
+      match /members/{memberUid} {
+        allow get: if isValidId(projectId) && isValidId(memberUid) && isProjectMember(projectId);
+        allow list: if isValidId(projectId) && isProjectMember(projectId);
+        allow create: if isValidId(projectId) && isValidId(memberUid)
+          && isSignedIn()
+          && isValidMember(incoming(), projectId, memberUid)
+          && incoming().joinedAt == request.time
+          && (
+            // Owner bootstrapping self on project create
+            (memberUid == request.auth.uid
+              && incoming().role == 'owner'
+              && getAfter(projectPath(projectId)).data.ownerId == request.auth.uid) ||
+            // Owner adding collaborator
+            (isProjectOwner(projectId) && incoming().role != 'owner') ||
+            // User joining themselves as client/developer MUST atomically consume a valid active invitation
+            (memberUid == request.auth.uid
+              && incoming().role in ['client', 'developer']
+              && incoming().inviteToken.size() >= 16
+              && isValidId(incoming().inviteToken)
+              && exists(invitePath(incoming().inviteToken))
+              && get(invitePath(incoming().inviteToken)).data.status == 'active'
+              && get(invitePath(incoming().inviteToken)).data.projectId == projectId
+              && get(invitePath(incoming().inviteToken)).data.role == incoming().role
+              && get(invitePath(incoming().inviteToken)).data.expiresAt > request.time
+              && getAfter(invitePath(incoming().inviteToken)).data.status == 'accepted'
+              && getAfter(invitePath(incoming().inviteToken)).data.acceptedByUid == request.auth.uid
+              && request.auth.uid in getAfter(projectPath(projectId)).data.memberUids)
+          );
+        allow update: if isValidId(projectId) && isValidId(memberUid)
+          && isProjectOwner(projectId)
+          && isValidMember(incoming(), projectId, memberUid)
+          && incoming().uid == existing().uid
+          && incoming().projectId == existing().projectId
+          && incoming().joinedAt == existing().joinedAt
+          && existing().role != 'owner'
+          && incoming().diff(existing()).affectedKeys().hasOnly(['role', 'displayName']);
+        allow delete: if isValidId(projectId) && isValidId(memberUid)
+          && (isProjectOwner(projectId) || isOwnerUid(memberUid))
+          && existing().role != 'owner';
+      }
+
+      // Requirements
+      match /requirements/{reqId} {
+        allow get: if isValidId(projectId) && isValidId(reqId) && isProjectMember(projectId);
+        allow list: if isValidId(projectId) && isProjectMember(projectId);
+        allow create: if isValidId(projectId) && isValidId(reqId)
+          && isProjectOwner(projectId)
+          && isValidRequirement(incoming(), projectId, reqId)
+          && incoming().ownerId == request.auth.uid
+          && incoming().createdAt == request.time
+          && incoming().updatedAt == request.time;
+        allow update: if isValidId(projectId) && isValidId(reqId)
+          && isProjectOwner(projectId)
+          && isValidRequirement(incoming(), projectId, reqId)
+          && incoming().id == existing().id
+          && incoming().projectId == existing().projectId
+          && incoming().ownerId == existing().ownerId
+          && incoming().createdAt == existing().createdAt
+          && incoming().updatedAt == request.time
+          && incoming().diff(existing()).affectedKeys().hasOnly(['title', 'classification', 'category', 'quote', 'evidenceContext', 'explanation', 'needsReview', 'sortOrder', 'updatedAt']);
+        allow delete: if isValidId(projectId) && isValidId(reqId) && isProjectOwner(projectId);
+      }
+
+      // Clarification Questions
+      match /clarifications/{qId} {
+        allow get: if isValidId(projectId) && isValidId(qId) && isProjectMember(projectId);
+        allow list: if isValidId(projectId) && isProjectMember(projectId);
+        allow create: if isValidId(projectId) && isValidId(qId)
+          && isProjectOwner(projectId)
+          && isValidClarification(incoming(), projectId, qId)
+          && incoming().ownerId == request.auth.uid
+          && incoming().createdAt == request.time
+          && incoming().updatedAt == request.time;
+        allow update: if isValidId(projectId) && isValidId(qId)
+          && isSignedIn()
+          && isValidClarification(incoming(), projectId, qId)
+          && incoming().id == existing().id
+          && incoming().projectId == existing().projectId
+          && incoming().ownerId == existing().ownerId
+          && incoming().createdAt == existing().createdAt
+          && incoming().updatedAt == request.time
+          && (
+            (isProjectOwner(projectId)
+              && incoming().diff(existing()).affectedKeys().hasOnly(['relatedReqId', 'relatedReq', 'priority', 'question', 'reason', 'answer', 'answered', 'answeredByUid', 'selected', 'sortOrder', 'updatedAt'])) ||
+            (isProjectMember(projectId)
+              && incoming().answeredByUid == request.auth.uid
+              && incoming().diff(existing()).affectedKeys().hasOnly(['answer', 'answered', 'answeredByUid', 'updatedAt']))
+          );
+        allow delete: if isValidId(projectId) && isValidId(qId) && isProjectOwner(projectId);
+      }
+
+      // IntentTwin Scenarios (blind flags only, answers isolated below)
+      match /scenarios/{scenarioId} {
+        allow get: if isValidId(projectId) && isValidId(scenarioId) && isProjectMember(projectId);
+        allow list: if isValidId(projectId) && isProjectMember(projectId);
+        allow create: if isValidId(projectId) && isValidId(scenarioId)
+          && isProjectOwner(projectId)
+          && isValidScenario(incoming(), projectId, scenarioId)
+          && incoming().ownerId == request.auth.uid
+          && incoming().clientSubmitted == false
+          && incoming().devSubmitted == false
+          && incoming().revealed == false
+          && incoming().createdAt == request.time
+          && incoming().updatedAt == request.time;
+        allow update: if isValidId(projectId) && isValidId(scenarioId)
+          && isSignedIn()
+          && isValidScenario(incoming(), projectId, scenarioId)
+          && incoming().id == existing().id
+          && incoming().projectId == existing().projectId
+          && incoming().ownerId == existing().ownerId
+          && incoming().createdAt == existing().createdAt
+          && incoming().updatedAt == request.time
+          && (
+            // Owner resets or edits scenario
+            (isProjectOwner(projectId)
+              && incoming().diff(existing()).affectedKeys().hasOnly(['category', 'quote', 'question', 'options', 'scopeImplications', 'clientSubmitted', 'devSubmitted', 'revealed', 'sortOrder', 'updatedAt'])) ||
+            // Member updates submission flag when writing their own response
+            (isProjectMember(projectId)
+              && incoming().diff(existing()).affectedKeys().hasOnly(['clientSubmitted', 'devSubmitted', 'revealed', 'updatedAt'])
+              && (!incoming().revealed || (incoming().clientSubmitted && incoming().devSubmitted)))
+          );
+        allow delete: if isValidId(projectId) && isValidId(scenarioId) && isProjectOwner(projectId);
+
+        // Blind Stakeholder Responses
+        match /responses/{role} {
+          allow get: if isValidId(projectId) && isValidId(scenarioId) && isValidId(role)
+            && role in ['client', 'developer']
+            && isProjectMember(projectId)
+            && (
+              existing().authorUid == request.auth.uid ||
+              (get(scenarioPath(projectId, scenarioId)).data.clientSubmitted == true
+                && get(scenarioPath(projectId, scenarioId)).data.devSubmitted == true)
+            );
+          allow list: if isValidId(projectId) && isValidId(scenarioId)
+            && isProjectMember(projectId)
+            && (
+              resource.data.authorUid == request.auth.uid ||
+              (get(scenarioPath(projectId, scenarioId)).data.clientSubmitted == true
+                && get(scenarioPath(projectId, scenarioId)).data.devSubmitted == true)
+            );
+          allow create: if isValidId(projectId) && isValidId(scenarioId) && isValidId(role)
+            && role in ['client', 'developer']
+            && canActAsStakeholderRole(projectId, role)
+            && isValidStakeholderResponse(incoming(), projectId, scenarioId, role)
+            && incoming().submittedAt == request.time
+            && incoming().updatedAt == request.time
+            && (!exists(/databases/$(database)/documents/projects/$(projectId)/scenarios/$(scenarioId)/responses/$(otherStakeholderRole(role)))
+              || get(/databases/$(database)/documents/projects/$(projectId)/scenarios/$(scenarioId)/responses/$(otherStakeholderRole(role))).data.authorUid != request.auth.uid);
+          allow update: if isValidId(projectId) && isValidId(scenarioId) && isValidId(role)
+            && role in ['client', 'developer']
+            && isOwnerUid(existing().authorUid)
+            && canActAsStakeholderRole(projectId, role)
+            && isValidStakeholderResponse(incoming(), projectId, scenarioId, role)
+            && incoming().id == existing().id
+            && incoming().projectId == existing().projectId
+            && incoming().scenarioId == existing().scenarioId
+            && incoming().role == existing().role
+            && incoming().authorUid == existing().authorUid
+            && incoming().submittedAt == existing().submittedAt
+            && incoming().updatedAt == request.time
+            && incoming().diff(existing()).affectedKeys().hasOnly(['optionId', 'note', 'updatedAt']);
+          allow delete: if isValidId(projectId) && isValidId(scenarioId) && isValidId(role)
+            && (isProjectOwner(projectId) || isOwnerUid(existing().authorUid));
+        }
+      }
+
+      // Decisions (Versioned Shared Resolutions)
+      match /decisions/{decisionId} {
+        allow get: if isValidId(projectId) && isValidId(decisionId) && isProjectMember(projectId);
+        allow list: if isValidId(projectId) && isProjectMember(projectId);
+        allow create: if isValidId(projectId) && isValidId(decisionId)
+          && isProjectOwner(projectId)
+          && isValidDecision(incoming(), projectId, decisionId)
+          && incoming().ownerId == request.auth.uid
+          && incoming().version == 1
+          && incoming().status == 'pending'
+          && incoming().clientApprovedBy == ''
+          && incoming().devApprovedBy == ''
+          && incoming().createdAt == request.time
+          && incoming().updatedAt == request.time;
+        allow update: if isValidId(projectId) && isValidId(decisionId)
+          && isSignedIn()
+          && isValidDecision(incoming(), projectId, decisionId)
+          && incoming().id == existing().id
+          && incoming().projectId == existing().projectId
+          && incoming().ownerId == existing().ownerId
+          && incoming().scenarioId == existing().scenarioId
+          && incoming().createdAt == existing().createdAt
+          && incoming().updatedAt == request.time
+          && (
+            // Action: Owner edits proposed resolution — MUST bump version and clear approvals
+            (isProjectOwner(projectId)
+              && incoming().version == existing().version + 1
+              && incoming().status == 'pending'
+              && incoming().clientApprovedBy == ''
+              && incoming().devApprovedBy == ''
+              && incoming().clientApprovedVersion == 0
+              && incoming().devApprovedVersion == 0
+              && incoming().diff(existing()).affectedKeys().hasOnly(['proposedDecision', 'givenText', 'whenText', 'thenText', 'version', 'status', 'clientApprovedBy', 'devApprovedBy', 'clientApprovedVersion', 'devApprovedVersion', 'updatedAt'])) ||
+            // Action: Client approves current version (cannot match devApprovedBy)
+            (canActAsStakeholderRole(projectId, 'client')
+              && incoming().version == existing().version
+              && incoming().clientApprovedBy == request.auth.uid
+              && incoming().clientApprovedVersion == existing().version
+              && incoming().devApprovedBy != request.auth.uid
+              && incoming().status == ((incoming().devApprovedVersion == existing().version && incoming().devApprovedBy != '') ? 'approved' : 'pending')
+              && incoming().diff(existing()).affectedKeys().hasOnly(['clientApprovedBy', 'clientApprovedVersion', 'status', 'updatedAt'])) ||
+            // Action: Developer approves current version (cannot match clientApprovedBy)
+            (canActAsStakeholderRole(projectId, 'developer')
+              && incoming().version == existing().version
+              && incoming().devApprovedBy == request.auth.uid
+              && incoming().devApprovedVersion == existing().version
+              && incoming().clientApprovedBy != request.auth.uid
+              && incoming().status == ((incoming().clientApprovedVersion == existing().version && incoming().clientApprovedBy != '') ? 'approved' : 'pending')
+              && incoming().diff(existing()).affectedKeys().hasOnly(['devApprovedBy', 'devApprovedVersion', 'status', 'updatedAt']))
+          );
+        allow delete: if isValidId(projectId) && isValidId(decisionId) && isProjectOwner(projectId);
+
+        // Role-Bound Approvals
+        match /approvals/{role} {
+          allow get: if isValidId(projectId) && isValidId(decisionId) && isValidId(role)
+            && role in ['client', 'developer']
+            && isProjectMember(projectId);
+          allow list: if isValidId(projectId) && isValidId(decisionId) && isProjectMember(projectId);
+          allow create, update: if isValidId(projectId) && isValidId(decisionId) && isValidId(role)
+            && role in ['client', 'developer']
+            && canActAsStakeholderRole(projectId, role)
+            && isValidDecisionApproval(incoming(), projectId, decisionId, role)
+            && incoming().decisionVersion == get(decisionPath(projectId, decisionId)).data.version
+            && incoming().approvedAt == request.time
+            && (!exists(/databases/$(database)/documents/projects/$(projectId)/decisions/$(decisionId)/approvals/$(otherStakeholderRole(role)))
+              || get(/databases/$(database)/documents/projects/$(projectId)/decisions/$(decisionId)/approvals/$(otherStakeholderRole(role))).data.approverUid != request.auth.uid);
+          allow delete: if isValidId(projectId) && isValidId(decisionId) && isValidId(role) && isProjectOwner(projectId);
+        }
+      }
+
+      // Active Project Brief
+      match /briefs/{briefId} {
+        allow get: if isValidId(projectId) && isValidId(briefId) && isProjectMember(projectId);
+        allow list: if isValidId(projectId) && isProjectMember(projectId);
+        allow create: if isValidId(projectId) && isValidId(briefId)
+          && isProjectOwner(projectId)
+          && isValidBrief(incoming(), projectId, briefId)
+          && incoming().ownerId == request.auth.uid
+          && incoming().createdAt == request.time
+          && incoming().updatedAt == request.time;
+        allow update: if isValidId(projectId) && isValidId(briefId)
+          && isProjectOwner(projectId)
+          && isValidBrief(incoming(), projectId, briefId)
+          && incoming().id == existing().id
+          && incoming().projectId == existing().projectId
+          && incoming().ownerId == existing().ownerId
+          && incoming().createdAt == existing().createdAt
+          && incoming().updatedAt == request.time
+          && incoming().diff(existing()).affectedKeys().hasOnly(['title', 'sections', 'version', 'updatedByUid', 'updatedAt']);
+        allow delete: if isValidId(projectId) && isValidId(briefId) && isProjectOwner(projectId);
+      }
+
+      // Brief Version History (Immutable snapshots)
+      match /brief_versions/{versionId} {
+        allow get: if isValidId(projectId) && isValidId(versionId) && isProjectMember(projectId);
+        allow list: if isValidId(projectId) && isProjectMember(projectId);
+        allow create: if isValidId(projectId) && isValidId(versionId)
+          && isProjectOwner(projectId)
+          && isValidBriefVersion(incoming(), projectId, versionId)
+          && incoming().ownerId == request.auth.uid
+          && incoming().createdAt == request.time;
+        allow update: if false;
+        allow delete: if isValidId(projectId) && isValidId(versionId) && isProjectOwner(projectId);
+      }
+
+      // Deliverables (Independently Persisted Checklist Items)
+      match /deliverables/{deliverableId} {
+        allow get: if isValidId(projectId) && isValidId(deliverableId) && isProjectMember(projectId);
+        allow list: if isValidId(projectId) && isProjectMember(projectId);
+        allow create: if isValidId(projectId) && isValidId(deliverableId)
+          && isProjectOwner(projectId)
+          && isValidDeliverable(incoming(), projectId, deliverableId)
+          && incoming().ownerId == request.auth.uid
+          && incoming().createdAt == request.time
+          && incoming().updatedAt == request.time;
+        allow update: if isValidId(projectId) && isValidId(deliverableId)
+          && isProjectMember(projectId)
+          && isValidDeliverable(incoming(), projectId, deliverableId)
+          && incoming().id == existing().id
+          && incoming().projectId == existing().projectId
+          && incoming().ownerId == existing().ownerId
+          && incoming().createdAt == existing().createdAt
+          && incoming().updatedAt == request.time
+          && (
+            (isProjectOwner(projectId)
+              && incoming().diff(existing()).affectedKeys().hasOnly(['sectionId', 'text', 'checked', 'sortOrder', 'updatedAt'])) ||
+            incoming().diff(existing()).affectedKeys().hasOnly(['checked', 'updatedAt'])
+          );
+        allow delete: if isValidId(projectId) && isValidId(deliverableId) && isProjectOwner(projectId);
+      }
+
+      // Audio Summaries (Metadata + Script only; raw audio never stored in Firestore)
+      match /audio_summaries/{summaryId} {
+        allow get: if isValidId(projectId) && isValidId(summaryId) && isProjectMember(projectId);
+        allow list: if isValidId(projectId) && isProjectMember(projectId);
+        allow create: if isValidId(projectId) && isValidId(summaryId)
+          && isProjectOwner(projectId)
+          && isValidAudioSummary(incoming(), projectId, summaryId)
+          && incoming().ownerId == request.auth.uid
+          && incoming().createdAt == request.time
+          && incoming().updatedAt == request.time;
+        allow update: if isValidId(projectId) && isValidId(summaryId)
+          && isProjectOwner(projectId)
+          && isValidAudioSummary(incoming(), projectId, summaryId)
+          && incoming().id == existing().id
+          && incoming().projectId == existing().projectId
+          && incoming().ownerId == existing().ownerId
+          && incoming().createdAt == existing().createdAt
+          && incoming().updatedAt == request.time
+          && incoming().diff(existing()).affectedKeys().hasOnly(['outdated', 'durationSec', 'cacheKey', 'narrationText', 'briefVersion', 'voiceId', 'voiceName', 'language', 'updatedAt']);
+        allow delete: if isValidId(projectId) && isValidId(summaryId) && isProjectOwner(projectId);
+      }
+    }
+
+    // ─── Voice Preferences (Owner-Isolated) ──────────────────────────────────
+    match /voice_preferences/{userId} {
+      allow get: if isValidId(userId) && isOwnerUid(userId);
+      allow list: if false;
+      allow create: if isValidId(userId)
+        && isOwnerUid(userId)
+        && isValidVoicePreference(incoming(), userId)
+        && incoming().updatedAt == request.time;
+      allow update: if isValidId(userId)
+        && isOwnerUid(userId)
+        && isValidVoicePreference(incoming(), userId)
+        && incoming().uid == existing().uid
+        && incoming().updatedAt == request.time;
+      allow delete: if isValidId(userId) && isOwnerUid(userId);
+    }
+
+    // ─── Voice Sessions (Owner-Scoped) ───────────────────────────────────────
+    match /voice_sessions/{sessionId} {
+      allow get: if isValidId(sessionId) && isOwnerUid(existing().userId);
+      allow list: if isSignedIn() && resource.data.userId == request.auth.uid;
+      allow create: if isValidId(sessionId)
+        && isSignedIn()
+        && isValidVoiceSession(incoming(), sessionId)
+        && incoming().startedAt == request.time;
+      allow update: if isValidId(sessionId)
+        && isOwnerUid(existing().userId)
+        && isValidVoiceSession(incoming(), sessionId)
+        && incoming().id == existing().id
+        && incoming().userId == existing().userId
+        && incoming().startedAt == existing().startedAt
+        && incoming().diff(existing()).affectedKeys().hasOnly(['status', 'endedAt', 'language']);
+      allow delete: if isValidId(sessionId) && isOwnerUid(existing().userId);
+    }
+
+    // ─── Voice Transcripts (Owner-Scoped, Preserves Original vs Edited) ──────
+    match /voice_transcripts/{transcriptId} {
+      allow get: if isValidId(transcriptId) && isOwnerUid(existing().userId);
+      allow list: if isSignedIn() && resource.data.userId == request.auth.uid;
+      allow create: if isValidId(transcriptId)
+        && isSignedIn()
+        && isValidVoiceTranscript(incoming(), transcriptId)
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+      allow update: if isValidId(transcriptId)
+        && isOwnerUid(existing().userId)
+        && isValidVoiceTranscript(incoming(), transcriptId)
+        && incoming().id == existing().id
+        && incoming().userId == existing().userId
+        && incoming().originalTranscript == existing().originalTranscript
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && incoming().diff(existing()).affectedKeys().hasOnly(['editedTranscript', 'translation', 'projectId', 'speakers', 'language', 'updatedAt']);
+      allow delete: if isValidId(transcriptId) && isOwnerUid(existing().userId);
+    }
+
+    // ─── Voice Messages (Owner-Scoped Conversation Turns) ────────────────────
+    match /voice_messages/{messageId} {
+      allow get: if isValidId(messageId) && isOwnerUid(existing().userId);
+      allow list: if isSignedIn() && resource.data.userId == request.auth.uid;
+      allow create: if isValidId(messageId)
+        && isSignedIn()
+        && isValidVoiceMessage(incoming(), messageId)
+        && incoming().createdAt == request.time;
+      allow update: if isValidId(messageId)
+        && isOwnerUid(existing().userId)
+        && isValidVoiceMessage(incoming(), messageId)
+        && incoming().id == existing().id
+        && incoming().sessionId == existing().sessionId
+        && incoming().userId == existing().userId
+        && incoming().createdAt == existing().createdAt
+        && incoming().diff(existing()).affectedKeys().hasOnly(['confirmed', 'proposedDecision', 'relatedReqId']);
+      allow delete: if isValidId(messageId) && isOwnerUid(existing().userId);
+    }
+  }
+}

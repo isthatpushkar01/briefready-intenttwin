@@ -1,138 +1,481 @@
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
+import { motion } from 'framer-motion';
 import {
   Lock,
   Eye,
   AlertTriangle,
   CheckCircle2,
   ArrowRight,
-  RotateCcw,
   Scale,
+  FileText,
+  Plus,
+  UserPlus,
+  Link2,
+  Copy,
+  Trash2,
+  X,
+  FolderOpen,
+  FilePlus2,
+  Loader2,
+  Volume2,
 } from 'lucide-react';
 import { WorkspaceLayout } from '../components/WorkspaceLayout';
+import { ActionButton, EASE_OUT_EXPO } from '../components/MotionPrimitives';
+import { InlineVoiceInput } from '../components/InlineVoiceInput';
 import { useApp } from '../context/AppContext';
+import { useVoice } from '../context/VoiceContext';
+import type { InvitationRecord } from '../types';
 
 export function IntentTwinScreen() {
   const {
     activeProject,
+    user,
     activeScenarioId,
     setActiveScenarioId,
-    submitScenarioTurn,
-    revealScenario,
-    resetScenario,
+    createScenario,
+    submitScenarioResponse,
+    loadProjectInvitations,
+    createProjectInvite,
+    revokeProjectInvite,
     navigate,
+    showToast,
   } = useApp();
+  const { speakTextOnce, openClara } = useVoice();
 
-  const scenarios = activeProject.scenarios;
-  const initialIdx = Math.max(
-    0,
-    scenarios.findIndex((s) => s.id === activeScenarioId)
-  );
-  const [selectedIdx, setSelectedIdx] = useState(initialIdx);
-  const scenario = scenarios[selectedIdx] || scenarios[0];
+  const scenarios = activeProject?.scenarios || [];
+  const isOwner = Boolean(activeProject && user && user.uid === activeProject.ownerId);
 
-  const [step, setStep] = useState<'client' | 'dev' | 'reveal'>(() =>
-    scenario?.revealed ? 'reveal' : scenario?.clientAnswer ? 'dev' : 'client'
-  );
+  const myMemberRole = useMemo(() => {
+    if (!activeProject || !user) return null;
+    if (user.uid === activeProject.ownerId) return 'owner';
+    return activeProject.members.find((m) => m.uid === user.uid)?.role || null;
+  }, [activeProject, user]);
+
+  // Owner can submit as Developer (or Client only if not already claimed by another user)
+  const allowedRole: 'client' | 'developer' | null = useMemo(() => {
+    if (myMemberRole === 'client') return 'client';
+    if (myMemberRole === 'developer') return 'developer';
+    if (myMemberRole === 'owner') return 'developer';
+    return null;
+  }, [myMemberRole]);
+
+  const [selectedIdx, setSelectedIdx] = useState(0);
+  const [noteDraft, setNoteDraft] = useState('');
+  const [submittingOpt, setSubmittingOpt] = useState<string | null>(null);
+
+  // Create Scenario Modal
+  const [showCreateModal, setShowCreateModal] = useState(false);
+  const [scCategory, setScCategory] = useState('');
+  const [scQuote, setScQuote] = useState('');
+  const [scQuestion, setScQuestion] = useState('');
+  const [scImplications, setScImplications] = useState('');
+  const [opt1, setOpt1] = useState('');
+  const [opt2, setOpt2] = useState('');
+  const [opt3, setOpt3] = useState('Other / Need to discuss');
+  const [creatingSc, setCreatingSc] = useState(false);
+
+  // Invitations Panel
+  const [showInvitePanel, setShowInvitePanel] = useState(false);
+  const [invitations, setInvitations] = useState<InvitationRecord[]>([]);
+  const [loadingInvites, setLoadingInvites] = useState(false);
+  const [inviteRole, setInviteRole] = useState<'client' | 'developer'>('client');
+  const [inviteEmail, setInviteEmail] = useState('');
+  const [creatingInvite, setCreatingInvite] = useState(false);
+
+  useEffect(() => {
+    if (!activeProject) return;
+    const idx = activeScenarioId
+      ? Math.max(0, activeProject.scenarios.findIndex((s) => s.id === activeScenarioId))
+      : 0;
+    setSelectedIdx(idx);
+  }, [activeProject?.id, activeScenarioId]);
+
+  useEffect(() => {
+    if (!showInvitePanel || !activeProject || !isOwner) return;
+    setLoadingInvites(true);
+    loadProjectInvitations(activeProject.id)
+      .then((list) => setInvitations(list))
+      .catch(() => setInvitations([]))
+      .finally(() => setLoadingInvites(false));
+  }, [showInvitePanel, activeProject?.id, isOwner, loadProjectInvitations]);
 
   const summary = useMemo(() => {
     let matching = 0;
     let conflicts = 0;
-    let unanswered = 0;
+    let awaiting = 0;
     for (const s of scenarios) {
       if (s.revealed && s.clientAnswer && s.devAnswer) {
         if (s.clientAnswer === s.devAnswer || s.resolved) matching += 1;
         else conflicts += 1;
       } else {
-        unanswered += 1;
+        awaiting += 1;
       }
     }
-    return { matching, conflicts, unanswered };
+    return { matching, conflicts, awaiting };
   }, [scenarios]);
 
-  if (!scenario) {
+  if (!activeProject) {
     return (
-      <WorkspaceLayout breadcrumb="IntentTwin Alignment">
-        <div className="p-10 rounded-2xl bg-surface-card border border-outline text-center">
-          <h1 className="font-display font-bold text-xl text-on-surface">No IntentTwin scenarios yet</h1>
-          <p className="mt-2 text-sm text-on-surface-muted">
-            Analyze a client request first to generate blind-review alignment scenarios.
+      <WorkspaceLayout breadcrumb="IntentTwin">
+        <div className="p-12 rounded-3xl bg-surface-card border border-outline text-center max-w-xl mx-auto">
+          <FolderOpen className="w-9 h-9 text-primary mx-auto mb-3 opacity-80" />
+          <h1 className="font-display font-bold text-xl text-navy">No project selected</h1>
+          <p className="mt-1.5 text-sm text-on-surface-muted">
+            Select or create a project to invite stakeholders and run optional IntentTwin blind reviews.
           </p>
           <button
             type="button"
             onClick={() => navigate('analyzer')}
-            className="mt-4 px-5 py-2.5 rounded-xl bg-primary text-on-primary text-sm font-semibold cursor-pointer"
+            className="mt-5 inline-flex items-center gap-2 px-5 py-2.5 rounded-xl bg-primary text-white text-sm font-semibold cursor-pointer"
           >
-            Analyze a Request
+            <FilePlus2 className="w-4 h-4" />
+            Create Your First Project
           </button>
         </div>
       </WorkspaceLayout>
     );
   }
 
-  const switchScenario = (idx: number) => {
-    setSelectedIdx(idx);
-    const next = scenarios[idx];
-    setActiveScenarioId(next.id);
-    if (next.revealed) setStep('reveal');
-    else if (next.clientAnswer && !next.devAnswer) setStep('dev');
-    else setStep('client');
+  const scenario = scenarios[selectedIdx] || scenarios[0];
+
+  const handleCreateScenario = async () => {
+    if (!scQuestion.trim() || !opt1.trim() || !opt2.trim() || creatingSc) {
+      showToast('Enter a scenario question and at least two options.', 'error');
+      return;
+    }
+    setCreatingSc(true);
+    try {
+      await createScenario({
+        category: scCategory.trim() || 'Scope · Alignment',
+        quote: scQuote.trim(),
+        question: scQuestion.trim(),
+        scopeImplications: scImplications.trim() || 'Alignment clarifies implementation expectations before build.',
+        options: [
+          { id: 'opt-1', label: opt1.trim(), previewTitle: opt1.trim(), previewBadge: 'Option A', previewDesc: opt1.trim() },
+          { id: 'opt-2', label: opt2.trim(), previewTitle: opt2.trim(), previewBadge: 'Option B', previewDesc: opt2.trim() },
+          {
+            id: 'opt-3',
+            label: opt3.trim() || 'Other / Need to discuss',
+            previewTitle: 'Discuss',
+            previewBadge: 'Option C',
+            previewDesc: 'Requires a brief discussion before committing to scope.',
+          },
+        ],
+      });
+      setScCategory('');
+      setScQuote('');
+      setScQuestion('');
+      setScImplications('');
+      setOpt1('');
+      setOpt2('');
+      setShowCreateModal(false);
+    } catch (err) {
+      showToast(err instanceof Error ? err.message : 'Unable to create scenario.', 'error');
+    } finally {
+      setCreatingSc(false);
+    }
   };
 
-  const clientOpt = scenario.options.find((o) => o.id === scenario.clientAnswer);
-  const devOpt = scenario.options.find((o) => o.id === scenario.devAnswer);
+  const handleCreateInvite = async () => {
+    if (!activeProject || creatingInvite) return;
+    setCreatingInvite(true);
+    try {
+      const inv = await createProjectInvite(activeProject.id, inviteRole, inviteEmail.trim());
+      setInvitations((prev) => [inv, ...prev]);
+      setInviteEmail('');
+      const url = `${window.location.origin}${window.location.pathname}#/invite?token=${inv.token}`;
+      await navigator.clipboard?.writeText(url).catch(() => {});
+      showToast(`Expiring ${inviteRole} invite link created and copied.`);
+    } catch (err) {
+      showToast(err instanceof Error ? err.message : 'Unable to create invite.', 'error');
+    } finally {
+      setCreatingInvite(false);
+    }
+  };
+
+  const handleCopyInvite = async (token: string) => {
+    const url = `${window.location.origin}${window.location.pathname}#/invite?token=${token}`;
+    await navigator.clipboard?.writeText(url).catch(() => {});
+    showToast('Invite link copied to clipboard.');
+  };
+
+  const handleRevokeInvite = async (token: string) => {
+    try {
+      await revokeProjectInvite(token);
+      setInvitations((prev) => prev.map((i) => (i.token === token ? { ...i, status: 'revoked' } : i)));
+    } catch (err) {
+      showToast(err instanceof Error ? err.message : 'Unable to revoke invite.', 'error');
+    }
+  };
+
+  const handleSubmitResponse = async (optionId: string) => {
+    if (!scenario || !allowedRole || submittingOpt) return;
+    setSubmittingOpt(optionId);
+    try {
+      await submitScenarioResponse(scenario.id, allowedRole, optionId, noteDraft.trim());
+      setNoteDraft('');
+    } catch (err) {
+      showToast(err instanceof Error ? err.message : 'Unable to submit response.', 'error');
+    } finally {
+      setSubmittingOpt(null);
+    }
+  };
+
+  const clientOpt = scenario?.options.find((o) => o.id === scenario.clientAnswer);
+  const devOpt = scenario?.options.find((o) => o.id === scenario.devAnswer);
   const isConflict =
-    Boolean(scenario.clientAnswer && scenario.devAnswer && scenario.clientAnswer !== scenario.devAnswer) &&
-    !scenario.resolved;
+    Boolean(scenario?.revealed && scenario.clientAnswer && scenario.devAnswer && scenario.clientAnswer !== scenario.devAnswer) &&
+    !scenario?.resolved;
+  const isAligned =
+    Boolean(scenario?.resolved) ||
+    Boolean(scenario?.revealed && scenario.clientAnswer && scenario.devAnswer && scenario.clientAnswer === scenario.devAnswer);
 
   return (
     <WorkspaceLayout
       breadcrumb="IntentTwin Alignment"
       headerRight={
-        <button
-          type="button"
-          onClick={() => {
-            setActiveScenarioId(scenario.id);
-            navigate('conflicts');
-          }}
-          className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-primary text-on-primary text-xs font-semibold hover:bg-primary-teal cursor-pointer whitespace-nowrap"
-        >
-          <Scale className="w-3.5 h-3.5" />
-          Conflict Resolution
-        </button>
+        <div className="flex items-center gap-2">
+          {isOwner && (
+            <button
+              type="button"
+              onClick={() => setShowInvitePanel((v) => !v)}
+              className="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl border border-primary/40 bg-mint-soft text-xs font-semibold text-on-mint-accent hover:bg-primary hover:text-white transition-colors cursor-pointer whitespace-nowrap"
+            >
+              <UserPlus className="w-3.5 h-3.5" />
+              Invite Stakeholder
+            </button>
+          )}
+          <button
+            type="button"
+            onClick={() => navigate('brief')}
+            className="hidden sm:inline-flex items-center gap-1.5 px-3 py-2 rounded-xl border border-outline bg-surface-card text-xs font-semibold text-navy hover:bg-surface-subtle cursor-pointer whitespace-nowrap"
+          >
+            <FileText className="w-3.5 h-3.5" />
+            Brief
+          </button>
+          {scenario && (
+            <ActionButton
+              onClick={() => {
+                setActiveScenarioId(scenario.id);
+                navigate('conflicts');
+              }}
+              className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-navy text-white text-xs font-semibold hover:bg-primary whitespace-nowrap"
+            >
+              <Scale className="w-3.5 h-3.5" />
+              Conflicts
+            </ActionButton>
+          )}
+        </div>
       }
     >
-      <div className="flex flex-col gap-6 br-fade-up">
+      <div className="flex flex-col gap-6">
         {/* Header & Tally */}
         <div className="flex flex-col lg:flex-row lg:items-end justify-between gap-4">
           <div>
-            <div className="text-xs text-primary font-semibold mb-1">
-              Independent Blind Review · Same-Device Sequential Review Mode
+            <div className="text-xs font-display font-bold text-primary mb-1">
+              Optional Blind Stakeholder Review · Authenticated &amp; Sealed
             </div>
-            <h1 className="font-display font-bold text-2xl sm:text-3xl text-on-surface tracking-tight">
+            <h1 className="font-display font-extrabold text-[clamp(1.7rem,3.2vw,2.2rem)] text-navy tracking-tight">
               IntentTwin Workspace
             </h1>
             <p className="mt-1 text-sm text-on-surface-muted">{activeProject.name}</p>
           </div>
 
-          <div className="flex items-center gap-5 p-3.5 px-5 rounded-2xl bg-surface-card border border-outline shrink-0 tabular-nums">
+          <div className="flex items-center gap-5 px-5 py-3.5 rounded-2xl bg-surface-card border border-outline shadow-[var(--shadow-soft)] shrink-0 tabular-nums">
             <div>
-              <div className="text-[11px] text-on-confirmed-bg font-medium">Matching</div>
-              <div className="font-display font-bold text-xl text-on-surface">{summary.matching}</div>
+              <div className="text-[11px] text-confirmed font-semibold">Aligned</div>
+              <div className="font-display font-extrabold text-xl text-navy">{summary.matching}</div>
             </div>
             <div className="w-px h-8 bg-outline" />
             <div>
-              <div className="text-[11px] text-on-conflict-bg font-medium">Conflicts</div>
-              <div className="font-display font-bold text-xl text-on-surface">{summary.conflicts}</div>
+              <div className="text-[11px] text-unclear font-semibold">Conflicts</div>
+              <div className="font-display font-extrabold text-xl text-navy">{summary.conflicts}</div>
             </div>
             <div className="w-px h-8 bg-outline" />
             <div>
-              <div className="text-[11px] text-on-surface-muted font-medium">Unanswered</div>
-              <div className="font-display font-bold text-xl text-on-surface">{summary.unanswered}</div>
+              <div className="text-[11px] text-on-surface-muted font-semibold">Awaiting</div>
+              <div className="font-display font-extrabold text-xl text-navy">{summary.awaiting}</div>
             </div>
           </div>
         </div>
 
-        {/* Scenario Selector Tabs */}
+        {/* Invite Stakeholder Panel (Owner Only) */}
+        {showInvitePanel && isOwner && (
+          <div className="p-6 rounded-3xl bg-surface-card border border-primary/35 shadow-[var(--shadow-soft)] flex flex-col gap-4">
+            <div className="flex items-center justify-between">
+              <div>
+                <h2 className="font-display font-bold text-base text-navy">Invite a Stakeholder</h2>
+                <p className="text-xs text-on-surface-muted">
+                  Create an expiring, revocable invite link. Stakeholders sign in to submit their own sealed response.
+                </p>
+              </div>
+              <button
+                type="button"
+                onClick={() => setShowInvitePanel(false)}
+                className="p-1.5 rounded-lg hover:bg-surface-subtle cursor-pointer"
+                aria-label="Close invite panel"
+              >
+                <X className="w-4 h-4" />
+              </button>
+            </div>
+
+            <div className="grid sm:grid-cols-12 gap-3">
+              <select
+                value={inviteRole}
+                onChange={(e) => setInviteRole(e.target.value as 'client' | 'developer')}
+                className="sm:col-span-3 rounded-xl border border-outline bg-surface px-3 py-2 text-xs font-semibold text-navy"
+              >
+                <option value="client">Client Role</option>
+                <option value="developer">Developer Role</option>
+              </select>
+              <input
+                type="email"
+                value={inviteEmail}
+                onChange={(e) => setInviteEmail(e.target.value)}
+                placeholder="Optional: restrict to specific email"
+                className="sm:col-span-6 rounded-xl border border-outline bg-surface px-3.5 py-2 text-xs text-navy"
+              />
+              <button
+                type="button"
+                disabled={creatingInvite}
+                onClick={() => void handleCreateInvite()}
+                className="sm:col-span-3 inline-flex items-center justify-center gap-1.5 px-4 py-2 rounded-xl bg-primary text-white text-xs font-semibold hover:bg-primary-dark cursor-pointer disabled:opacity-60"
+              >
+                <Link2 className="w-3.5 h-3.5" />
+                {creatingInvite ? 'Creating...' : 'Create Invite Link'}
+              </button>
+            </div>
+
+            {loadingInvites ? (
+              <div className="text-xs text-on-surface-muted flex items-center gap-2">
+                <Loader2 className="w-3.5 h-3.5 animate-spin" /> Loading invitations...
+              </div>
+            ) : invitations.length === 0 ? (
+              <p className="text-xs text-on-surface-muted">No invitation links created for this project yet.</p>
+            ) : (
+              <div className="flex flex-col divide-y divide-outline">
+                {invitations.map((inv) => {
+                  const expired = inv.expiresAt < Date.now();
+                  return (
+                    <div key={inv.token} className="py-3 flex flex-wrap items-center justify-between gap-3 text-xs">
+                      <div className="min-w-0">
+                        <div className="font-semibold text-navy capitalize">
+                          {inv.role} Invite {inv.invitedEmail ? `· ${inv.invitedEmail}` : '· Any signed-in email'}
+                        </div>
+                        <div className="text-[11px] text-on-surface-muted">
+                          Status: <strong className="capitalize">{expired && inv.status === 'active' ? 'expired' : inv.status}</strong> · Expires{' '}
+                          {new Date(inv.expiresAt).toLocaleDateString()}
+                        </div>
+                      </div>
+                      {inv.status === 'active' && !expired && (
+                        <div className="flex items-center gap-2">
+                          <button
+                            type="button"
+                            onClick={() => void handleCopyInvite(inv.token)}
+                            className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg border border-outline bg-surface font-semibold text-navy hover:bg-surface-subtle cursor-pointer"
+                          >
+                            <Copy className="w-3 h-3" /> Copy Link
+                          </button>
+                          <button
+                            type="button"
+                            onClick={() => void handleRevokeInvite(inv.token)}
+                            className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg bg-missing-bg text-on-missing-bg font-semibold hover:opacity-80 cursor-pointer"
+                          >
+                            <Trash2 className="w-3 h-3" /> Revoke
+                          </button>
+                        </div>
+                      )}
+                    </div>
+                  );
+                })}
+              </div>
+            )}
+          </div>
+        )}
+
+        {/* Create Scenario Form */}
+        {showCreateModal && isOwner && (
+          <div className="p-6 rounded-3xl bg-surface-card border border-primary/35 shadow-md flex flex-col gap-3">
+            <div className="flex items-center justify-between">
+              <h2 className="font-display font-bold text-base text-navy">Create Alignment Scenario</h2>
+              <button type="button" onClick={() => setShowCreateModal(false)} className="p-1 cursor-pointer">
+                <X className="w-4 h-4" />
+              </button>
+            </div>
+            <div className="grid sm:grid-cols-2 gap-3">
+              <input
+                type="text"
+                placeholder="Category (e.g., Auth · Access)"
+                value={scCategory}
+                onChange={(e) => setScCategory(e.target.value)}
+                className="rounded-xl border border-outline bg-surface px-3.5 py-2 text-xs text-navy"
+              />
+              <input
+                type="text"
+                placeholder="Optional verbatim quote from request"
+                value={scQuote}
+                onChange={(e) => setScQuote(e.target.value)}
+                className="rounded-xl border border-outline bg-surface px-3.5 py-2 text-xs text-navy"
+              />
+            </div>
+            <input
+              type="text"
+              placeholder="Scenario question to align on..."
+              value={scQuestion}
+              onChange={(e) => setScQuestion(e.target.value)}
+              className="rounded-xl border border-outline bg-surface px-3.5 py-2 text-sm text-navy"
+            />
+            <div className="grid sm:grid-cols-3 gap-3">
+              <input
+                type="text"
+                placeholder="Option 1"
+                value={opt1}
+                onChange={(e) => setOpt1(e.target.value)}
+                className="rounded-xl border border-outline bg-surface px-3 py-2 text-xs text-navy"
+              />
+              <input
+                type="text"
+                placeholder="Option 2"
+                value={opt2}
+                onChange={(e) => setOpt2(e.target.value)}
+                className="rounded-xl border border-outline bg-surface px-3 py-2 text-xs text-navy"
+              />
+              <input
+                type="text"
+                placeholder="Option 3"
+                value={opt3}
+                onChange={(e) => setOpt3(e.target.value)}
+                className="rounded-xl border border-outline bg-surface px-3 py-2 text-xs text-navy"
+              />
+            </div>
+            <input
+              type="text"
+              placeholder="Scope implications if mismatched..."
+              value={scImplications}
+              onChange={(e) => setScImplications(e.target.value)}
+              className="rounded-xl border border-outline bg-surface px-3.5 py-2 text-xs text-navy"
+            />
+            <div className="flex justify-end gap-2">
+              <button
+                type="button"
+                onClick={() => setShowCreateModal(false)}
+                className="px-3 py-1.5 text-xs text-on-surface-muted cursor-pointer"
+              >
+                Cancel
+              </button>
+              <button
+                type="button"
+                disabled={creatingSc}
+                onClick={() => void handleCreateScenario()}
+                className="px-4 py-1.5 rounded-xl bg-navy text-white text-xs font-semibold cursor-pointer disabled:opacity-60"
+              >
+                {creatingSc ? 'Creating...' : 'Create Scenario'}
+              </button>
+            </div>
+          </div>
+        )}
+
+        {/* Scenario Pills + New Scenario button */}
         <div className="flex flex-wrap items-center gap-2">
           {scenarios.map((s, idx) => {
             const active = idx === selectedIdx;
@@ -142,241 +485,282 @@ export function IntentTwinScreen() {
               <button
                 key={s.id}
                 type="button"
-                onClick={() => switchScenario(idx)}
-                className={`inline-flex items-center gap-2 px-4 py-2 rounded-xl text-xs font-semibold border transition-colors cursor-pointer ${
+                onClick={() => {
+                  setSelectedIdx(idx);
+                  setActiveScenarioId(s.id);
+                }}
+                className={`inline-flex items-center gap-2 px-4 py-2 rounded-xl text-xs font-semibold border transition-all cursor-pointer ${
                   active
-                    ? 'bg-primary text-on-primary border-primary'
-                    : 'bg-surface-card border-outline text-on-surface hover:border-outline-strong'
+                    ? 'bg-navy text-white border-navy shadow-xs'
+                    : 'bg-surface-card border-outline text-navy hover:border-primary/40'
                 }`}
               >
                 <span>
                   {idx + 1}. {s.category.split('·').pop()?.trim() || `Scenario ${idx + 1}`}
                 </span>
-                {sConflict && <AlertTriangle className="w-3.5 h-3.5 text-rose-300" />}
-                {sMatch && <CheckCircle2 className="w-3.5 h-3.5 text-emerald-300" />}
+                {sConflict && <AlertTriangle className="w-3.5 h-3.5 text-amber-400" />}
+                {sMatch && <CheckCircle2 className="w-3.5 h-3.5 text-emerald-400" />}
               </button>
             );
           })}
-        </div>
 
-        {/* 3-Step Sequential Turn Stepper */}
-        <div className="p-1.5 rounded-2xl bg-surface-subtle grid grid-cols-3 gap-1.5">
-          {([
-            { id: 'client', label: '1. Client Turn' },
-            { id: 'dev', label: '2. Developer Turn' },
-            { id: 'reveal', label: '3. Reveal Comparison' },
-          ] as const).map((t) => (
-            <button
-              key={t.id}
-              type="button"
-              onClick={() => setStep(t.id)}
-              className={`py-2.5 px-3 rounded-xl text-xs sm:text-sm font-semibold transition-colors cursor-pointer whitespace-nowrap ${
-                step === t.id
-                  ? 'bg-surface-card text-primary shadow-xs'
-                  : 'text-on-surface-muted hover:text-on-surface'
-              }`}
-            >
-              {t.label}
-            </button>
-          ))}
-        </div>
-
-        {/* Scenario Prompt Card */}
-        <div className="p-6 rounded-2xl bg-surface-card border border-outline">
-          <div className="flex items-start justify-between gap-4">
-            <div>
-              <div className="text-xs font-medium text-on-surface-muted mb-1">
-                Original Requirement Under Review · {scenario.category}
-              </div>
-              <p className="text-sm text-on-surface-muted italic">{scenario.quote}</p>
-            </div>
+          {isOwner && (
             <button
               type="button"
-              onClick={() => {
-                resetScenario(scenario.id);
-                setStep('client');
-              }}
-              className="inline-flex items-center gap-1 text-xs font-medium text-on-surface-muted hover:text-on-surface cursor-pointer shrink-0"
+              onClick={() => setShowCreateModal((v) => !v)}
+              className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl border border-dashed border-primary/50 text-xs font-semibold text-primary hover:bg-mint-soft cursor-pointer"
             >
-              <RotateCcw className="w-3.5 h-3.5" />
-              Reset
+              <Plus className="w-3.5 h-3.5" />
+              New Scenario
             </button>
-          </div>
-
-          <h2 className="mt-4 font-display font-bold text-lg sm:text-xl text-on-surface">
-            Scenario Prompt: {scenario.question}
-          </h2>
+          )}
         </div>
 
-        {/* Active Turn Panels */}
-        {step !== 'reveal' ? (
-          <div className="grid lg:grid-cols-12 gap-5">
-            {/* Active Participant Form */}
-            <div className="lg:col-span-7 p-6 rounded-2xl bg-surface-card border border-outline flex flex-col gap-4">
-              <div className="flex items-center justify-between">
-                <div>
-                  <h3 className="font-display font-bold text-base text-on-surface">
-                    {step === 'client' ? 'Client Perspective' : 'Developer Perspective'}
-                  </h3>
-                  <p className="text-xs text-on-surface-muted">
-                    {step === 'client'
-                      ? `${activeProject.senderName} — Choose what you expect to happen.`
-                      : 'Lead Developer — Choose how you plan to build this behavior.'}
-                  </p>
-                </div>
-                <span className="text-xs font-semibold text-primary">
-                  {(step === 'client' ? scenario.clientAnswer : scenario.devAnswer) ? 'Submitted' : 'Your Turn'}
-                </span>
-              </div>
-
-              <div className="flex flex-col gap-3">
-                {scenario.options.map((opt) => {
-                  const currentSelection = step === 'client' ? scenario.clientAnswer : scenario.devAnswer;
-                  const selected = currentSelection === opt.id;
-                  return (
-                    <button
-                      key={opt.id}
-                      type="button"
-                      onClick={() => submitScenarioTurn(scenario.id, step, opt.id)}
-                      className={`p-4 rounded-xl border text-left transition-all cursor-pointer ${
-                        selected
-                          ? 'bg-mint-tint border-primary ring-1 ring-primary'
-                          : 'bg-surface border-outline hover:border-outline-strong'
-                      }`}
-                    >
-                      <div className="flex items-center justify-between gap-3">
-                        <span className="font-display font-semibold text-sm text-on-surface">
-                          {opt.label}
-                        </span>
-                        <span className="text-[11px] font-semibold text-primary bg-mint-accent/60 px-2 py-0.5 rounded-full shrink-0">
-                          {opt.previewBadge}
-                        </span>
-                      </div>
-                      <p className="mt-1.5 text-xs text-on-surface-muted">{opt.previewDesc}</p>
-                    </button>
-                  );
-                })}
-              </div>
-
-              <div className="pt-2 flex justify-end gap-2">
-                {step === 'client' ? (
-                  <button
-                    type="button"
-                    onClick={() => setStep('dev')}
-                    className="inline-flex items-center gap-1.5 px-5 py-2.5 rounded-xl bg-primary text-on-primary text-sm font-semibold hover:bg-primary-teal cursor-pointer"
-                  >
-                    Seal &amp; Hand Off to Developer
-                    <ArrowRight className="w-4 h-4" />
-                  </button>
-                ) : (
-                  <button
-                    type="button"
-                    disabled={!scenario.clientAnswer || !scenario.devAnswer}
-                    onClick={() => {
-                      revealScenario(scenario.id);
-                      setStep('reveal');
-                    }}
-                    className="inline-flex items-center gap-1.5 px-5 py-2.5 rounded-xl bg-primary text-on-primary text-sm font-semibold hover:bg-primary-teal disabled:opacity-40 cursor-pointer"
-                  >
-                    <Eye className="w-4 h-4" />
-                    Reveal Side-by-Side Comparison
-                  </button>
-                )}
-              </div>
-            </div>
-
-            {/* Sealed Other Participant Panel */}
-            <div className="lg:col-span-5 p-6 rounded-2xl bg-surface-subtle/60 border border-outline flex flex-col items-center justify-center text-center gap-3 min-h-[260px]">
-              <div className="w-12 h-12 rounded-2xl bg-surface-card border border-outline flex items-center justify-center text-on-surface-muted">
-                <Lock className="w-5 h-5" />
-              </div>
-              <h3 className="font-display font-bold text-base text-on-surface">
-                {step === 'client' ? 'Developer Panel Hidden' : 'Client Answer Sealed'}
-              </h3>
-              <p className="text-xs text-on-surface-muted max-w-xs leading-relaxed">
-                {step === 'client'
-                  ? 'Hidden during Client Turn so each participant answers independently without bias.'
-                  : 'Hidden during Developer Turn so the developer answers independently without anchoring bias.'}
-              </p>
-            </div>
+        {!scenario ? (
+          <div className="p-10 rounded-3xl bg-surface-card border border-outline text-center shadow-[var(--shadow-soft)]">
+            <h2 className="font-display font-bold text-xl text-navy">No IntentTwin scenarios yet</h2>
+            <p className="mt-2 text-sm text-on-surface-muted max-w-md mx-auto">
+              IntentTwin is optional. Create a scenario above to compare independent client and developer answers before kickoff.
+            </p>
           </div>
         ) : (
-          /* Reveal Comparison View */
-          <div className="flex flex-col gap-5">
-            {isConflict ? (
-              <div className="p-5 rounded-2xl bg-conflict-bg border border-missing/25 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-                <div className="flex items-start gap-3">
-                  <AlertTriangle className="w-5 h-5 text-on-conflict-bg shrink-0 mt-0.5" />
-                  <div>
-                    <div className="font-display font-bold text-base text-on-conflict-bg">
-                      Conflict Detected
-                    </div>
-                    <p className="text-sm text-on-conflict-bg/90 mt-0.5">
-                      Meaningful difference detected. IntentTwin never auto-picks a winner — align together before
-                      building.
-                    </p>
-                  </div>
+          <>
+            {/* Scenario Prompt Banner */}
+            <div className="p-6 rounded-3xl bg-surface-card border border-outline shadow-[var(--shadow-soft)]">
+              <div className="flex flex-wrap items-center justify-between gap-2 text-xs text-on-surface-muted mb-2">
+                <span>Requirement Under Review · {scenario.category}</span>
+                <div className="flex items-center gap-3">
+                  <button
+                    type="button"
+                    onClick={() =>
+                      void speakTextOnce(
+                        `Scenario: ${scenario.question}. ${scenario.quote ? `Original quote: ${scenario.quote}` : ''}`
+                      )
+                    }
+                    className="inline-flex items-center gap-1 text-xs font-semibold text-primary hover:underline cursor-pointer"
+                  >
+                    <Volume2 className="w-3.5 h-3.5" />
+                    Listen to Scenario
+                  </button>
+                  <span className="font-semibold text-navy">
+                    Your Role:{' '}
+                    <span className="capitalize text-primary">
+                      {allowedRole || 'Viewer'}
+                    </span>
+                  </span>
                 </div>
-                <button
-                  type="button"
-                  onClick={() => {
-                    setActiveScenarioId(scenario.id);
-                    navigate('conflicts');
-                  }}
-                  className="inline-flex items-center gap-2 px-5 py-2.5 rounded-xl bg-on-conflict-bg text-white text-sm font-semibold hover:opacity-90 cursor-pointer whitespace-nowrap shrink-0"
-                >
-                  Open Conflict Resolution
-                  <ArrowRight className="w-4 h-4" />
-                </button>
+              </div>
+              {scenario.quote && <p className="text-sm text-on-surface-muted italic mb-3">“{scenario.quote}”</p>}
+              <h2 className="font-display font-bold text-lg sm:text-xl text-navy">{scenario.question}</h2>
+            </div>
+
+            {scenario.revealed ? (
+              /* Revealed Comparison Stage */
+              <div className="flex flex-col gap-5">
+                <div className="grid md:grid-cols-12 gap-4 items-center">
+                  <motion.div
+                    initial={{ opacity: 0, x: -16 }}
+                    animate={{ opacity: 1, x: 0 }}
+                    transition={{ duration: 0.35, ease: EASE_OUT_EXPO }}
+                    className={`md:col-span-5 p-6 rounded-3xl bg-surface-card border-2 shadow-[var(--shadow-soft)] ${
+                      isConflict ? 'border-unclear' : isAligned ? 'border-confirmed' : 'border-primary/40'
+                    }`}
+                  >
+                    <div className="text-xs font-bold text-primary mb-2">Client Perspective</div>
+                    <div className="font-display font-bold text-lg text-navy">
+                      {clientOpt ? clientOpt.label : 'Awaiting response'}
+                    </div>
+                    {clientOpt && (
+                      <p className="mt-2 text-xs text-on-surface-muted leading-relaxed">{clientOpt.previewDesc}</p>
+                    )}
+                  </motion.div>
+
+                  <div className="md:col-span-2 flex flex-col items-center justify-center gap-2 py-2">
+                    <div className="relative w-full h-1.5 rounded-full bg-outline overflow-hidden">
+                      <motion.div
+                        initial={{ scaleX: 0 }}
+                        animate={{ scaleX: 1 }}
+                        transition={{ duration: 0.55, ease: EASE_OUT_EXPO }}
+                        style={{ originX: 0 }}
+                        className={`h-full w-full rounded-full ${
+                          isConflict ? 'bg-unclear' : isAligned ? 'bg-confirmed' : 'bg-primary'
+                        }`}
+                      />
+                    </div>
+                    <div
+                      className={`w-11 h-11 rounded-full flex items-center justify-center shadow-md ${
+                        isConflict ? 'bg-unclear text-white' : isAligned ? 'bg-confirmed text-white' : 'bg-surface-subtle text-navy'
+                      }`}
+                    >
+                      {isConflict ? <AlertTriangle className="w-5 h-5" /> : isAligned ? <CheckCircle2 className="w-5 h-5" /> : <Eye className="w-5 h-5" />}
+                    </div>
+                    <span className={`text-[11px] font-bold ${isConflict ? 'text-unclear' : isAligned ? 'text-confirmed' : 'text-on-surface-muted'}`}>
+                      {isConflict ? 'Conflicting' : isAligned ? 'Aligned' : 'Awaiting'}
+                    </span>
+                  </div>
+
+                  <motion.div
+                    initial={{ opacity: 0, x: 16 }}
+                    animate={{ opacity: 1, x: 0 }}
+                    transition={{ duration: 0.35, ease: EASE_OUT_EXPO }}
+                    className={`md:col-span-5 p-6 rounded-3xl bg-surface-card border-2 shadow-[var(--shadow-soft)] ${
+                      isConflict ? 'border-unclear' : isAligned ? 'border-confirmed' : 'border-information/40'
+                    }`}
+                  >
+                    <div className="text-xs font-bold text-information mb-2">Developer Perspective</div>
+                    <div className="font-display font-bold text-lg text-navy">
+                      {devOpt ? devOpt.label : 'Awaiting response'}
+                    </div>
+                    {devOpt && (
+                      <p className="mt-2 text-xs text-on-surface-muted leading-relaxed">{devOpt.previewDesc}</p>
+                    )}
+                  </motion.div>
+                </div>
+
+                {isConflict && (
+                  <div className="p-5 rounded-2xl bg-unclear-bg/60 border border-unclear/35 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+                    <div>
+                      <h3 className="font-display font-bold text-base text-navy">Expectation mismatch detected</h3>
+                      <p className="text-xs sm:text-sm text-on-unclear-bg mt-0.5">
+                        Open Conflict Resolution to propose a shared decision and collect separate role approvals.
+                      </p>
+                    </div>
+                    <div className="flex flex-wrap items-center gap-2 shrink-0">
+                      <button
+                        type="button"
+                        onClick={() =>
+                          openClara({
+                            mode: 'intenttwin',
+                            autoPrompt: `Please neutrally explain the expectation mismatch on "${scenario.question}". Client chose "${clientOpt?.label || 'unknown'}". Developer chose "${devOpt?.label || 'unknown'}". Scope implication: ${scenario.scopeImplications}. Do not approve anything on behalf of either stakeholder.`,
+                          })
+                        }
+                        className="inline-flex items-center gap-1.5 px-4 py-2.5 rounded-xl border border-primary/40 bg-surface-card text-primary text-xs font-semibold hover:bg-mint-soft whitespace-nowrap cursor-pointer"
+                      >
+                        <Volume2 className="w-3.5 h-3.5" />
+                        Listen to Conflict Explanation
+                      </button>
+                      <ActionButton
+                        onClick={() => {
+                          setActiveScenarioId(scenario.id);
+                          navigate('conflicts');
+                        }}
+                        className="inline-flex items-center gap-2 px-5 py-2.5 rounded-xl bg-navy text-white text-sm font-semibold whitespace-nowrap shrink-0"
+                      >
+                        Resolve Conflict
+                        <ArrowRight className="w-4 h-4" />
+                      </ActionButton>
+                    </div>
+                  </div>
+                )}
               </div>
             ) : (
-              <div className="p-5 rounded-2xl bg-confirmed-bg border border-confirmed/25 flex items-start gap-3">
-                <CheckCircle2 className="w-5 h-5 text-confirmed shrink-0 mt-0.5" />
-                <div>
-                  <div className="font-display font-bold text-base text-on-confirmed-bg">
-                    {scenario.resolved ? 'Aligned & Mutually Approved' : 'Matching Expectations'}
+              /* Blind Response Stage */
+              <div className="grid lg:grid-cols-12 gap-5 items-stretch">
+                <div className="lg:col-span-7 p-6 rounded-3xl bg-surface-card border-2 border-primary/35 shadow-[var(--shadow-soft)] flex flex-col gap-4">
+                  <div className="flex items-center justify-between">
+                    <div>
+                      <div className="text-xs font-bold text-primary capitalize mb-0.5">
+                        {allowedRole ? `${allowedRole} Perspective` : 'Read-Only Access'}
+                      </div>
+                      <h3 className="font-display font-bold text-lg text-navy">
+                        {allowedRole === 'client' ? 'Submit your expectation' : 'Submit your technical expectation'}
+                      </h3>
+                    </div>
+                    <span className="text-xs font-semibold text-on-surface-muted">
+                      {(allowedRole === 'client' ? scenario.clientSubmitted : scenario.devSubmitted)
+                        ? 'Submitted & sealed'
+                        : 'Select one'}
+                    </span>
                   </div>
-                  <p className="text-sm text-on-confirmed-bg/90 mt-0.5">
-                    {scenario.clientAnswer && scenario.devAnswer
-                      ? 'Both client and developer selected the same behavior for this scenario.'
-                      : 'Complete both Client and Developer turns to unlock comparison.'}
+
+                  <div className="flex flex-col gap-3">
+                    {scenario.options.map((opt) => {
+                      const myAnswer = allowedRole === 'client' ? scenario.clientAnswer : scenario.devAnswer;
+                      const selected = myAnswer === opt.id;
+                      return (
+                        <button
+                          key={opt.id}
+                          type="button"
+                          disabled={!allowedRole || submittingOpt !== null}
+                          onClick={() => void handleSubmitResponse(opt.id)}
+                          className={`p-4 rounded-2xl border text-left transition-all cursor-pointer disabled:opacity-60 ${
+                            selected
+                              ? 'bg-mint-soft border-primary ring-2 ring-primary/20'
+                              : 'bg-surface border-outline hover:border-primary/40'
+                          }`}
+                        >
+                          <div className="flex items-center justify-between gap-3">
+                            <span className="font-display font-semibold text-sm text-navy">{opt.label}</span>
+                            <span className="text-[11px] font-semibold px-2.5 py-0.5 rounded-full bg-surface-card border border-outline shrink-0">
+                              {submittingOpt === opt.id ? 'Saving...' : opt.previewBadge}
+                            </span>
+                          </div>
+                          <p className="mt-1.5 text-xs text-on-surface-muted">{opt.previewDesc}</p>
+                        </button>
+                      );
+                    })}
+                  </div>
+
+                  {allowedRole && (
+                    <div className="flex items-center gap-2">
+                      <input
+                        type="text"
+                        value={noteDraft}
+                        onChange={(e) => setNoteDraft(e.target.value)}
+                        placeholder="Optional brief note to attach with your answer..."
+                        className="flex-1 rounded-xl border border-outline bg-surface px-3.5 py-2 text-xs text-navy"
+                      />
+                      <InlineVoiceInput
+                        ownerKey={`intenttwin-${scenario.id}-${allowedRole}`}
+                        label="Voice Note"
+                        onTranscript={(t) => setNoteDraft((prev) => (prev ? `${prev} ${t}` : t))}
+                        onError={(msg) => showToast(msg, 'error')}
+                      />
+                    </div>
+                  )}
+                </div>
+
+                {/* Blind Sealed Status Panel */}
+                <div className="lg:col-span-5 p-6 rounded-3xl bg-surface-subtle/70 border border-outline flex flex-col items-center justify-center text-center gap-3 min-h-[260px]">
+                  <div className="w-14 h-14 rounded-2xl bg-surface-card border border-outline shadow-xs flex items-center justify-center text-navy">
+                    <Lock className="w-6 h-6" />
+                  </div>
+                  <h3 className="font-display font-bold text-base text-navy">
+                    {scenario.clientSubmitted && scenario.devSubmitted
+                      ? 'Ready to Compare'
+                      : 'Awaiting Both Perspectives'}
+                  </h3>
+                  <div className="flex flex-col gap-1.5 text-xs text-on-surface-muted">
+                    <div>
+                      Client:{' '}
+                      <strong className={scenario.clientSubmitted ? 'text-confirmed' : 'text-navy'}>
+                        {scenario.clientSubmitted ? 'Submitted (sealed)' : 'Awaiting response'}
+                      </strong>
+                    </div>
+                    <div>
+                      Developer:{' '}
+                      <strong className={scenario.devSubmitted ? 'text-confirmed' : 'text-navy'}>
+                        {scenario.devSubmitted ? 'Submitted (sealed)' : 'Awaiting response'}
+                      </strong>
+                    </div>
+                  </div>
+                  <p className="text-[11px] text-on-surface-muted max-w-xs leading-relaxed mt-1">
+                    Database security rules keep each stakeholder&apos;s answer sealed until both roles have submitted.
                   </p>
+                  {isOwner && !scenario.clientSubmitted && (
+                    <button
+                      type="button"
+                      onClick={() => setShowInvitePanel(true)}
+                      className="mt-2 inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-navy text-white text-xs font-semibold hover:bg-primary cursor-pointer"
+                    >
+                      <UserPlus className="w-3.5 h-3.5" />
+                      Invite Client Stakeholder
+                    </button>
+                  )}
                 </div>
               </div>
             )}
-
-            <div className="grid md:grid-cols-2 gap-5">
-              <div className="p-6 rounded-2xl bg-surface-card border border-outline">
-                <div className="text-xs font-medium text-on-surface-muted mb-2">
-                  Client Perspective · {activeProject.senderName}
-                </div>
-                <div className="font-display font-bold text-lg text-on-surface">
-                  {clientOpt ? clientOpt.label : 'Not yet submitted'}
-                </div>
-                {clientOpt && (
-                  <div className="mt-4 p-4 rounded-xl bg-surface border border-outline">
-                    <div className="text-xs font-semibold text-primary">{clientOpt.previewTitle}</div>
-                    <p className="mt-1 text-xs text-on-surface-muted">{clientOpt.previewDesc}</p>
-                  </div>
-                )}
-              </div>
-
-              <div className="p-6 rounded-2xl bg-surface-card border border-outline">
-                <div className="text-xs font-medium text-on-surface-muted mb-2">
-                  Developer Perspective · Lead Developer
-                </div>
-                <div className="font-display font-bold text-lg text-on-surface">
-                  {devOpt ? devOpt.label : 'Not yet submitted'}
-                </div>
-                {devOpt && (
-                  <div className="mt-4 p-4 rounded-xl bg-surface border border-outline">
-                    <div className="text-xs font-semibold text-primary">{devOpt.previewTitle}</div>
-                    <p className="mt-1 text-xs text-on-surface-muted">{devOpt.previewDesc}</p>
-                  </div>
-                )}
-              </div>
-            </div>
-          </div>
+          </>
         )}
       </div>
     </WorkspaceLayout>

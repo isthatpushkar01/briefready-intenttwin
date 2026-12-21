@@ -2,6 +2,8 @@ export type RouteId =
   | 'landing'
   | 'login'
   | 'signup'
+  | 'forgot-password'
+  | 'reset-password'
   | 'onboarding'
   | 'dashboard'
   | 'analyzer'
@@ -12,14 +14,19 @@ export type RouteId =
   | 'conflicts'
   | 'brief'
   | 'readiness'
+  | 'requirement-map'
   | 'history'
   | 'project-details'
+  | 'notifications'
+  | 'help'
+  | 'invite'
   | 'settings';
 
 export type ProjectType =
   | 'Website Development'
   | 'Mobile Application'
   | 'E-commerce Platform'
+  | 'UI/UX Design'
   | 'Appointment Booking'
   | 'Custom Dashboard';
 
@@ -37,25 +44,34 @@ export type RequirementCategory =
 
 export interface RequirementItem {
   id: string;
+  projectId?: string;
+  ownerId?: string;
   title: string;
   classification: RequirementClassification;
   category: RequirementCategory;
   quote: string;
   evidenceContext: string;
   explanation: string;
+  needsReview?: boolean;
+  sortOrder?: number;
 }
 
 export type ClarificationPriority = 'high' | 'medium' | 'low';
 
 export interface ClarificationQuestion {
   id: string;
+  projectId?: string;
+  ownerId?: string;
+  relatedReqId?: string;
   priority: ClarificationPriority;
   question: string;
   relatedReq: string;
   reason: string;
   answer: string;
   answered: boolean;
+  answeredByUid?: string;
   selected?: boolean;
+  sortOrder?: number;
 }
 
 export interface ScenarioOption {
@@ -66,17 +82,56 @@ export interface ScenarioOption {
   previewDesc: string;
 }
 
+export interface StakeholderResponseRecord {
+  id: 'client' | 'developer';
+  projectId: string;
+  scenarioId: string;
+  role: 'client' | 'developer';
+  authorUid: string;
+  optionId: string;
+  note: string;
+  submittedAt: number;
+  updatedAt: number;
+}
+
+export interface DecisionRecord {
+  id: string;
+  projectId: string;
+  ownerId: string;
+  scenarioId: string;
+  proposedDecision: string;
+  givenText: string;
+  whenText: string;
+  thenText: string;
+  version: number;
+  status: 'pending' | 'approved';
+  clientApprovedBy: string;
+  devApprovedBy: string;
+  clientApprovedVersion: number;
+  devApprovedVersion: number;
+  updatedAt: number;
+}
+
 export interface IntentScenario {
   id: string;
+  projectId?: string;
+  ownerId?: string;
   category: string;
   quote: string;
   question: string;
   options: ScenarioOption[];
+  scopeImplications: string;
+  clientSubmitted: boolean;
+  devSubmitted: boolean;
+  revealed: boolean;
+  sortOrder?: number;
+  // Hydrated from isolated responses subcollection (null when sealed/unsubmitted)
   clientAnswer: string | null;
   devAnswer: string | null;
-  revealed: boolean;
-  scopeImplications: string;
-  // Conflict resolution state
+  clientResponseUid?: string | null;
+  devResponseUid?: string | null;
+  // Hydrated from linked Decision record
+  decision?: DecisionRecord | null;
   resolved?: boolean;
   proposedDecision?: string;
   givenWhenThen?: {
@@ -91,8 +146,11 @@ export interface IntentScenario {
 export type BriefProvenance = 'confirmed' | 'approved' | 'user' | 'tbc';
 
 export interface BriefChecklistItem {
+  id: string;
+  sectionId?: string;
   text: string;
   checked: boolean;
+  sortOrder?: number;
 }
 
 export interface BriefSection {
@@ -105,24 +163,86 @@ export interface BriefSection {
   checklist?: BriefChecklistItem[];
 }
 
+export interface BriefVersionRecord {
+  id: string;
+  projectId: string;
+  version: number;
+  label: string;
+  title: string;
+  sections: BriefSection[];
+  createdByUid: string;
+  createdAt: number;
+}
+
+export interface ProjectMemberRecord {
+  uid: string;
+  projectId: string;
+  role: 'owner' | 'client' | 'developer' | 'collaborator';
+  displayName: string;
+  inviteToken: string;
+  joinedAt: number;
+}
+
+export interface InvitationRecord {
+  token: string;
+  projectId: string;
+  projectName: string;
+  ownerId: string;
+  role: 'client' | 'developer';
+  invitedEmail: string;
+  status: 'active' | 'accepted' | 'revoked';
+  acceptedByUid: string;
+  expiresAt: number;
+  createdAt: number;
+  updatedAt: number;
+}
+
+export type NotificationType =
+  | 'analysis_complete'
+  | 'clarification_answered'
+  | 'invite_created'
+  | 'invite_accepted'
+  | 'response_submitted'
+  | 'conflict_detected'
+  | 'decision_approved'
+  | 'brief_saved';
+
+export interface NotificationRecord {
+  id: string;
+  userId: string;
+  projectId: string;
+  type: NotificationType;
+  title: string;
+  message: string;
+  targetRoute: string;
+  read: boolean;
+  createdAt: number;
+}
+
 export type ProjectStatus = 'Conflict Detected' | 'In Review' | 'Brief Ready';
 
 export interface ProjectRecord {
   id: string;
+  ownerId: string;
   name: string;
   type: ProjectType;
   senderName: string;
   clientEmail?: string;
   clientMessage: string;
   status: ProjectStatus;
+  memberUids: string[];
   createdAt: number;
   updatedAt: number;
   updatedLabel: string;
-  isSample?: boolean;
+  // Hydrated subcollections
+  members: ProjectMemberRecord[];
   requirements: RequirementItem[];
   clarifications: ClarificationQuestion[];
   scenarios: IntentScenario[];
   briefSections: BriefSection[];
+  briefVersion: number;
+  briefUpdatedAt?: number;
+  deliverables: BriefChecklistItem[];
 }
 
 export type UserRole =
@@ -134,11 +254,15 @@ export type UserRole =
   | 'Project Manager';
 
 export interface UserProfile {
+  uid: string;
   name: string;
   email: string;
   role: UserRole;
-  isGuest: boolean;
-  isAuthenticated: boolean;
+  avatarDataUrl?: string;
+  themePreference: 'light' | 'dark';
+  emailVerified: boolean;
+  providerIds: string[];
+  onboardingCompleted: boolean;
   notifications: {
     conflictAlerts: boolean;
     clarificationResponses: boolean;
@@ -158,8 +282,146 @@ export interface ReadinessStats {
   missingCount: number;
   excludedCount: number;
   conflictCount: number;
+  pendingClarificationCount: number;
   resolvedCount: number;
   unresolvedCount: number;
   totalIdentified: number;
-  percentage: number;
+  percentage: number | null;
+  notAssessed: boolean;
 }
+
+// ─── Clara Voice Types (Gemini + Browser Speech + Optional ElevenLabs) ───────
+
+export type ClaraState =
+  | 'idle'
+  | 'connecting'
+  | 'listening'
+  | 'processing'
+  | 'speaking'
+  | 'paused'
+  | 'success'
+  | 'error';
+
+export type VoiceLanguage = 'en' | 'hi' | 'hinglish';
+
+export type SpeechRecognitionLocale = 'en-IN' | 'en-US' | 'hi-IN';
+
+export type VoiceSessionMode = 'assistant' | 'clarification' | 'readback' | 'intenttwin';
+
+export type ActiveVoiceProvider = 'gemini-browser' | 'elevenlabs' | 'text-only';
+
+export interface BrowserVoiceOption {
+  voiceURI: string;
+  name: string;
+  lang: string;
+  localService: boolean;
+  isDefault: boolean;
+}
+
+export interface VoiceOption {
+  voiceId: string;
+  name: string;
+  category: string;
+  description?: string;
+  previewUrl?: string;
+  labels?: Record<string, string>;
+}
+
+export interface VoicePreferences {
+  uid: string;
+  voiceId: string;
+  voiceName: string;
+  ttsVoiceUri?: string;
+  speechLang?: SpeechRecognitionLocale;
+  language: VoiceLanguage;
+  playbackSpeed: number;
+  pitch: number;
+  volume: number;
+  enableAssistant: boolean;
+  enableSpokenClarification: boolean;
+  showLiveTranscript: boolean;
+  retainAudio: boolean;
+  updatedAt?: number;
+}
+
+export interface SpeakerSegment {
+  speaker: string;
+  roleLabel: 'Unassigned' | 'Client' | 'Developer' | 'Project Manager' | 'Stakeholder';
+  text: string;
+  startSec?: number;
+  endSec?: number;
+}
+
+export interface VoiceTranscriptRecord {
+  id: string;
+  userId: string;
+  projectId: string;
+  source: 'recording' | 'upload' | 'live';
+  language: string;
+  originalTranscript: string;
+  editedTranscript: string;
+  translation: string;
+  fileName: string;
+  mimeType: string;
+  durationSec: number;
+  speakers: SpeakerSegment[];
+  createdAt: number;
+  updatedAt: number;
+}
+
+export interface VoiceSessionRecord {
+  id: string;
+  userId: string;
+  projectId: string;
+  mode: VoiceSessionMode;
+  language: VoiceLanguage;
+  status: 'active' | 'ended' | 'error';
+  startedAt: number;
+  endedAt?: number;
+}
+
+export interface VoiceMessageRecord {
+  id: string;
+  sessionId: string;
+  userId: string;
+  projectId: string;
+  role: 'user' | 'assistant' | 'system';
+  text: string;
+  language: string;
+  relatedReqId: string;
+  proposedDecision: string;
+  confirmed: boolean;
+  createdAt: number;
+}
+
+export interface AudioSummaryRecord {
+  id: string;
+  projectId: string;
+  ownerId: string;
+  briefVersion: number;
+  narrationType: 'quick' | 'full';
+  voiceId: string;
+  voiceName: string;
+  language: VoiceLanguage;
+  narrationText: string;
+  durationSec: number;
+  cacheKey: string;
+  outdated: boolean;
+  createdAt: number;
+  updatedAt: number;
+}
+
+export interface VoiceHealthStatus {
+  geminiConfigured: boolean;
+  geminiTranscriptionAvailable: boolean;
+  geminiConversationAvailable: boolean;
+  geminiSummaryAvailable: boolean;
+  elevenLabsConfigured: boolean;
+  agentConfigured: boolean;
+  defaultVoiceConfigured: boolean;
+  defaultPipeline: string;
+  sttProvider: 'gemini' | 'elevenlabs' | 'browser-only' | 'none';
+  ttsDefaultProvider: 'browser' | 'elevenlabs';
+}
+
+

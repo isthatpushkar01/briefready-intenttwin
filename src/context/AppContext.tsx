@@ -1,10 +1,80 @@
-import { createContext, useCallback, useContext, useEffect, useMemo, useState } from 'react';
+import {
+  createContext,
+  useCallback,
+  useContext,
+  useEffect,
+  useMemo,
+  useRef,
+  useState,
+} from 'react';
 import type { ReactNode } from 'react';
-import { DEFAULT_USER, SEED_PROJECTS, deriveProjectStatus } from '../data/seed';
+import {
+  confirmPasswordReset,
+  createUserWithEmailAndPassword,
+  deleteUser,
+  EmailAuthProvider,
+  onAuthStateChanged,
+  reauthenticateWithCredential,
+  sendEmailVerification,
+  sendPasswordResetEmail,
+  signInWithEmailAndPassword,
+  signInWithPopup,
+  signOut,
+  updatePassword,
+  updateProfile,
+  verifyBeforeUpdateEmail,
+  verifyPasswordResetCode,
+} from 'firebase/auth';
+import type { User } from 'firebase/auth';
+import { deleteDoc, doc } from 'firebase/firestore';
+import {
+  auth,
+  db,
+  googleProvider,
+  mapFirebaseAuthError,
+  parseFriendlyError,
+} from '../lib/firebase';
+import {
+  acceptInvitation,
+  addDeliverableItem,
+  answerClarificationAsMember,
+  approveDecisionAsRole,
+  createFullProject,
+  createInvitation,
+  createNotification,
+  createScenarioDoc,
+  deleteProjectTree,
+  fetchBriefVersions,
+  fetchNotifications,
+  fetchOwnerInvitations,
+  fetchUserProjects,
+  getInvitationByToken,
+  markAllNotificationsRead,
+  markNotificationRead,
+  removeClarification,
+  removeRequirement,
+  revokeInvitation,
+  saveBriefDocument,
+  saveBriefVersionSnapshot,
+  saveDecisionProposal,
+  submitBlindResponse,
+  toggleDeliverableChecked,
+  updateProjectFields,
+  updateUserProfileDoc,
+  upsertClarification,
+  upsertRequirement,
+  createOrEnsureProfile,
+} from '../lib/firestoreRepo';
+import { deriveProjectStatus, generateSafeId } from '../lib/readiness';
+import { useTheme } from './ThemeContext';
 import type {
   BriefSection,
+  BriefVersionRecord,
   ClarificationQuestion,
+  DecisionRecord,
   IntentScenario,
+  InvitationRecord,
+  NotificationRecord,
   PendingAnalysisInput,
   ProjectRecord,
   ProjectType,
@@ -16,14 +86,25 @@ import type {
 } from '../types';
 import type { ToastMessage } from '../components/Toast';
 
-const STORAGE_PROJECTS_KEY = 'briefready_projects_v1';
-const STORAGE_USER_KEY = 'briefready_user_v1';
-const STORAGE_ACTIVE_PROJECT_KEY = 'briefready_active_project_v1';
+const LEGACY_PROJECTS_STORAGE_KEY = 'briefready_projects_v1';
+const STORAGE_ACTIVE_PROJECT_KEY = 'briefready_active_project_v2';
+const ANALYSIS_TIMEOUT_MS = 55000;
+
+const PUBLIC_ROUTES: RouteId[] = [
+  'landing',
+  'login',
+  'signup',
+  'forgot-password',
+  'reset-password',
+  'help',
+];
 
 const VALID_ROUTES: RouteId[] = [
   'landing',
   'login',
   'signup',
+  'forgot-password',
+  'reset-password',
   'onboarding',
   'dashboard',
   'analyzer',
@@ -34,35 +115,37 @@ const VALID_ROUTES: RouteId[] = [
   'conflicts',
   'brief',
   'readiness',
+  'requirement-map',
   'history',
   'project-details',
+  'notifications',
+  'help',
+  'invite',
   'settings',
 ];
 
-function getInitialRoute(): RouteId {
-  const hash = window.location.hash.replace(/^#\/?/, '').trim() as RouteId;
-  return VALID_ROUTES.includes(hash) ? hash : 'landing';
+function parseHashRoute(): { route: RouteId; params: URLSearchParams } {
+  const raw = window.location.hash.replace(/^#\/?/, '').trim();
+  const [pathPart, queryPart] = raw.split('?');
+  const route = VALID_ROUTES.includes(pathPart as RouteId)
+    ? (pathPart as RouteId)
+    : 'landing';
+  const params = new URLSearchParams(queryPart || '');
+  return { route, params };
 }
 
-function loadProjects(): ProjectRecord[] {
+function readLegacyLocalDrafts(): Array<Record<string, unknown>> {
   try {
-    const raw = localStorage.getItem(STORAGE_PROJECTS_KEY);
-    if (!raw) return SEED_PROJECTS;
+    const raw = localStorage.getItem(LEGACY_PROJECTS_STORAGE_KEY);
+    if (!raw) return [];
     const parsed = JSON.parse(raw);
-    if (Array.isArray(parsed) && parsed.length > 0) return parsed;
-    return SEED_PROJECTS;
+    if (!Array.isArray(parsed)) return [];
+    // Only treat user-created drafts (exclude old illustrative sample markers)
+    return parsed.filter(
+      (p) => p && typeof p === 'object' && !p.isSample && typeof p.clientMessage === 'string' && p.clientMessage.trim().length > 0
+    );
   } catch {
-    return SEED_PROJECTS;
-  }
-}
-
-function loadUser(): UserProfile {
-  try {
-    const raw = localStorage.getItem(STORAGE_USER_KEY);
-    if (!raw) return DEFAULT_USER;
-    return { ...DEFAULT_USER, ...JSON.parse(raw) };
-  } catch {
-    return DEFAULT_USER;
+    return [];
   }
 }
 
@@ -73,202 +156,656 @@ interface AnalysisState {
 }
 
 interface AppContextValue {
+  // Navigation
   route: RouteId;
-  navigate: (next: RouteId) => void;
-  user: UserProfile;
+  routeParams: URLSearchParams;
+  navigate: (next: RouteId, queryString?: string) => void;
+  requireAuthNavigate: (target: RouteId) => void;
+  intendedRoute: string | null;
+
+  // Auth & Profile
+  authReady: boolean;
+  firebaseUser: User | null;
+  user: UserProfile | null;
+  isAuthenticated: boolean;
+  loginWithEmail: (email: string, password: string) => Promise<void>;
+  signupWithEmail: (name: string, email: string, password: string) => Promise<void>;
+  loginWithGoogle: () => Promise<void>;
+  logoutUser: () => Promise<void>;
+  requestPasswordReset: (email: string) => Promise<void>;
+  verifyResetCode: (oobCode: string) => Promise<string>;
+  completePasswordReset: (oobCode: string, newPassword: string) => Promise<void>;
+  resendVerificationEmail: () => Promise<void>;
+  refreshAuthState: () => Promise<void>;
+  updateUserProfile: (patch: Partial<{ name: string; role: UserRole; avatarDataUrl: string; conflictAlerts: boolean; clarificationResponses: boolean; onboardingCompleted: boolean; themePreference: 'light' | 'dark' }>) => Promise<void>;
+  changeAccountPassword: (currentPassword: string, newPassword: string) => Promise<void>;
+  requestEmailChange: (currentPassword: string, newEmail: string) => Promise<void>;
+  deleteAccountCompletely: (currentPassword?: string) => Promise<void>;
+
+  // Projects & Hydration
   projects: ProjectRecord[];
-  activeProjectId: string;
-  activeProject: ProjectRecord;
+  projectsLoading: boolean;
+  projectsError: string | null;
+  reloadProjects: () => Promise<void>;
+  activeProjectId: string | null;
+  activeProject: ProjectRecord | null;
   activeScenarioId: string | null;
   setActiveScenarioId: (id: string | null) => void;
-  setActiveProjectId: (id: string) => void;
   openProject: (id: string, targetRoute?: RouteId) => void;
+
+  // Legacy Local Drafts Import
+  legacyDraftCount: number;
+  importLegacyDrafts: () => Promise<number>;
+  dismissLegacyDrafts: () => void;
+
+  // Notifications
+  notifications: NotificationRecord[];
+  unreadCount: number;
+  reloadNotifications: () => Promise<void>;
+  markNotifRead: (id: string) => Promise<void>;
+  markAllNotifsRead: () => Promise<void>;
+
+  // Toasts
   toast: ToastMessage | null;
   showToast: (text: string, tone?: ToastMessage['tone']) => void;
   clearToast: () => void;
 
-  // Auth & User
-  loginUser: (email: string) => void;
-  signupUser: (name: string, email: string) => void;
-  continueAsGuest: () => void;
-  logoutUser: () => void;
-  updateUserProfile: (patch: Partial<UserProfile>) => void;
-  setUserRole: (role: UserRole) => void;
-  deleteAccountAndReset: () => void;
-
-  // Analysis
+  // AI Analysis
   analysisState: AnalysisState;
   startAnalysis: (input: PendingAnalysisInput) => Promise<void>;
   retryAnalysis: () => Promise<void>;
+  cancelAnalysis: () => void;
   clearAnalysisError: () => void;
 
-  // Project mutations
-  updateProject: (projectId: string, updater: (prev: ProjectRecord) => ProjectRecord) => void;
-  renameProject: (projectId: string, newName: string) => void;
-  duplicateProject: (projectId: string) => void;
-  deleteProject: (projectId: string) => void;
-  resetDemoProjects: () => void;
+  // Project CRUD
+  renameProject: (projectId: string, newName: string) => Promise<void>;
+  duplicateProject: (projectId: string) => Promise<void>;
+  deleteProject: (projectId: string) => Promise<void>;
 
-  // Requirement / Clarification / IntentTwin / Brief helpers
-  updateRequirementClassification: (reqId: string, classification: RequirementClassification) => void;
-  addCustomRequirement: (req: Omit<RequirementItem, 'id'>) => void;
-  answerClarification: (qId: string, answer: string) => void;
-  reopenClarification: (qId: string) => void;
-  toggleClarificationSelect: (qId: string) => void;
-  addCustomClarification: (item: Omit<ClarificationQuestion, 'id' | 'answer' | 'answered'>) => void;
-  submitScenarioTurn: (scenarioId: string, role: 'client' | 'dev', optionId: string) => void;
-  revealScenario: (scenarioId: string) => void;
-  resetScenario: (scenarioId: string) => void;
-  updateScenarioResolution: (scenarioId: string, patch: Partial<IntentScenario>) => void;
-  updateBriefSections: (sections: BriefSection[]) => void;
+  // Requirement / Clarification / IntentTwin / Decision / Brief / Deliverable Mutations
+  updateRequirementClassification: (reqId: string, classification: RequirementClassification) => Promise<void>;
+  updateRequirementText: (reqId: string, patch: Partial<Pick<RequirementItem, 'title' | 'explanation' | 'category' | 'needsReview'>>) => Promise<void>;
+  addCustomRequirement: (req: Omit<RequirementItem, 'id'>) => Promise<void>;
+  deleteRequirement: (reqId: string) => Promise<void>;
+
+  answerClarification: (qId: string, answer: string) => Promise<void>;
+  reopenClarification: (qId: string) => Promise<void>;
+  editClarification: (qId: string, patch: Partial<Pick<ClarificationQuestion, 'question' | 'priority' | 'reason' | 'selected'>>) => Promise<void>;
+  deleteClarification: (qId: string) => Promise<void>;
+  moveClarification: (qId: string, dir: -1 | 1) => Promise<void>;
+  addCustomClarification: (item: Omit<ClarificationQuestion, 'id' | 'answer' | 'answered'>) => Promise<void>;
+
+  createScenario: (input: { category: string; quote: string; question: string; options: IntentScenario['options']; scopeImplications: string }) => Promise<void>;
+  submitScenarioResponse: (scenarioId: string, role: 'client' | 'developer', optionId: string, note?: string) => Promise<void>;
+  saveScenarioDecision: (scenarioId: string, proposal: { proposedDecision: string; givenText: string; whenText: string; thenText: string }) => Promise<DecisionRecord | null>;
+  approveScenarioDecision: (scenarioId: string, role: 'client' | 'developer') => Promise<void>;
+
+  // Invitations
+  loadProjectInvitations: (projectId: string) => Promise<InvitationRecord[]>;
+  createProjectInvite: (projectId: string, role: 'client' | 'developer', invitedEmail: string) => Promise<InvitationRecord>;
+  revokeProjectInvite: (token: string) => Promise<void>;
+  lookupInvite: (token: string) => Promise<InvitationRecord | null>;
+  acceptProjectInvite: (invite: InvitationRecord) => Promise<void>;
+
+  // Brief & Deliverables
+  briefSaveState: 'idle' | 'saving' | 'saved' | 'error';
+  briefSaveError: string | null;
+  saveBriefChanges: (title: string, sections: BriefSection[], label?: string) => Promise<boolean>;
+  loadBriefVersions: (projectId: string) => Promise<BriefVersionRecord[]>;
+  restoreBriefVersion: (version: BriefVersionRecord) => Promise<boolean>;
+  toggleDeliverable: (deliverableId: string, checked: boolean) => Promise<void>;
+  addDeliverable: (sectionId: string, text: string) => Promise<void>;
 }
 
 const AppContext = createContext<AppContextValue | null>(null);
 
 export function AppProvider({ children }: { children: ReactNode }) {
-  const [route, setRoute] = useState<RouteId>(getInitialRoute);
-  const [projects, setProjects] = useState<ProjectRecord[]>(loadProjects);
-  const [user, setUser] = useState<UserProfile>(loadUser);
-  const [activeProjectId, setActiveProjectIdState] = useState<string>(() => {
-    const saved = localStorage.getItem(STORAGE_ACTIVE_PROJECT_KEY);
-    return saved || SEED_PROJECTS[0].id;
+  const { setTheme } = useTheme();
+  const initialHash = useMemo(() => parseHashRoute(), []);
+  const [route, setRoute] = useState<RouteId>(initialHash.route);
+  const [routeParams, setRouteParams] = useState<URLSearchParams>(initialHash.params);
+  const [intendedRoute, setIntendedRoute] = useState<string | null>(null);
+
+  const [authReady, setAuthReady] = useState(false);
+  const [firebaseUser, setFirebaseUser] = useState<User | null>(null);
+  const [user, setUser] = useState<UserProfile | null>(null);
+
+  const [projects, setProjects] = useState<ProjectRecord[]>([]);
+  const [projectsLoading, setProjectsLoading] = useState(false);
+  const [projectsError, setProjectsError] = useState<string | null>(null);
+  const [activeProjectId, setActiveProjectId] = useState<string | null>(() => {
+    try {
+      return localStorage.getItem(STORAGE_ACTIVE_PROJECT_KEY);
+    } catch {
+      return null;
+    }
   });
   const [activeScenarioId, setActiveScenarioId] = useState<string | null>(null);
+  const [notifications, setNotifications] = useState<NotificationRecord[]>([]);
   const [toast, setToast] = useState<ToastMessage | null>(null);
+
+  const [briefSaveState, setBriefSaveState] = useState<'idle' | 'saving' | 'saved' | 'error'>('idle');
+  const [briefSaveError, setBriefSaveError] = useState<string | null>(null);
+
+  const [legacyDraftCount, setLegacyDraftCount] = useState<number>(() => readLegacyLocalDrafts().length);
+
   const [analysisState, setAnalysisState] = useState<AnalysisState>({
     status: 'idle',
     errorMessage: null,
     pendingInput: null,
   });
 
-  useEffect(() => {
-    localStorage.setItem(STORAGE_PROJECTS_KEY, JSON.stringify(projects));
-  }, [projects]);
-
-  useEffect(() => {
-    localStorage.setItem(STORAGE_USER_KEY, JSON.stringify(user));
-  }, [user]);
-
-  useEffect(() => {
-    localStorage.setItem(STORAGE_ACTIVE_PROJECT_KEY, activeProjectId);
-  }, [activeProjectId]);
-
-  useEffect(() => {
-    const onHashChange = () => {
-      setRoute(getInitialRoute());
-    };
-    window.addEventListener('hashchange', onHashChange);
-    return () => window.removeEventListener('hashchange', onHashChange);
-  }, []);
+  const abortControllerRef = useRef<AbortController | null>(null);
+  const requestIdRef = useRef(0);
+  const timeoutRef = useRef<number | null>(null);
+  const inFlightRef = useRef(false);
 
   const showToast = useCallback((text: string, tone: ToastMessage['tone'] = 'success') => {
     const id = `${Date.now()}-${Math.random()}`;
     setToast({ id, text, tone });
     window.setTimeout(() => {
       setToast((curr) => (curr && curr.id === id ? null : curr));
-    }, 4000);
+    }, 4500);
   }, []);
 
   const clearToast = useCallback(() => setToast(null), []);
 
-  const navigate = useCallback((next: RouteId) => {
-    setRoute(next);
-    const nextHash = next === 'landing' ? '#/' : `#/${next}`;
-    if (window.location.hash !== nextHash) {
-      window.location.hash = nextHash;
+  const abortInFlightAnalysis = useCallback(() => {
+    if (timeoutRef.current !== null) {
+      window.clearTimeout(timeoutRef.current);
+      timeoutRef.current = null;
     }
-    window.scrollTo({ top: 0, behavior: 'instant' as ScrollBehavior });
+    if (abortControllerRef.current) {
+      abortControllerRef.current.abort();
+      abortControllerRef.current = null;
+    }
+    inFlightRef.current = false;
+    requestIdRef.current += 1;
   }, []);
 
-  const activeProject = useMemo(() => {
-    return projects.find((p) => p.id === activeProjectId) || projects[0] || SEED_PROJECTS[0];
+  const navigate = useCallback(
+    (next: RouteId, queryString?: string) => {
+      if (next !== 'processing' && inFlightRef.current) {
+        abortInFlightAnalysis();
+        setAnalysisState((prev) => ({ ...prev, status: 'idle', errorMessage: null }));
+      }
+      const nextParams = new URLSearchParams(queryString || '');
+      setRoute(next);
+      setRouteParams(nextParams);
+      const qs = nextParams.toString();
+      const nextHash = next === 'landing' && !qs ? '#/' : `#/${next}${qs ? `?${qs}` : ''}`;
+      if (window.location.hash !== nextHash) {
+        window.location.hash = nextHash;
+      }
+      window.scrollTo({ top: 0, behavior: 'instant' as ScrollBehavior });
+    },
+    [abortInFlightAnalysis]
+  );
+
+  const requireAuthNavigate = useCallback(
+    (target: RouteId) => {
+      if (firebaseUser) {
+        navigate(target);
+      } else {
+        setIntendedRoute(target);
+        navigate('login');
+      }
+    },
+    [firebaseUser, navigate]
+  );
+
+  useEffect(() => {
+    const onHashChange = () => {
+      const parsed = parseHashRoute();
+      if (parsed.route !== 'processing' && inFlightRef.current) {
+        abortInFlightAnalysis();
+        setAnalysisState((prev) => ({ ...prev, status: 'idle', errorMessage: null }));
+      }
+      setRoute(parsed.route);
+      setRouteParams(parsed.params);
+    };
+    window.addEventListener('hashchange', onHashChange);
+    return () => window.removeEventListener('hashchange', onHashChange);
+  }, [abortInFlightAnalysis]);
+
+  useEffect(() => {
+    try {
+      if (activeProjectId) localStorage.setItem(STORAGE_ACTIVE_PROJECT_KEY, activeProjectId);
+      else localStorage.removeItem(STORAGE_ACTIVE_PROJECT_KEY);
+    } catch {
+      // Ignore storage failures
+    }
+  }, [activeProjectId]);
+
+  const reloadProjects = useCallback(async () => {
+    const uid = auth.currentUser?.uid;
+    if (!uid) return;
+    setProjectsLoading(true);
+    setProjectsError(null);
+    try {
+      const list = await fetchUserProjects(uid);
+      setProjects(list);
+      setActiveProjectId((prev) => {
+        if (prev && list.some((p) => p.id === prev)) return prev;
+        return list[0]?.id || null;
+      });
+    } catch (err) {
+      setProjectsError(parseFriendlyError(err, 'Unable to load your projects from the database.'));
+    } finally {
+      setProjectsLoading(false);
+    }
+  }, []);
+
+  const reloadNotifications = useCallback(async () => {
+    const uid = auth.currentUser?.uid;
+    if (!uid) return;
+    try {
+      const list = await fetchNotifications(uid);
+      setNotifications(list);
+    } catch {
+      // Non-fatal
+    }
+  }, []);
+
+  const hydrateUserProfile = useCallback(
+    async (fbUser: User) => {
+      const stored = await createOrEnsureProfile({
+        uid: fbUser.uid,
+        name: fbUser.displayName || fbUser.email?.split('@')[0] || 'BriefReady User',
+        email: fbUser.email || '',
+      });
+      if (stored.themePreference === 'dark' || stored.themePreference === 'light') {
+        setTheme(stored.themePreference);
+      }
+      setUser({
+        uid: fbUser.uid,
+        name: stored.name,
+        email: fbUser.email || stored.email,
+        role: stored.role,
+        avatarDataUrl: stored.avatarDataUrl,
+        themePreference: stored.themePreference,
+        emailVerified: fbUser.emailVerified,
+        providerIds: fbUser.providerData.map((p) => p.providerId),
+        onboardingCompleted: stored.onboardingCompleted,
+        notifications: {
+          conflictAlerts: stored.conflictAlerts,
+          clarificationResponses: stored.clarificationResponses,
+        },
+      });
+    },
+    [setTheme]
+  );
+
+  // Firebase Auth listener
+  useEffect(() => {
+    const unsub = onAuthStateChanged(auth, async (fbUser) => {
+      setFirebaseUser(fbUser);
+      if (fbUser) {
+        try {
+          await hydrateUserProfile(fbUser);
+          await Promise.all([reloadProjects(), reloadNotifications()]);
+        } catch (err) {
+          showToast(parseFriendlyError(err, 'Could not load your account profile.'), 'error');
+        }
+      } else {
+        setUser(null);
+        setProjects([]);
+        setNotifications([]);
+        setActiveProjectId(null);
+      }
+      setAuthReady(true);
+    });
+    return () => unsub();
+  }, [hydrateUserProfile, reloadProjects, reloadNotifications, showToast]);
+
+  // Enforce protected routes once auth readiness resolves
+  useEffect(() => {
+    if (!authReady) return;
+    const isPublic = PUBLIC_ROUTES.includes(route);
+    if (!firebaseUser && !isPublic) {
+      const qs = routeParams.toString();
+      setIntendedRoute(qs ? `${route}?${qs}` : route);
+      navigate('login');
+    }
+  }, [authReady, firebaseUser, route, routeParams, navigate]);
+
+  const redirectAfterAuth = useCallback(
+    (fallback: RouteId = 'dashboard') => {
+      if (intendedRoute) {
+        const [path, qs] = intendedRoute.split('?');
+        setIntendedRoute(null);
+        if (VALID_ROUTES.includes(path as RouteId)) {
+          navigate(path as RouteId, qs);
+          return;
+        }
+      }
+      navigate(fallback);
+    },
+    [intendedRoute, navigate]
+  );
+
+  // ─── Auth Actions ──────────────────────────────────────────────────────────
+
+  const loginWithEmail = useCallback(
+    async (email: string, password: string) => {
+      try {
+        const cred = await signInWithEmailAndPassword(auth, email.trim(), password);
+        await hydrateUserProfile(cred.user);
+        await Promise.all([reloadProjects(), reloadNotifications()]);
+        showToast('Signed in successfully.');
+        redirectAfterAuth('dashboard');
+      } catch (err) {
+        throw new Error(mapFirebaseAuthError(err));
+      }
+    },
+    [hydrateUserProfile, reloadProjects, reloadNotifications, showToast, redirectAfterAuth]
+  );
+
+  const signupWithEmail = useCallback(
+    async (name: string, email: string, password: string) => {
+      try {
+        const cred = await createUserWithEmailAndPassword(auth, email.trim(), password);
+        await updateProfile(cred.user, { displayName: name.trim() });
+        await sendEmailVerification(cred.user).catch(() => {
+          // Surface verification reminder banner inside workspace
+        });
+        await createOrEnsureProfile({
+          uid: cred.user.uid,
+          name: name.trim(),
+          email: email.trim(),
+          role: 'Freelancer',
+        });
+        await hydrateUserProfile(cred.user);
+        await Promise.all([reloadProjects(), reloadNotifications()]);
+        showToast('Account created. Check your inbox to verify your email address.');
+        redirectAfterAuth('onboarding');
+      } catch (err) {
+        throw new Error(mapFirebaseAuthError(err));
+      }
+    },
+    [hydrateUserProfile, reloadProjects, reloadNotifications, showToast, redirectAfterAuth]
+  );
+
+  const loginWithGoogle = useCallback(async () => {
+    try {
+      const cred = await signInWithPopup(auth, googleProvider);
+      const profile = await createOrEnsureProfile({
+        uid: cred.user.uid,
+        name: cred.user.displayName || cred.user.email?.split('@')[0] || 'BriefReady User',
+        email: cred.user.email || '',
+      });
+      await hydrateUserProfile(cred.user);
+      await Promise.all([reloadProjects(), reloadNotifications()]);
+      showToast('Signed in with Google.');
+      redirectAfterAuth(profile.onboardingCompleted ? 'dashboard' : 'onboarding');
+    } catch (err) {
+      throw new Error(mapFirebaseAuthError(err));
+    }
+  }, [hydrateUserProfile, reloadProjects, reloadNotifications, showToast, redirectAfterAuth]);
+
+  const logoutUser = useCallback(async () => {
+    abortInFlightAnalysis();
+    await signOut(auth);
+    setUser(null);
+    setProjects([]);
+    setNotifications([]);
+    setActiveProjectId(null);
+    setIntendedRoute(null);
+    navigate('landing');
+    showToast('You have been signed out securely.', 'info');
+  }, [abortInFlightAnalysis, navigate, showToast]);
+
+  const requestPasswordReset = useCallback(async (email: string) => {
+    try {
+      await sendPasswordResetEmail(auth, email.trim());
+    } catch (err) {
+      throw new Error(mapFirebaseAuthError(err));
+    }
+  }, []);
+
+  const verifyResetCode = useCallback(async (oobCode: string) => {
+    try {
+      return await verifyPasswordResetCode(auth, oobCode);
+    } catch (err) {
+      throw new Error(mapFirebaseAuthError(err));
+    }
+  }, []);
+
+  const completePasswordReset = useCallback(async (oobCode: string, newPassword: string) => {
+    try {
+      await confirmPasswordReset(auth, oobCode, newPassword);
+    } catch (err) {
+      throw new Error(mapFirebaseAuthError(err));
+    }
+  }, []);
+
+  const resendVerificationEmail = useCallback(async () => {
+    if (!auth.currentUser) return;
+    try {
+      await sendEmailVerification(auth.currentUser);
+      showToast('Verification email sent. Please check your inbox.');
+    } catch (err) {
+      showToast(mapFirebaseAuthError(err), 'error');
+    }
+  }, [showToast]);
+
+  const refreshAuthState = useCallback(async () => {
+    if (!auth.currentUser) return;
+    await auth.currentUser.reload();
+    const fresh = auth.currentUser;
+    setFirebaseUser(fresh);
+    setUser((prev) => (prev ? { ...prev, emailVerified: fresh.emailVerified } : prev));
+    showToast(fresh.emailVerified ? 'Email verified.' : 'Email is still awaiting verification.', 'info');
+  }, [showToast]);
+
+  const updateUserProfile = useCallback(
+    async (
+      patch: Partial<{
+        name: string;
+        role: UserRole;
+        avatarDataUrl: string;
+        conflictAlerts: boolean;
+        clarificationResponses: boolean;
+        onboardingCompleted: boolean;
+        themePreference: 'light' | 'dark';
+      }>
+    ) => {
+      const fbUser = auth.currentUser;
+      if (!fbUser) return;
+      await updateUserProfileDoc(fbUser.uid, patch);
+      if (patch.name) {
+        await updateProfile(fbUser, { displayName: patch.name.trim() }).catch(() => {});
+      }
+      if (patch.themePreference) {
+        setTheme(patch.themePreference);
+      }
+      setUser((prev) => {
+        if (!prev) return prev;
+        return {
+          ...prev,
+          name: patch.name ?? prev.name,
+          role: patch.role ?? prev.role,
+          avatarDataUrl: patch.avatarDataUrl ?? prev.avatarDataUrl,
+          themePreference: patch.themePreference ?? prev.themePreference,
+          onboardingCompleted: patch.onboardingCompleted ?? prev.onboardingCompleted,
+          notifications: {
+            conflictAlerts: patch.conflictAlerts ?? prev.notifications.conflictAlerts,
+            clarificationResponses:
+              patch.clarificationResponses ?? prev.notifications.clarificationResponses,
+          },
+        };
+      });
+    },
+    [setTheme]
+  );
+
+  const changeAccountPassword = useCallback(async (currentPassword: string, newPassword: string) => {
+    const fbUser = auth.currentUser;
+    if (!fbUser || !fbUser.email) {
+      throw new Error('Password changes require an email/password session.');
+    }
+    try {
+      const cred = EmailAuthProvider.credential(fbUser.email, currentPassword);
+      await reauthenticateWithCredential(fbUser, cred);
+      await updatePassword(fbUser, newPassword);
+    } catch (err) {
+      throw new Error(mapFirebaseAuthError(err));
+    }
+  }, []);
+
+  const requestEmailChange = useCallback(async (currentPassword: string, newEmail: string) => {
+    const fbUser = auth.currentUser;
+    if (!fbUser || !fbUser.email) {
+      throw new Error('Email changes require an email/password session.');
+    }
+    try {
+      const cred = EmailAuthProvider.credential(fbUser.email, currentPassword);
+      await reauthenticateWithCredential(fbUser, cred);
+      await verifyBeforeUpdateEmail(fbUser, newEmail.trim());
+    } catch (err) {
+      throw new Error(mapFirebaseAuthError(err));
+    }
+  }, []);
+
+  const deleteAccountCompletely = useCallback(
+    async (currentPassword?: string) => {
+      const fbUser = auth.currentUser;
+      if (!fbUser) return;
+      try {
+        if (currentPassword && fbUser.email && fbUser.providerData.some((p) => p.providerId === 'password')) {
+          const cred = EmailAuthProvider.credential(fbUser.email, currentPassword);
+          await reauthenticateWithCredential(fbUser, cred);
+        }
+        // Delete owned projects
+        const owned = projects.filter((p) => p.ownerId === fbUser.uid);
+        for (const p of owned) {
+          await deleteProjectTree(p.id);
+        }
+        await deleteDoc(doc(db, 'profiles', fbUser.uid)).catch(() => {});
+        await deleteUser(fbUser);
+        setUser(null);
+        setProjects([]);
+        setNotifications([]);
+        navigate('landing');
+        showToast('Your account and owned project records have been deleted.', 'info');
+      } catch (err) {
+        throw new Error(mapFirebaseAuthError(err));
+      }
+    },
+    [projects, navigate, showToast]
+  );
+
+  // ─── Legacy Local Drafts Import ────────────────────────────────────────────
+
+  const importLegacyDrafts = useCallback(async (): Promise<number> => {
+    const fbUser = auth.currentUser;
+    if (!fbUser) return 0;
+    const drafts = readLegacyLocalDrafts();
+    let imported = 0;
+    for (const d of drafts) {
+      try {
+        await createFullProject(fbUser.uid, user?.name || fbUser.displayName || 'Owner', {
+          name: String(d.name || 'Imported Draft'),
+          type: (d.type as ProjectType) || 'Website Development',
+          senderName: String(d.senderName || 'Client Stakeholder'),
+          clientEmail: typeof d.clientEmail === 'string' ? d.clientEmail : '',
+          clientMessage: String(d.clientMessage || ''),
+          status: 'In Review',
+          requirements: Array.isArray(d.requirements) ? (d.requirements as RequirementItem[]) : [],
+          clarifications: Array.isArray(d.clarifications) ? (d.clarifications as ClarificationQuestion[]) : [],
+          scenarios: Array.isArray(d.scenarios) ? (d.scenarios as IntentScenario[]) : [],
+          briefSections: Array.isArray(d.briefSections) ? (d.briefSections as BriefSection[]) : [],
+        });
+        imported += 1;
+      } catch {
+        // Continue importing remaining drafts
+      }
+    }
+    if (imported > 0) {
+      try {
+        localStorage.removeItem(LEGACY_PROJECTS_STORAGE_KEY);
+      } catch {
+        // Ignore
+      }
+      setLegacyDraftCount(0);
+      await reloadProjects();
+      showToast(`Imported ${imported} local draft${imported === 1 ? '' : 's'} into your account.`);
+    }
+    return imported;
+  }, [user?.name, reloadProjects, showToast]);
+
+  const dismissLegacyDrafts = useCallback(() => {
+    try {
+      localStorage.removeItem(LEGACY_PROJECTS_STORAGE_KEY);
+    } catch {
+      // Ignore
+    }
+    setLegacyDraftCount(0);
+  }, []);
+
+  // ─── Active Project Helper ─────────────────────────────────────────────────
+
+  const activeProject = useMemo<ProjectRecord | null>(() => {
+    if (projects.length === 0) return null;
+    return projects.find((p) => p.id === activeProjectId) || projects[0] || null;
   }, [projects, activeProjectId]);
-
-  const setActiveProjectId = useCallback((id: string) => {
-    setActiveProjectIdState(id);
-  }, []);
 
   const openProject = useCallback(
     (id: string, targetRoute: RouteId = 'analysis') => {
-      setActiveProjectIdState(id);
+      setActiveProjectId(id);
       navigate(targetRoute);
     },
     [navigate]
   );
 
-  const updateProject = useCallback((projectId: string, updater: (prev: ProjectRecord) => ProjectRecord) => {
-    setProjects((prevList) =>
-      prevList.map((p) => {
-        if (p.id !== projectId) return p;
-        const next = updater(p);
-        return {
-          ...next,
-          status: deriveProjectStatus(next),
-          updatedAt: Date.now(),
-          updatedLabel: 'Updated just now',
-        };
-      })
-    );
+  // Sync derived status quietly when local mutations alter requirements/decisions
+  const syncDerivedStatus = useCallback(async (proj: ProjectRecord) => {
+    const nextStatus = deriveProjectStatus(proj);
+    if (nextStatus !== proj.status) {
+      await updateProjectFields(proj.id, { status: nextStatus }).catch(() => {});
+    }
   }, []);
 
-  const loginUser = useCallback((email: string) => {
-    setUser((prev) => ({
-      ...prev,
-      email,
-      name: prev.name === 'Maya Lin' ? prev.name : email.split('@')[0].replace(/[._]/g, ' '),
-      isGuest: false,
-      isAuthenticated: true,
-    }));
-  }, []);
-
-  const signupUser = useCallback((name: string, email: string) => {
-    setUser((prev) => ({
-      ...prev,
-      name,
-      email,
-      isGuest: false,
-      isAuthenticated: true,
-    }));
-  }, []);
-
-  const continueAsGuest = useCallback(() => {
-    setUser((prev) => ({ ...prev, isGuest: true, isAuthenticated: false }));
-  }, []);
-
-  const logoutUser = useCallback(() => {
-    setUser((prev) => ({ ...prev, isGuest: true, isAuthenticated: false }));
-    navigate('landing');
-    showToast('Signed out. Your session projects remain available in Guest Mode.', 'info');
-  }, [navigate, showToast]);
-
-  const updateUserProfile = useCallback((patch: Partial<UserProfile>) => {
-    setUser((prev) => ({ ...prev, ...patch }));
-  }, []);
-
-  const setUserRole = useCallback((role: UserRole) => {
-    setUser((prev) => ({ ...prev, role }));
-  }, []);
-
-  const deleteAccountAndReset = useCallback(() => {
-    localStorage.removeItem(STORAGE_PROJECTS_KEY);
-    localStorage.removeItem(STORAGE_USER_KEY);
-    localStorage.removeItem(STORAGE_ACTIVE_PROJECT_KEY);
-    setProjects(SEED_PROJECTS);
-    setUser(DEFAULT_USER);
-    setActiveProjectIdState(SEED_PROJECTS[0].id);
-    navigate('landing');
-    showToast('Account data removed and workspace reset to default samples.', 'info');
-  }, [navigate, showToast]);
+  // ─── Gemini Analysis (Authenticated Server-Side) ─────────────────────────
 
   const runAnalysisRequest = useCallback(
     async (input: PendingAnalysisInput) => {
+      const fbUser = auth.currentUser;
+      if (!fbUser) {
+        setIntendedRoute('analyzer');
+        navigate('login');
+        return;
+      }
+      if (inFlightRef.current) return;
+      inFlightRef.current = true;
+
+      if (timeoutRef.current !== null) window.clearTimeout(timeoutRef.current);
+      if (abortControllerRef.current) abortControllerRef.current.abort();
+
+      const controller = new AbortController();
+      abortControllerRef.current = controller;
+      const currentRequestId = ++requestIdRef.current;
+      let didTimeout = false;
+
+      timeoutRef.current = window.setTimeout(() => {
+        if (requestIdRef.current === currentRequestId) {
+          didTimeout = true;
+          controller.abort();
+        }
+      }, ANALYSIS_TIMEOUT_MS);
+
       setAnalysisState({ status: 'processing', errorMessage: null, pendingInput: input });
       navigate('processing');
 
       try {
+        const idToken = await fbUser.getIdToken();
         const res = await fetch('/api/analyze', {
           method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
+          headers: {
+            'Content-Type': 'application/json',
+            Authorization: `Bearer ${idToken}`,
+          },
+          signal: controller.signal,
           body: JSON.stringify({
             title: input.title.trim(),
             projectType: input.projectType,
@@ -277,83 +814,145 @@ export function AppProvider({ children }: { children: ReactNode }) {
         });
 
         const data = await res.json().catch(() => ({}));
+        if (requestIdRef.current !== currentRequestId || controller.signal.aborted) {
+          return;
+        }
         if (!res.ok || !data?.result) {
           throw new Error(data?.error || `Analysis request failed (${res.status}).`);
         }
 
         const r = data.result;
-        const now = Date.now();
-        const projectId = `proj-${now}`;
-
-        const newProject: ProjectRecord = {
-          id: projectId,
-          name: input.title.trim() || r.projectName || 'Untitled Project Brief',
-          type: (input.projectType !== 'auto' ? input.projectType : r.detectedType || 'Website Development') as ProjectType,
-          senderName: r.senderName || 'Client Stakeholder',
-          clientMessage: input.message.trim(),
-          status: 'In Review',
-          createdAt: now,
-          updatedAt: now,
-          updatedLabel: 'Analyzed just now',
-          isSample: false,
-          requirements: (Array.isArray(r.requirements) ? r.requirements : []).map((req: Partial<RequirementItem>, idx: number) => ({
-            id: `req-${now}-${idx}`,
+        const requirements: RequirementItem[] = (Array.isArray(r.requirements) ? r.requirements : []).map(
+          (req: Partial<RequirementItem>, idx: number) => ({
+            id: generateSafeId('req'),
             title: req.title || `Requirement ${idx + 1}`,
             classification: (req.classification || 'unclear') as RequirementClassification,
             category: req.category || 'Features',
             quote: req.quote || '',
             evidenceContext: req.evidenceContext || '',
             explanation: req.explanation || '',
-          })),
-          clarifications: (Array.isArray(r.clarifications) ? r.clarifications : []).map(
-            (q: Partial<ClarificationQuestion>, idx: number) => ({
-              id: `q-${now}-${idx}`,
-              priority: q.priority || 'medium',
-              question: q.question || '',
-              relatedReq: q.relatedReq || 'General Scope',
-              reason: q.reason || '',
-              answer: '',
-              answered: false,
-              selected: false,
-            })
-          ),
-          scenarios: (Array.isArray(r.scenarios) ? r.scenarios : []).map((s: Partial<IntentScenario>, idx: number) => ({
-            id: `sc-${now}-${idx}`,
+            needsReview: Boolean(req.needsReview),
+            sortOrder: idx,
+          })
+        );
+
+        const clarifications: ClarificationQuestion[] = (
+          Array.isArray(r.clarifications) ? r.clarifications : []
+        ).map((q: Partial<ClarificationQuestion>, idx: number) => ({
+          id: generateSafeId('q'),
+          priority: q.priority || 'medium',
+          question: q.question || '',
+          relatedReq: q.relatedReq || 'General Scope',
+          reason: q.reason || '',
+          answer: '',
+          answered: false,
+          selected: false,
+          sortOrder: idx,
+        }));
+
+        const scenarios: IntentScenario[] = (Array.isArray(r.scenarios) ? r.scenarios : []).map(
+          (s: Partial<IntentScenario>, idx: number) => ({
+            id: generateSafeId('sc'),
             category: s.category || 'Workflow · Alignment',
             quote: s.quote || '',
             question: s.question || '',
-            options: Array.isArray(s.options) && s.options.length > 0 ? s.options : [],
+            options: Array.isArray(s.options) ? s.options : [],
+            scopeImplications: s.scopeImplications || '',
+            clientSubmitted: false,
+            devSubmitted: false,
+            revealed: false,
             clientAnswer: null,
             devAnswer: null,
-            revealed: false,
-            scopeImplications: s.scopeImplications || '',
-            resolved: false,
-            clientApproved: false,
-            devApproved: false,
-          })),
-          briefSections: (Array.isArray(r.briefSections) ? r.briefSections : []).map(
-            (sec: Partial<BriefSection>, idx: number) => ({
-              id: `sec-${now}-${idx}`,
-              title: sec.title || `Section ${idx + 1}`,
-              provenance: sec.provenance || 'tbc',
-              evidence: sec.evidence || '',
-              body: sec.body || '',
-            })
-          ),
-        };
+            sortOrder: idx,
+          })
+        );
 
-        newProject.status = deriveProjectStatus(newProject);
-        setProjects((prev) => [newProject, ...prev]);
-        setActiveProjectIdState(projectId);
+        const briefSections: BriefSection[] = (
+          Array.isArray(r.briefSections) ? r.briefSections : []
+        ).map((sec: Partial<BriefSection>, idx: number) => ({
+          id: `sec-${idx + 1}`,
+          title: sec.title || `Section ${idx + 1}`,
+          provenance: sec.provenance || 'tbc',
+          evidence: sec.evidence || '',
+          body: sec.body || '',
+          isChecklist: Boolean(sec.isChecklist || (Array.isArray(sec.checklist) && sec.checklist.length > 0)),
+          checklist: Array.isArray(sec.checklist)
+            ? sec.checklist.map((item, cIdx) => ({
+                id: generateSafeId('deliv'),
+                text: item.text || `Deliverable ${cIdx + 1}`,
+                checked: false,
+              }))
+            : [],
+        }));
+
+        const projectName = input.title.trim() || r.projectName || 'Untitled Project Brief';
+        const projectType = (
+          input.projectType !== 'auto' ? input.projectType : r.detectedType || 'Website Development'
+        ) as ProjectType;
+
+        const projectId = await createFullProject(
+          fbUser.uid,
+          user?.name || fbUser.displayName || 'Project Owner',
+          {
+            name: projectName,
+            type: projectType,
+            senderName: r.senderName || 'Client Stakeholder',
+            clientMessage: input.message.trim(),
+            status: 'In Review',
+            requirements,
+            clarifications,
+            scenarios,
+            briefSections,
+          }
+        );
+
+        await createNotification({
+          userId: fbUser.uid,
+          projectId,
+          type: 'analysis_complete',
+          title: 'Requirement analysis complete',
+          message: `"${projectName}" extracted ${requirements.length} requirements and ${clarifications.length} clarification questions.`,
+          targetRoute: 'analysis',
+        }).catch(() => {});
+
+        if (timeoutRef.current !== null) {
+          window.clearTimeout(timeoutRef.current);
+          timeoutRef.current = null;
+        }
+        abortControllerRef.current = null;
+        inFlightRef.current = false;
+
+        await Promise.all([reloadProjects(), reloadNotifications()]);
+        setActiveProjectId(projectId);
         setAnalysisState({ status: 'idle', errorMessage: null, pendingInput: null });
-        showToast('Analysis complete — review your evidence-backed requirements.');
+        showToast('Analysis complete and saved to your account.');
         navigate('analysis');
       } catch (err: unknown) {
-        const msg = err instanceof Error ? err.message : 'Unable to reach the analysis service.';
-        setAnalysisState({ status: 'error', errorMessage: msg, pendingInput: input });
+        if (requestIdRef.current !== currentRequestId) return;
+        if (timeoutRef.current !== null) {
+          window.clearTimeout(timeoutRef.current);
+          timeoutRef.current = null;
+        }
+        abortControllerRef.current = null;
+        inFlightRef.current = false;
+
+        if (didTimeout) {
+          setAnalysisState({
+            status: 'error',
+            errorMessage: 'The analysis request timed out. Your original input is preserved — please retry.',
+            pendingInput: input,
+          });
+          return;
+        }
+        if (err instanceof DOMException && err.name === 'AbortError') return;
+        setAnalysisState({
+          status: 'error',
+          errorMessage: parseFriendlyError(err, 'Unable to complete AI analysis.'),
+          pendingInput: input,
+        });
       }
     },
-    [navigate, showToast]
+    [navigate, showToast, reloadProjects, reloadNotifications, user?.name]
   );
 
   const startAnalysis = useCallback(
@@ -364,275 +963,701 @@ export function AppProvider({ children }: { children: ReactNode }) {
   );
 
   const retryAnalysis = useCallback(async () => {
-    if (analysisState.pendingInput) {
-      await runAnalysisRequest(analysisState.pendingInput);
-    } else {
-      navigate('analyzer');
-    }
+    if (inFlightRef.current) return;
+    if (analysisState.pendingInput) await runAnalysisRequest(analysisState.pendingInput);
+    else navigate('analyzer');
   }, [analysisState.pendingInput, runAnalysisRequest, navigate]);
+
+  const cancelAnalysis = useCallback(() => {
+    if (!inFlightRef.current) return;
+    abortInFlightAnalysis();
+    setAnalysisState((prev) => ({
+      status: 'error',
+      errorMessage: 'Analysis was cancelled. Your original request is preserved below.',
+      pendingInput: prev.pendingInput,
+    }));
+  }, [abortInFlightAnalysis]);
 
   const clearAnalysisError = useCallback(() => {
     setAnalysisState((prev) => ({ ...prev, status: 'idle', errorMessage: null }));
   }, []);
 
+  // ─── Project CRUD ──────────────────────────────────────────────────────────
+
   const renameProject = useCallback(
-    (projectId: string, newName: string) => {
+    async (projectId: string, newName: string) => {
       const trimmed = newName.trim();
       if (!trimmed) return;
-      updateProject(projectId, (p) => ({ ...p, name: trimmed }));
+      await updateProjectFields(projectId, { name: trimmed });
+      setProjects((prev) =>
+        prev.map((p) =>
+          p.id === projectId ? { ...p, name: trimmed, updatedAt: Date.now(), updatedLabel: 'Updated just now' } : p
+        )
+      );
       showToast('Project renamed.');
     },
-    [updateProject, showToast]
+    [showToast]
   );
 
   const duplicateProject = useCallback(
-    (projectId: string) => {
+    async (projectId: string) => {
+      const fbUser = auth.currentUser;
       const source = projects.find((p) => p.id === projectId);
-      if (!source) return;
-      const copy: ProjectRecord = {
-        ...JSON.parse(JSON.stringify(source)),
-        id: `proj-${Date.now()}`,
+      if (!fbUser || !source) return;
+      const newId = await createFullProject(fbUser.uid, user?.name || 'Owner', {
         name: `${source.name} (Copy)`,
-        createdAt: Date.now(),
-        updatedAt: Date.now(),
-        updatedLabel: 'Duplicated just now',
-        isSample: false,
-      };
-      setProjects((prev) => [copy, ...prev]);
+        type: source.type,
+        senderName: source.senderName,
+        clientEmail: source.clientEmail,
+        clientMessage: source.clientMessage,
+        status: 'In Review',
+        requirements: source.requirements,
+        clarifications: source.clarifications.map((q) => ({ ...q, answer: '', answered: false })),
+        scenarios: source.scenarios.map((s) => ({
+          ...s,
+          clientSubmitted: false,
+          devSubmitted: false,
+          revealed: false,
+          clientAnswer: null,
+          devAnswer: null,
+        })),
+        briefSections: source.briefSections,
+      });
+      await reloadProjects();
+      setActiveProjectId(newId);
       showToast('Project duplicated.');
     },
-    [projects, showToast]
+    [projects, user?.name, reloadProjects, showToast]
   );
 
   const deleteProject = useCallback(
-    (projectId: string) => {
+    async (projectId: string) => {
+      await deleteProjectTree(projectId);
       setProjects((prev) => {
-        const remaining = prev.filter((p) => p.id !== projectId);
-        if (remaining.length > 0 && activeProjectId === projectId) {
-          setActiveProjectIdState(remaining[0].id);
+        const next = prev.filter((p) => p.id !== projectId);
+        if (activeProjectId === projectId) {
+          setActiveProjectId(next[0]?.id || null);
         }
-        return remaining;
+        return next;
       });
-      showToast('Project deleted from session history.', 'info');
+      showToast('Project deleted permanently.', 'info');
     },
     [activeProjectId, showToast]
   );
 
-  const resetDemoProjects = useCallback(() => {
-    setProjects(SEED_PROJECTS);
-    setActiveProjectIdState(SEED_PROJECTS[0].id);
-    showToast('Illustrative sample projects restored.');
-  }, [showToast]);
+  // ─── Requirements ──────────────────────────────────────────────────────────
 
   const updateRequirementClassification = useCallback(
-    (reqId: string, classification: RequirementClassification) => {
-      updateProject(activeProject.id, (p) => ({
-        ...p,
-        requirements: p.requirements.map((r) => (r.id === reqId ? { ...r, classification } : r)),
-      }));
-      showToast('Requirement classification updated.');
+    async (reqId: string, classification: RequirementClassification) => {
+      if (!activeProject) return;
+      const target = activeProject.requirements.find((r) => r.id === reqId);
+      if (!target) return;
+      const updated = { ...target, classification };
+      await upsertRequirement(activeProject.id, activeProject.ownerId, updated, false);
+      setProjects((prev) =>
+        prev.map((p) => {
+          if (p.id !== activeProject.id) return p;
+          const nextProj = {
+            ...p,
+            requirements: p.requirements.map((r) => (r.id === reqId ? updated : r)),
+            updatedAt: Date.now(),
+            updatedLabel: 'Updated just now',
+          };
+          void syncDerivedStatus(nextProj);
+          return { ...nextProj, status: deriveProjectStatus(nextProj) };
+        })
+      );
+      showToast('Requirement updated.');
     },
-    [activeProject.id, updateProject, showToast]
+    [activeProject, syncDerivedStatus, showToast]
+  );
+
+  const updateRequirementText = useCallback(
+    async (
+      reqId: string,
+      patch: Partial<Pick<RequirementItem, 'title' | 'explanation' | 'category' | 'needsReview'>>
+    ) => {
+      if (!activeProject) return;
+      const target = activeProject.requirements.find((r) => r.id === reqId);
+      if (!target) return;
+      const updated = { ...target, ...patch };
+      await upsertRequirement(activeProject.id, activeProject.ownerId, updated, false);
+      setProjects((prev) =>
+        prev.map((p) =>
+          p.id === activeProject.id
+            ? { ...p, requirements: p.requirements.map((r) => (r.id === reqId ? updated : r)) }
+            : p
+        )
+      );
+    },
+    [activeProject]
   );
 
   const addCustomRequirement = useCallback(
-    (req: Omit<RequirementItem, 'id'>) => {
-      updateProject(activeProject.id, (p) => ({
-        ...p,
-        requirements: [...p.requirements, { ...req, id: `req-${Date.now()}` }],
-      }));
-      showToast('Custom requirement added.');
+    async (req: Omit<RequirementItem, 'id'>) => {
+      if (!activeProject) return;
+      const newReq: RequirementItem = {
+        ...req,
+        id: generateSafeId('req'),
+        sortOrder: activeProject.requirements.length,
+      };
+      await upsertRequirement(activeProject.id, activeProject.ownerId, newReq, true);
+      setProjects((prev) =>
+        prev.map((p) => {
+          if (p.id !== activeProject.id) return p;
+          const nextProj = { ...p, requirements: [...p.requirements, newReq] };
+          void syncDerivedStatus(nextProj);
+          return { ...nextProj, status: deriveProjectStatus(nextProj) };
+        })
+      );
+      showToast('Requirement added.');
     },
-    [activeProject.id, updateProject, showToast]
+    [activeProject, syncDerivedStatus, showToast]
   );
 
-  const answerClarification = useCallback(
-    (qId: string, answer: string) => {
-      updateProject(activeProject.id, (p) => ({
-        ...p,
-        clarifications: p.clarifications.map((q) =>
-          q.id === qId ? { ...q, answer: answer.trim(), answered: true } : q
-        ),
-      }));
-      showToast('Clarification answer saved.');
+  const deleteRequirement = useCallback(
+    async (reqId: string) => {
+      if (!activeProject) return;
+      await removeRequirement(activeProject.id, reqId);
+      setProjects((prev) =>
+        prev.map((p) => {
+          if (p.id !== activeProject.id) return p;
+          const nextProj = { ...p, requirements: p.requirements.filter((r) => r.id !== reqId) };
+          void syncDerivedStatus(nextProj);
+          return { ...nextProj, status: deriveProjectStatus(nextProj) };
+        })
+      );
+      showToast('Requirement deleted.', 'info');
     },
-    [activeProject.id, updateProject, showToast]
+    [activeProject, syncDerivedStatus, showToast]
+  );
+
+  // ─── Clarifications ────────────────────────────────────────────────────────
+
+  const answerClarification = useCallback(
+    async (qId: string, answer: string) => {
+      const fbUser = auth.currentUser;
+      if (!activeProject || !fbUser) return;
+      const trimmed = answer.trim();
+      if (!trimmed) return;
+      const isOwner = activeProject.ownerId === fbUser.uid;
+      if (isOwner) {
+        const target = activeProject.clarifications.find((q) => q.id === qId);
+        if (!target) return;
+        await upsertClarification(
+          activeProject.id,
+          activeProject.ownerId,
+          { ...target, answer: trimmed, answered: true, answeredByUid: fbUser.uid },
+          false
+        );
+      } else {
+        await answerClarificationAsMember(activeProject.id, qId, trimmed, true, fbUser.uid);
+        await createNotification({
+          userId: activeProject.ownerId,
+          projectId: activeProject.id,
+          type: 'clarification_answered',
+          title: 'Clarification question answered',
+          message: `A stakeholder answered a question on "${activeProject.name}".`,
+          targetRoute: 'clarification',
+        }).catch(() => {});
+      }
+      setProjects((prev) =>
+        prev.map((p) =>
+          p.id === activeProject.id
+            ? {
+                ...p,
+                clarifications: p.clarifications.map((q) =>
+                  q.id === qId ? { ...q, answer: trimmed, answered: true, answeredByUid: fbUser.uid } : q
+                ),
+              }
+            : p
+        )
+      );
+      showToast('Answer saved.');
+    },
+    [activeProject, showToast]
   );
 
   const reopenClarification = useCallback(
-    (qId: string) => {
-      updateProject(activeProject.id, (p) => ({
-        ...p,
-        clarifications: p.clarifications.map((q) => (q.id === qId ? { ...q, answered: false } : q)),
-      }));
-      showToast('Question reopened as pending.', 'info');
+    async (qId: string) => {
+      if (!activeProject) return;
+      const target = activeProject.clarifications.find((q) => q.id === qId);
+      if (!target) return;
+      await upsertClarification(activeProject.id, activeProject.ownerId, { ...target, answered: false }, false);
+      setProjects((prev) =>
+        prev.map((p) =>
+          p.id === activeProject.id
+            ? {
+                ...p,
+                clarifications: p.clarifications.map((q) => (q.id === qId ? { ...q, answered: false } : q)),
+              }
+            : p
+        )
+      );
+      showToast('Question reopened.', 'info');
     },
-    [activeProject.id, updateProject, showToast]
+    [activeProject, showToast]
   );
 
-  const toggleClarificationSelect = useCallback(
-    (qId: string) => {
-      updateProject(activeProject.id, (p) => ({
-        ...p,
-        clarifications: p.clarifications.map((q) => (q.id === qId ? { ...q, selected: !q.selected } : q)),
-      }));
+  const editClarification = useCallback(
+    async (
+      qId: string,
+      patch: Partial<Pick<ClarificationQuestion, 'question' | 'priority' | 'reason' | 'selected'>>
+    ) => {
+      if (!activeProject) return;
+      const target = activeProject.clarifications.find((q) => q.id === qId);
+      if (!target) return;
+      const updated = { ...target, ...patch };
+      await upsertClarification(activeProject.id, activeProject.ownerId, updated, false);
+      setProjects((prev) =>
+        prev.map((p) =>
+          p.id === activeProject.id
+            ? { ...p, clarifications: p.clarifications.map((q) => (q.id === qId ? updated : q)) }
+            : p
+        )
+      );
     },
-    [activeProject.id, updateProject]
+    [activeProject]
+  );
+
+  const deleteClarification = useCallback(
+    async (qId: string) => {
+      if (!activeProject) return;
+      await removeClarification(activeProject.id, qId);
+      setProjects((prev) =>
+        prev.map((p) =>
+          p.id === activeProject.id
+            ? { ...p, clarifications: p.clarifications.filter((q) => q.id !== qId) }
+            : p
+        )
+      );
+      showToast('Clarification question deleted.', 'info');
+    },
+    [activeProject, showToast]
+  );
+
+  const moveClarification = useCallback(
+    async (qId: string, dir: -1 | 1) => {
+      if (!activeProject) return;
+      const list = [...activeProject.clarifications];
+      const idx = list.findIndex((q) => q.id === qId);
+      const targetIdx = idx + dir;
+      if (idx < 0 || targetIdx < 0 || targetIdx >= list.length) return;
+      const [item] = list.splice(idx, 1);
+      list.splice(targetIdx, 0, item);
+      const reindexed = list.map((q, i) => ({ ...q, sortOrder: i }));
+      await Promise.all([
+        upsertClarification(activeProject.id, activeProject.ownerId, reindexed[idx], false),
+        upsertClarification(activeProject.id, activeProject.ownerId, reindexed[targetIdx], false),
+      ]);
+      setProjects((prev) =>
+        prev.map((p) => (p.id === activeProject.id ? { ...p, clarifications: reindexed } : p))
+      );
+    },
+    [activeProject]
   );
 
   const addCustomClarification = useCallback(
-    (item: Omit<ClarificationQuestion, 'id' | 'answer' | 'answered'>) => {
-      updateProject(activeProject.id, (p) => ({
-        ...p,
-        clarifications: [
-          { ...item, id: `q-${Date.now()}`, answer: '', answered: false, selected: false },
-          ...p.clarifications,
-        ],
-      }));
-      showToast('Custom clarification question added.');
+    async (item: Omit<ClarificationQuestion, 'id' | 'answer' | 'answered'>) => {
+      if (!activeProject) return;
+      const created: ClarificationQuestion = {
+        ...item,
+        id: generateSafeId('q'),
+        answer: '',
+        answered: false,
+        answeredByUid: '',
+        selected: false,
+        sortOrder: 0,
+      };
+      await upsertClarification(activeProject.id, activeProject.ownerId, created, true);
+      setProjects((prev) =>
+        prev.map((p) =>
+          p.id === activeProject.id ? { ...p, clarifications: [created, ...p.clarifications] } : p
+        )
+      );
+      showToast('Clarification question added.');
     },
-    [activeProject.id, updateProject, showToast]
+    [activeProject, showToast]
   );
 
-  const submitScenarioTurn = useCallback(
-    (scenarioId: string, role: 'client' | 'dev', optionId: string) => {
-      updateProject(activeProject.id, (p) => ({
-        ...p,
-        scenarios: p.scenarios.map((s) => {
-          if (s.id !== scenarioId) return s;
-          if (role === 'client') return { ...s, clientAnswer: optionId };
-          return { ...s, devAnswer: optionId };
-        }),
-      }));
-      showToast(role === 'client' ? 'Client response sealed.' : 'Developer response sealed.');
-    },
-    [activeProject.id, updateProject, showToast]
-  );
+  // ─── IntentTwin & Decisions ────────────────────────────────────────────────
 
-  const revealScenario = useCallback(
-    (scenarioId: string) => {
-      updateProject(activeProject.id, (p) => ({
-        ...p,
-        scenarios: p.scenarios.map((s) => {
-          if (s.id !== scenarioId) return s;
-          const matching = s.clientAnswer && s.devAnswer && s.clientAnswer === s.devAnswer;
-          return {
-            ...s,
-            revealed: true,
-            resolved: matching ? true : s.resolved,
-            clientApproved: matching ? true : s.clientApproved,
-            devApproved: matching ? true : s.devApproved,
-          };
-        }),
-      }));
-    },
-    [activeProject.id, updateProject]
-  );
-
-  const resetScenario = useCallback(
-    (scenarioId: string) => {
-      updateProject(activeProject.id, (p) => ({
-        ...p,
-        scenarios: p.scenarios.map((s) =>
-          s.id === scenarioId
-            ? {
-                ...s,
-                clientAnswer: null,
-                devAnswer: null,
-                revealed: false,
-                resolved: false,
-                clientApproved: false,
-                devApproved: false,
-              }
-            : s
-        ),
-      }));
-      showToast('Scenario reset for a fresh blind review.', 'info');
-    },
-    [activeProject.id, updateProject, showToast]
-  );
-
-  const updateScenarioResolution = useCallback(
-    (scenarioId: string, patch: Partial<IntentScenario>) => {
-      updateProject(activeProject.id, (p) => {
-        const scenarios = p.scenarios.map((s) => {
-          if (s.id !== scenarioId) return s;
-          const merged = { ...s, ...patch };
-          const bothApproved = Boolean(merged.clientApproved && merged.devApproved);
-          return { ...merged, resolved: bothApproved ? true : Boolean(patch.resolved) };
-        });
-
-        // If scenario just became mutually approved, reflect in brief's Approved Decisions section
-        const resolvedScenario = scenarios.find((s) => s.id === scenarioId);
-        let briefSections = p.briefSections;
-        if (resolvedScenario && resolvedScenario.resolved && resolvedScenario.proposedDecision) {
-          const exists = briefSections.some((sec) => sec.id === 'sec-approved');
-          if (exists) {
-            briefSections = briefSections.map((sec) => {
-              if (sec.id !== 'sec-approved') return sec;
-              if (sec.body.includes(resolvedScenario.proposedDecision!)) return sec;
-              return {
-                ...sec,
-                provenance: 'approved',
-                body: `${sec.body}\n• ${resolvedScenario.proposedDecision} (Mutually Approved via IntentTwin)`,
-              };
-            });
-          }
-        }
-        return { ...p, scenarios, briefSections };
+  const createScenario = useCallback(
+    async (input: {
+      category: string;
+      quote: string;
+      question: string;
+      options: IntentScenario['options'];
+      scopeImplications: string;
+    }) => {
+      if (!activeProject) return;
+      await createScenarioDoc(activeProject.id, activeProject.ownerId, {
+        ...input,
+        sortOrder: activeProject.scenarios.length,
       });
+      await reloadProjects();
+      showToast('IntentTwin scenario created.');
     },
-    [activeProject.id, updateProject]
+    [activeProject, reloadProjects, showToast]
   );
 
-  const updateBriefSections = useCallback(
-    (sections: BriefSection[]) => {
-      updateProject(activeProject.id, (p) => ({ ...p, briefSections: sections }));
+  const submitScenarioResponse = useCallback(
+    async (scenarioId: string, role: 'client' | 'developer', optionId: string, note = '') => {
+      const fbUser = auth.currentUser;
+      if (!activeProject || !fbUser) return;
+      const scenario = activeProject.scenarios.find((s) => s.id === scenarioId);
+      if (!scenario) return;
+      const otherSubmitted = role === 'client' ? scenario.devSubmitted : scenario.clientSubmitted;
+      await submitBlindResponse(
+        activeProject.id,
+        scenarioId,
+        role,
+        fbUser.uid,
+        optionId,
+        note,
+        otherSubmitted
+      );
+      if (otherSubmitted) {
+        await createNotification({
+          userId: activeProject.ownerId,
+          projectId: activeProject.id,
+          type: 'response_submitted',
+          title: 'IntentTwin comparison revealed',
+          message: `Both perspectives are submitted for "${scenario.category}" on ${activeProject.name}.`,
+          targetRoute: 'intenttwin',
+        }).catch(() => {});
+      }
+      await reloadProjects();
+      await reloadNotifications();
+      showToast(
+        otherSubmitted
+          ? 'Both perspectives submitted — comparison revealed.'
+          : 'Your response is sealed until the other stakeholder submits.'
+      );
     },
-    [activeProject.id, updateProject]
+    [activeProject, reloadProjects, reloadNotifications, showToast]
+  );
+
+  const saveScenarioDecision = useCallback(
+    async (
+      scenarioId: string,
+      proposal: { proposedDecision: string; givenText: string; whenText: string; thenText: string }
+    ): Promise<DecisionRecord | null> => {
+      if (!activeProject) return null;
+      const scenario = activeProject.scenarios.find((s) => s.id === scenarioId);
+      if (!scenario) return null;
+      const saved = await saveDecisionProposal(
+        activeProject.id,
+        activeProject.ownerId,
+        scenarioId,
+        scenario.decision,
+        proposal
+      );
+      await reloadProjects();
+      showToast(
+        saved.version > 1
+          ? `Resolution updated (v${saved.version}). Both roles must re-approve.`
+          : 'Shared resolution saved and awaiting stakeholder approval.'
+      );
+      return saved;
+    },
+    [activeProject, reloadProjects, showToast]
+  );
+
+  const approveScenarioDecision = useCallback(
+    async (scenarioId: string, role: 'client' | 'developer') => {
+      const fbUser = auth.currentUser;
+      if (!activeProject || !fbUser) return;
+      const scenario = activeProject.scenarios.find((s) => s.id === scenarioId);
+      if (!scenario?.decision) {
+        showToast('Save a proposed resolution before approving.', 'error');
+        return;
+      }
+      await approveDecisionAsRole(activeProject.id, scenario.decision, role, fbUser.uid);
+      await createNotification({
+        userId: activeProject.ownerId,
+        projectId: activeProject.id,
+        type: 'decision_approved',
+        title: `${role === 'client' ? 'Client' : 'Developer'} approved decision`,
+        message: `Approval recorded for v${scenario.decision.version} on "${activeProject.name}".`,
+        targetRoute: 'conflicts',
+      }).catch(() => {});
+      await reloadProjects();
+      await reloadNotifications();
+      showToast('Approval recorded.');
+    },
+    [activeProject, reloadProjects, reloadNotifications, showToast]
+  );
+
+  // ─── Invitations ───────────────────────────────────────────────────────────
+
+  const loadProjectInvitations = useCallback(async (projectId: string) => {
+    const fbUser = auth.currentUser;
+    if (!fbUser) return [];
+    return fetchOwnerInvitations(fbUser.uid, projectId);
+  }, []);
+
+  const createProjectInvite = useCallback(
+    async (projectId: string, role: 'client' | 'developer', invitedEmail: string) => {
+      const fbUser = auth.currentUser;
+      const proj = projects.find((p) => p.id === projectId);
+      if (!fbUser || !proj) throw new Error('Project not found.');
+      const inv = await createInvitation(projectId, proj.name, fbUser.uid, role, invitedEmail);
+      await createNotification({
+        userId: fbUser.uid,
+        projectId,
+        type: 'invite_created',
+        title: 'Stakeholder invitation created',
+        message: `Created an expiring ${role} invite link for "${proj.name}".`,
+        targetRoute: 'intenttwin',
+      }).catch(() => {});
+      await reloadNotifications();
+      return inv;
+    },
+    [projects, reloadNotifications]
+  );
+
+  const revokeProjectInvite = useCallback(
+    async (token: string) => {
+      await revokeInvitation(token);
+      showToast('Invitation link revoked.', 'info');
+    },
+    [showToast]
+  );
+
+  const lookupInvite = useCallback(async (token: string) => {
+    return getInvitationByToken(token);
+  }, []);
+
+  const acceptProjectInvite = useCallback(
+    async (invite: InvitationRecord) => {
+      const fbUser = auth.currentUser;
+      if (!fbUser) throw new Error('Please sign in first.');
+      await acceptInvitation(
+        invite,
+        fbUser.uid,
+        user?.name || fbUser.displayName || fbUser.email || 'Stakeholder'
+      );
+      await reloadProjects();
+      setActiveProjectId(invite.projectId);
+      showToast(`Joined "${invite.projectName}" as ${invite.role}.`);
+      navigate('intenttwin');
+    },
+    [user?.name, reloadProjects, navigate, showToast]
+  );
+
+  // ─── Brief & Deliverables ──────────────────────────────────────────────────
+
+  const saveBriefChanges = useCallback(
+    async (title: string, sections: BriefSection[], label?: string): Promise<boolean> => {
+      const fbUser = auth.currentUser;
+      if (!activeProject || !fbUser) return false;
+      setBriefSaveState('saving');
+      setBriefSaveError(null);
+      try {
+        const nextVersion = (activeProject.briefVersion || 1) + 1;
+        await saveBriefDocument(activeProject.id, activeProject.ownerId, fbUser.uid, title, sections, nextVersion);
+        if (title.trim() !== activeProject.name) {
+          await updateProjectFields(activeProject.id, { name: title.trim() });
+        }
+        if (label) {
+          await saveBriefVersionSnapshot(
+            activeProject.id,
+            activeProject.ownerId,
+            fbUser.uid,
+            nextVersion,
+            label,
+            title,
+            sections
+          );
+        }
+        setProjects((prev) =>
+          prev.map((p) =>
+            p.id === activeProject.id
+              ? {
+                  ...p,
+                  name: title.trim() || p.name,
+                  briefSections: sections,
+                  briefVersion: nextVersion,
+                  briefUpdatedAt: Date.now(),
+                  updatedAt: Date.now(),
+                  updatedLabel: 'Updated just now',
+                }
+              : p
+          )
+        );
+        setBriefSaveState('saved');
+        return true;
+      } catch (err) {
+        setBriefSaveState('error');
+        setBriefSaveError(parseFriendlyError(err, 'Unable to save brief changes to the database.'));
+        return false;
+      }
+    },
+    [activeProject]
+  );
+
+  const loadBriefVersions = useCallback(async (projectId: string) => {
+    return fetchBriefVersions(projectId);
+  }, []);
+
+  const restoreBriefVersion = useCallback(
+    async (version: BriefVersionRecord): Promise<boolean> => {
+      const ok = await saveBriefChanges(version.title, version.sections, `Restored from v${version.version}`);
+      if (ok) showToast(`Brief restored to version ${version.version}.`);
+      return ok;
+    },
+    [saveBriefChanges, showToast]
+  );
+
+  const toggleDeliverable = useCallback(
+    async (deliverableId: string, checked: boolean) => {
+      if (!activeProject) return;
+      await toggleDeliverableChecked(activeProject.id, deliverableId, checked);
+      setProjects((prev) =>
+        prev.map((p) => {
+          if (p.id !== activeProject.id) return p;
+          return {
+            ...p,
+            deliverables: p.deliverables.map((d) => (d.id === deliverableId ? { ...d, checked } : d)),
+            briefSections: p.briefSections.map((sec) => ({
+              ...sec,
+              checklist: (sec.checklist || []).map((item) =>
+                item.id === deliverableId ? { ...item, checked } : item
+              ),
+            })),
+          };
+        })
+      );
+    },
+    [activeProject]
+  );
+
+  const addDeliverable = useCallback(
+    async (sectionId: string, text: string) => {
+      if (!activeProject || !text.trim()) return;
+      const item = await addDeliverableItem(
+        activeProject.id,
+        activeProject.ownerId,
+        sectionId,
+        text.trim(),
+        activeProject.deliverables.length
+      );
+      setProjects((prev) =>
+        prev.map((p) => {
+          if (p.id !== activeProject.id) return p;
+          return {
+            ...p,
+            deliverables: [...p.deliverables, item],
+            briefSections: p.briefSections.map((sec) =>
+              sec.id === sectionId
+                ? { ...sec, isChecklist: true, checklist: [...(sec.checklist || []), item] }
+                : sec
+            ),
+          };
+        })
+      );
+      showToast('Deliverable added.');
+    },
+    [activeProject, showToast]
+  );
+
+  // ─── Notifications ─────────────────────────────────────────────────────────
+
+  const markNotifRead = useCallback(async (id: string) => {
+    await markNotificationRead(id);
+    setNotifications((prev) => prev.map((n) => (n.id === id ? { ...n, read: true } : n)));
+  }, []);
+
+  const markAllNotifsRead = useCallback(async () => {
+    const unreadIds = notifications.filter((n) => !n.read).map((n) => n.id);
+    await markAllNotificationsRead(unreadIds);
+    setNotifications((prev) => prev.map((n) => ({ ...n, read: true })));
+    showToast('All notifications marked as read.', 'info');
+  }, [notifications, showToast]);
+
+  const unreadCount = useMemo(
+    () => notifications.filter((n) => !n.read).length,
+    [notifications]
   );
 
   const value: AppContextValue = {
     route,
+    routeParams,
     navigate,
+    requireAuthNavigate,
+    intendedRoute,
+    authReady,
+    firebaseUser,
     user,
+    isAuthenticated: Boolean(firebaseUser),
+    loginWithEmail,
+    signupWithEmail,
+    loginWithGoogle,
+    logoutUser,
+    requestPasswordReset,
+    verifyResetCode,
+    completePasswordReset,
+    resendVerificationEmail,
+    refreshAuthState,
+    updateUserProfile,
+    changeAccountPassword,
+    requestEmailChange,
+    deleteAccountCompletely,
     projects,
-    activeProjectId: activeProject.id,
+    projectsLoading,
+    projectsError,
+    reloadProjects,
+    activeProjectId: activeProject?.id || null,
     activeProject,
     activeScenarioId,
     setActiveScenarioId,
-    setActiveProjectId,
     openProject,
+    legacyDraftCount,
+    importLegacyDrafts,
+    dismissLegacyDrafts,
+    notifications,
+    unreadCount,
+    reloadNotifications,
+    markNotifRead,
+    markAllNotifsRead,
     toast,
     showToast,
     clearToast,
-    loginUser,
-    signupUser,
-    continueAsGuest,
-    logoutUser,
-    updateUserProfile,
-    setUserRole,
-    deleteAccountAndReset,
     analysisState,
     startAnalysis,
     retryAnalysis,
+    cancelAnalysis,
     clearAnalysisError,
-    updateProject,
     renameProject,
     duplicateProject,
     deleteProject,
-    resetDemoProjects,
     updateRequirementClassification,
+    updateRequirementText,
     addCustomRequirement,
+    deleteRequirement,
     answerClarification,
     reopenClarification,
-    toggleClarificationSelect,
+    editClarification,
+    deleteClarification,
+    moveClarification,
     addCustomClarification,
-    submitScenarioTurn,
-    revealScenario,
-    resetScenario,
-    updateScenarioResolution,
-    updateBriefSections,
+    createScenario,
+    submitScenarioResponse,
+    saveScenarioDecision,
+    approveScenarioDecision,
+    loadProjectInvitations,
+    createProjectInvite,
+    revokeProjectInvite,
+    lookupInvite,
+    acceptProjectInvite,
+    briefSaveState,
+    briefSaveError,
+    saveBriefChanges,
+    loadBriefVersions,
+    restoreBriefVersion,
+    toggleDeliverable,
+    addDeliverable,
   };
 
   return <AppContext.Provider value={value}>{children}</AppContext.Provider>;

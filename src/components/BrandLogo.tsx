@@ -1,29 +1,37 @@
 interface BrandLogoProps {
   compact?: boolean;
   showTwin?: boolean;
+  dark?: boolean;
   className?: string;
 }
 
-export function BrandLogo({ compact = false, showTwin = false, className = '' }: BrandLogoProps) {
+export function BrandLogo({ compact = false, showTwin = false, dark = false, className = '' }: BrandLogoProps) {
   return (
     <div className={`inline-flex items-center gap-2.5 shrink-0 ${className}`}>
-      <div className="w-9 h-9 rounded-lg bg-gradient-to-br from-primary to-primary-teal flex items-center justify-center shadow-xs shrink-0">
+      <div className="relative w-9 h-9 rounded-xl bg-gradient-to-br from-navy via-primary-dark to-primary-bright flex items-center justify-center shadow-sm shrink-0">
         <svg width="20" height="20" viewBox="0 0 24 24" fill="none" aria-hidden="true">
-          <rect x="4" y="4" width="11" height="14" rx="2.5" stroke="#FFFFFF" strokeWidth="2" />
-          <path d="M9 9H12M9 13H11" stroke="#CCFBF1" strokeWidth="2" strokeLinecap="round" />
-          <rect x="10" y="7" width="10" height="13" rx="2.5" fill="#0F766E" stroke="#CCFBF1" strokeWidth="1.75" />
+          <rect x="3.5" y="3.5" width="11" height="14.5" rx="2.5" stroke="#FFFFFF" strokeWidth="1.9" />
+          <path d="M7.5 8.5H11M7.5 12.2H10" stroke="#5EEAD4" strokeWidth="1.9" strokeLinecap="round" />
+          <rect x="9.5" y="6.5" width="11" height="14" rx="2.5" fill="#0D9488" stroke="#ECFDF5" strokeWidth="1.75" />
           <path
-            d="M13 12L14.5 13.5L17.5 10.5"
+            d="M12.8 13.5L14.5 15.2L17.6 11.8"
             stroke="#FFFFFF"
-            strokeWidth="1.75"
+            strokeWidth="1.9"
             strokeLinecap="round"
             strokeLinejoin="round"
           />
         </svg>
       </div>
       {!compact && (
-        <span className="font-display font-bold text-[17px] tracking-tight text-on-surface whitespace-nowrap">
-          BriefReady{showTwin && <span className="font-semibold text-primary"> – IntentTwin</span>}
+        <span
+          className={`font-display font-bold text-[17px] tracking-tight whitespace-nowrap ${
+            dark ? 'text-white' : 'text-navy'
+          }`}
+        >
+          BriefReady
+          {showTwin && (
+            <span className={`font-semibold ${dark ? 'text-mint-accent' : 'text-primary'}`}> – IntentTwin</span>
+          )}
         </span>
       )}
     </div>

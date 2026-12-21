@@ -1,10 +1,44 @@
-import { ArrowLeft, ArrowRight, FileText, Info, CheckCircle2, AlertTriangle, HelpCircle, Scale } from 'lucide-react';
+import {
+  ArrowLeft,
+  ArrowRight,
+  FileText,
+  Info,
+  CheckCircle2,
+  AlertTriangle,
+  HelpCircle,
+  Scale,
+  FolderOpen,
+  FilePlus2,
+} from 'lucide-react';
 import { WorkspaceLayout } from '../components/WorkspaceLayout';
 import { useApp } from '../context/AppContext';
-import { computeReadiness } from '../data/seed';
+import { computeReadiness } from '../lib/readiness';
 
 export function ReadinessOverviewScreen() {
   const { activeProject, navigate, setActiveScenarioId } = useApp();
+
+  if (!activeProject) {
+    return (
+      <WorkspaceLayout breadcrumb="Brief Readiness Overview">
+        <div className="p-12 rounded-3xl bg-surface-card border border-outline text-center max-w-xl mx-auto">
+          <FolderOpen className="w-9 h-9 text-primary mx-auto mb-3 opacity-80" />
+          <h1 className="font-display font-bold text-xl text-navy">No project selected</h1>
+          <p className="mt-1.5 text-sm text-on-surface-muted">
+            Select or create a project to view its readiness calculation.
+          </p>
+          <button
+            type="button"
+            onClick={() => navigate('analyzer')}
+            className="mt-5 inline-flex items-center gap-2 px-5 py-2.5 rounded-xl bg-primary text-white text-sm font-semibold cursor-pointer"
+          >
+            <FilePlus2 className="w-4 h-4" />
+            Create Your First Project
+          </button>
+        </div>
+      </WorkspaceLayout>
+    );
+  }
+
   const stats = computeReadiness(activeProject);
 
   const unresolvedItems = [
@@ -34,7 +68,8 @@ export function ReadinessOverviewScreen() {
 
   const radius = 58;
   const circumference = 2 * Math.PI * radius;
-  const offset = circumference - (stats.percentage / 100) * circumference;
+  const offset =
+    stats.percentage !== null ? circumference - (stats.percentage / 100) * circumference : circumference;
 
   return (
     <WorkspaceLayout
@@ -70,7 +105,7 @@ export function ReadinessOverviewScreen() {
           </h1>
           <p className="mt-1 text-sm text-on-surface-muted">
             You can generate a draft brief at any time; unresolved items remain clearly flagged as{' '}
-            <strong>To be confirmed</strong>.
+            <strong>To be confirmed</strong>. Deliverable checkboxes track execution separately from readiness.
           </p>
         </div>
 
@@ -79,13 +114,13 @@ export function ReadinessOverviewScreen() {
           <div className="md:col-span-4 flex flex-col items-center justify-center">
             <div className="relative w-36 h-36">
               <svg className="w-full h-full -rotate-90" viewBox="0 0 140 140">
-                <circle cx="70" cy="70" r={radius} fill="none" stroke="#EEF1F0" strokeWidth="12" />
+                <circle cx="70" cy="70" r={radius} fill="none" stroke="var(--color-surface-subtle)" strokeWidth="12" />
                 <circle
                   cx="70"
                   cy="70"
                   r={radius}
                   fill="none"
-                  stroke="#0F766E"
+                  stroke="var(--color-primary)"
                   strokeWidth="12"
                   strokeLinecap="round"
                   strokeDasharray={circumference}
@@ -93,15 +128,19 @@ export function ReadinessOverviewScreen() {
                   className="transition-all duration-500"
                 />
               </svg>
-              <div className="absolute inset-0 flex flex-col items-center justify-center">
-                <span className="font-display font-extrabold text-3xl text-on-surface tabular-nums">
-                  {stats.percentage}%
+              <div className="absolute inset-0 flex flex-col items-center justify-center text-center px-2">
+                <span className="font-display font-extrabold text-2xl text-on-surface tabular-nums">
+                  {stats.notAssessed ? '—' : `${stats.percentage}%`}
                 </span>
-                <span className="text-[11px] text-on-surface-muted">resolved</span>
+                <span className="text-[11px] text-on-surface-muted">
+                  {stats.notAssessed ? 'Not assessed yet' : 'resolved'}
+                </span>
               </div>
             </div>
-            <div className="mt-3 text-xs font-medium text-on-surface-muted tabular-nums">
-              {stats.resolvedCount} of {stats.totalIdentified} identified items resolved
+            <div className="mt-3 text-xs font-medium text-on-surface-muted tabular-nums text-center">
+              {stats.notAssessed
+                ? '0 applicable decisions identified yet'
+                : `${stats.resolvedCount} of ${stats.totalIdentified} applicable decisions resolved`}
             </div>
           </div>
 
@@ -152,7 +191,7 @@ export function ReadinessOverviewScreen() {
               </div>
             </div>
             <div className="p-4 rounded-xl bg-surface border border-outline">
-              <div className="text-xs text-on-surface-muted font-medium">Excluded Scope</div>
+              <div className="text-xs text-on-surface-muted font-medium">Excluded (Not Counted)</div>
               <div className="mt-1 font-display font-bold text-2xl text-on-surface tabular-nums">
                 {stats.excludedCount}
               </div>
@@ -176,10 +215,14 @@ export function ReadinessOverviewScreen() {
             </span>
           </div>
 
-          {unresolvedItems.length === 0 ? (
+          {stats.notAssessed ? (
+            <div className="p-6 rounded-xl bg-surface border border-outline text-sm text-on-surface-muted">
+              Not assessed yet — add requirements in the Evidence Workspace to begin tracking decision readiness.
+            </div>
+          ) : unresolvedItems.length === 0 ? (
             <div className="p-6 rounded-xl bg-confirmed-bg/50 border border-confirmed/20 flex items-center gap-3 text-sm text-on-confirmed-bg">
               <CheckCircle2 className="w-5 h-5 text-confirmed shrink-0" />
-              <span>All identified items are confirmed or mutually approved. Your brief is ready for handoff.</span>
+              <span>All applicable decisions are confirmed or mutually approved. Your brief is ready for handoff.</span>
             </div>
           ) : (
             <div className="flex flex-col divide-y divide-outline">
@@ -218,7 +261,7 @@ export function ReadinessOverviewScreen() {
               How Readiness Is Calculated
             </h3>
             <p className="text-xs font-mono bg-surface p-3 rounded-xl border border-outline text-on-surface">
-              Readiness % = (Confirmed + Mutually Approved) ÷ Total Identified Items
+              Readiness % = Resolved Applicable Decisions ÷ Total Applicable Decisions × 100
             </p>
             <ul className="mt-3 text-xs text-on-surface-muted flex flex-col gap-1 tabular-nums">
               <li>
@@ -230,7 +273,7 @@ export function ReadinessOverviewScreen() {
                 {stats.missingCount} Missing + {stats.conflictCount} Conflict)
               </li>
               <li>
-                • <strong>Total Identified:</strong> {stats.totalIdentified}
+                • <strong>Total Applicable:</strong> {stats.totalIdentified} ({stats.excludedCount} Excluded)
               </li>
             </ul>
           </div>
@@ -243,7 +286,7 @@ export function ReadinessOverviewScreen() {
               </h3>
               <p className="mt-1 text-xs sm:text-sm text-on-surface-muted leading-relaxed">
                 This metric is a transparent workflow completion tracker based on your explicit confirmations and
-                IntentTwin approvals — not a scientifically validated AI confidence or accuracy score.
+                IntentTwin approvals. Deliverable checklist items do not inflate or alter readiness.
               </p>
             </div>
           </div>

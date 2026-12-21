@@ -1,4 +1,14 @@
 import { useMemo, useState } from 'react';
+import { motion } from 'framer-motion';
+import {
+  ResponsiveContainer,
+  BarChart,
+  Bar,
+  XAxis,
+  YAxis,
+  Tooltip,
+  Cell,
+} from 'recharts';
 import {
   FilePlus2,
   GitCompareArrows,
@@ -7,157 +17,293 @@ import {
   CheckCircle2,
   Clock,
   FolderOpen,
+  Search,
+  Network,
+  Pencil,
+  Trash2,
+  Loader2,
+  RefreshCw,
+  Check,
+  X,
 } from 'lucide-react';
 import { WorkspaceLayout } from '../components/WorkspaceLayout';
+import { ActionButton, EASE_OUT_EXPO } from '../components/MotionPrimitives';
 import { useApp } from '../context/AppContext';
-import { computeReadiness } from '../data/seed';
+import { computeReadiness } from '../lib/readiness';
 import type { ProjectStatus } from '../types';
 
 export function DashboardScreen() {
-  const { user, projects, navigate, openProject } = useApp();
+  const {
+    user,
+    projects,
+    projectsLoading,
+    projectsError,
+    reloadProjects,
+    navigate,
+    openProject,
+    renameProject,
+    deleteProject,
+    showToast,
+  } = useApp();
   const [statusFilter, setStatusFilter] = useState<'all' | ProjectStatus>('all');
+  const [searchQuery, setSearchQuery] = useState('');
   const [sortBy, setSortBy] = useState<'newest' | 'unresolved'>('newest');
 
-  const firstName = user.name.split(/\s+/)[0] || 'there';
+  const [editingId, setEditingId] = useState<string | null>(null);
+  const [editingName, setEditingName] = useState('');
+  const [confirmDeleteId, setConfirmDeleteId] = useState<string | null>(null);
+  const [busyId, setBusyId] = useState<string | null>(null);
 
-  const kpis = useMemo(() => {
-    const total = projects.length;
-    const draftBriefs = projects.filter((p) => p.status !== 'Brief Ready').length;
-    const unresolved = projects.reduce((sum, p) => sum + computeReadiness(p).unresolvedCount, 0);
-    const completed = projects.filter((p) => p.status === 'Brief Ready').length;
-    return { total, draftBriefs, unresolved, completed };
+  const firstName = user?.name?.split(/\s+/)[0] || 'there';
+
+  const metrics = useMemo(() => {
+    let confirmed = 0;
+    let unclear = 0;
+    let missing = 0;
+    let excluded = 0;
+    let unresolved = 0;
+    let pendingQuestions = 0;
+    let sumReadiness = 0;
+    let assessedCount = 0;
+
+    for (const p of projects) {
+      const r = computeReadiness(p);
+      confirmed += r.confirmedCount;
+      unclear += r.unclearCount;
+      missing += r.missingCount;
+      excluded += r.excludedCount;
+      unresolved += r.unresolvedCount;
+      if (r.percentage !== null) {
+        sumReadiness += r.percentage;
+        assessedCount += 1;
+      }
+      pendingQuestions += p.clarifications.filter((q) => !q.answered).length;
+    }
+
+    const avgReadiness = assessedCount > 0 ? Math.round(sumReadiness / assessedCount) : null;
+
+    return {
+      total: projects.length,
+      confirmed,
+      unresolved,
+      completed: projects.filter((p) => p.status === 'Brief Ready').length,
+      pendingQuestions,
+      avgReadiness,
+      assessedCount,
+      distribution: [
+        { name: 'Confirmed', count: confirmed, color: '#16A34A' },
+        { name: 'Unclear', count: unclear, color: '#D97706' },
+        { name: 'Missing', count: missing, color: '#DC2626' },
+        { name: 'Excluded', count: excluded, color: '#64748B' },
+      ],
+    };
   }, [projects]);
 
   const filteredProjects = useMemo(() => {
-    const list =
-      statusFilter === 'all' ? projects : projects.filter((p) => p.status === statusFilter);
+    const q = searchQuery.trim().toLowerCase();
+    const list = projects.filter((p) => {
+      if (statusFilter !== 'all' && p.status !== statusFilter) return false;
+      if (q && !p.name.toLowerCase().includes(q) && !p.type.toLowerCase().includes(q)) return false;
+      return true;
+    });
     return [...list].sort((a, b) => {
       if (sortBy === 'unresolved') {
         return computeReadiness(b).unresolvedCount - computeReadiness(a).unresolvedCount;
       }
       return b.updatedAt - a.updatedAt;
     });
-  }, [projects, statusFilter, sortBy]);
+  }, [projects, statusFilter, searchQuery, sortBy]);
 
-  const recentDecisions = useMemo(() => {
-    return projects.slice(0, 3).map((p) => {
-      const stats = computeReadiness(p);
-      const conflict = p.scenarios.find(
-        (s) => s.revealed && s.clientAnswer && s.devAnswer && s.clientAnswer !== s.devAnswer && !s.resolved
-      );
-      if (conflict) {
-        return {
-          id: `${p.id}-c`,
-          projectId: p.id,
-          project: p.name,
-          title: '4:00 PM Booking Status',
-          statusLabel: 'Conflict',
-          tone: 'text-on-conflict-bg bg-conflict-bg',
-          route: 'conflicts' as const,
-        };
-      }
-      if (stats.unclearCount > 0) {
-        const unclearReq = p.requirements.find((r) => r.classification === 'unclear');
-        return {
-          id: `${p.id}-u`,
-          projectId: p.id,
-          project: p.name,
-          title: unclearReq?.title || 'Pending Clarification',
-          statusLabel: 'Unclear',
-          tone: 'text-on-unclear-bg bg-unclear-bg',
-          route: 'analysis' as const,
-        };
-      }
-      return {
-        id: `${p.id}-a`,
-        projectId: p.id,
-        project: p.name,
-        title: p.requirements[0]?.title || 'Core Scope',
-        statusLabel: 'Confirmed',
-        tone: 'text-on-confirmed-bg bg-confirmed-bg',
-        route: 'brief' as const,
-      };
-    });
-  }, [projects]);
+  const handleRenameSubmit = async (id: string) => {
+    const trimmed = editingName.trim();
+    if (!trimmed) {
+      setEditingId(null);
+      return;
+    }
+    setBusyId(id);
+    try {
+      await renameProject(id, trimmed);
+      setEditingId(null);
+    } catch (err) {
+      showToast(err instanceof Error ? err.message : 'Unable to rename project.', 'error');
+    } finally {
+      setBusyId(null);
+    }
+  };
+
+  const handleConfirmDelete = async (id: string) => {
+    setBusyId(id);
+    try {
+      await deleteProject(id);
+      setConfirmDeleteId(null);
+    } catch (err) {
+      showToast(err instanceof Error ? err.message : 'Unable to delete project.', 'error');
+    } finally {
+      setBusyId(null);
+    }
+  };
+
+  const ringRadius = 38;
+  const ringCirc = 2 * Math.PI * ringRadius;
+  const ringOffset =
+    metrics.avgReadiness !== null ? ringCirc - (metrics.avgReadiness / 100) * ringCirc : ringCirc;
 
   return (
     <WorkspaceLayout
       breadcrumb="Overview"
       headerRight={
-        <button
-          type="button"
+        <ActionButton
           onClick={() => navigate('analyzer')}
-          className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-primary text-on-primary text-xs sm:text-sm font-semibold hover:bg-primary-teal transition-colors cursor-pointer whitespace-nowrap"
+          className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-navy text-white text-xs sm:text-sm font-semibold hover:bg-primary transition-colors whitespace-nowrap"
         >
           <FilePlus2 className="w-4 h-4" />
           <span>New Project</span>
-        </button>
+        </ActionButton>
       }
     >
-      <div className="flex flex-col gap-6 br-fade-up">
-        {/* Welcome Header */}
+      <div className="flex flex-col gap-6">
+        {/* Welcome Hero Row */}
         <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4">
           <div>
-            <h1 className="font-display font-bold text-2xl sm:text-3xl text-on-surface tracking-tight">
+            <div className="text-xs font-semibold text-primary mb-1">
+              Workspace Overview
+            </div>
+            <h1 className="font-display font-extrabold text-[clamp(1.6rem,3vw,2.1rem)] text-navy tracking-tight">
               Good to see you, {firstName}
             </h1>
             <p className="mt-1 text-sm text-on-surface-muted">
-              Track requirement clarity, resolve IntentTwin decisions, and continue your draft briefs.
+              Track requirement clarity, resolve IntentTwin decisions, and manage your saved project briefs.
             </p>
           </div>
-          <button
-            type="button"
+          <ActionButton
             onClick={() => navigate('analyzer')}
-            className="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-primary text-on-primary text-sm font-semibold hover:bg-primary-teal transition-colors cursor-pointer self-start shrink-0"
+            className="inline-flex items-center gap-2 px-5 py-2.5 rounded-2xl bg-gradient-to-r from-navy to-primary text-white text-sm font-semibold shadow-sm self-start shrink-0"
           >
-            Create New Project
+            + Create New Project
             <ArrowRight className="w-4 h-4" />
-          </button>
+          </ActionButton>
         </div>
 
-        {/* 4 KPI Cards */}
-        <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
-          <div className="p-5 rounded-2xl bg-surface-card border border-outline">
+        {/* Bento Top Analytics Row */}
+        <div className="grid grid-cols-2 lg:grid-cols-12 gap-4">
+          <div className="p-5 rounded-2xl bg-surface-card border border-outline shadow-[var(--shadow-soft)] lg:col-span-2">
             <div className="text-xs font-medium text-on-surface-muted">Total Projects</div>
-            <div className="mt-2 font-display font-bold text-3xl text-on-surface tabular-nums">
-              {kpis.total}
+            <div className="mt-2 font-display font-extrabold text-3xl text-navy tabular-nums">
+              {metrics.total}
             </div>
-            <div className="mt-1 text-xs text-on-surface-muted">Active workspace briefs</div>
+            <div className="mt-1 text-[11px] text-on-surface-muted">
+              {metrics.completed} completed brief{metrics.completed === 1 ? '' : 's'}
+            </div>
           </div>
-          <div className="p-5 rounded-2xl bg-surface-card border border-outline">
-            <div className="text-xs font-medium text-on-surface-muted">Draft Briefs</div>
-            <div className="mt-2 font-display font-bold text-3xl text-on-surface tabular-nums">
-              {kpis.draftBriefs}
+
+          <div className="p-5 rounded-2xl bg-surface-card border border-outline shadow-[var(--shadow-soft)] lg:col-span-2">
+            <div className="text-xs font-medium text-on-surface-muted">Confirmed Reqs</div>
+            <div className="mt-2 font-display font-extrabold text-3xl text-confirmed tabular-nums">
+              {metrics.confirmed}
             </div>
-            <div className="mt-1 text-xs text-on-surface-muted">In progress or under review</div>
+            <div className="mt-1 text-[11px] text-on-surface-muted">
+              {metrics.unresolved} open decision{metrics.unresolved === 1 ? '' : 's'}
+            </div>
           </div>
-          <div className="p-5 rounded-2xl bg-surface-card border border-outline">
-            <div className="text-xs font-medium text-on-surface-muted">Unresolved Decisions</div>
-            <div className="mt-2 font-display font-bold text-3xl text-unclear tabular-nums">
-              {kpis.unresolved}
+
+          <div className="p-5 rounded-2xl bg-surface-card border border-outline shadow-[var(--shadow-soft)] lg:col-span-2">
+            <div className="text-xs font-medium text-on-surface-muted">Pending Qs</div>
+            <div className="mt-2 font-display font-extrabold text-3xl text-information tabular-nums">
+              {metrics.pendingQuestions}
             </div>
-            <div className="mt-1 text-xs text-on-surface-muted">Awaiting client or IntentTwin sign-off</div>
+            <div className="mt-1 text-[11px] text-on-surface-muted">Awaiting answer</div>
           </div>
-          <div className="p-5 rounded-2xl bg-surface-card border border-outline">
-            <div className="text-xs font-medium text-on-surface-muted">Completed Reviews</div>
-            <div className="mt-2 font-display font-bold text-3xl text-confirmed tabular-nums">
-              {kpis.completed}
+
+          {/* Animated Circular Readiness Card */}
+          <div className="col-span-2 lg:col-span-3 p-5 rounded-2xl bg-surface-card border border-outline shadow-[var(--shadow-soft)] flex items-center gap-4">
+            <div className="relative w-22 h-22 shrink-0">
+              <svg className="w-full h-full -rotate-90" viewBox="0 0 92 92">
+                <circle cx="46" cy="46" r={ringRadius} fill="none" stroke="var(--color-surface-subtle)" strokeWidth="8" />
+                <motion.circle
+                  cx="46"
+                  cy="46"
+                  r={ringRadius}
+                  fill="none"
+                  stroke="var(--color-primary)"
+                  strokeWidth="8"
+                  strokeLinecap="round"
+                  strokeDasharray={ringCirc}
+                  initial={{ strokeDashoffset: ringCirc }}
+                  animate={{ strokeDashoffset: ringOffset }}
+                  transition={{ duration: 0.9, ease: EASE_OUT_EXPO }}
+                />
+              </svg>
+              <div className="absolute inset-0 flex items-center justify-center">
+                <span className="font-display font-extrabold text-base text-navy tabular-nums">
+                  {metrics.avgReadiness !== null ? `${metrics.avgReadiness}%` : '—'}
+                </span>
+              </div>
             </div>
-            <div className="mt-1 text-xs text-on-surface-muted">Mutually approved briefs</div>
+            <div>
+              <div className="text-xs font-display font-bold text-navy">Avg. Readiness</div>
+              <p className="text-[11px] text-on-surface-muted mt-1 leading-relaxed">
+                {metrics.avgReadiness !== null
+                  ? `Across ${metrics.assessedCount} assessed project${metrics.assessedCount === 1 ? '' : 's'}`
+                  : 'Not assessed yet'}
+              </p>
+            </div>
+          </div>
+
+          {/* Recharts Requirement Distribution */}
+          <div className="col-span-2 lg:col-span-3 p-4 rounded-2xl bg-surface-card border border-outline shadow-[var(--shadow-soft)] flex flex-col justify-between">
+            <div className="flex items-center justify-between mb-1">
+              <span className="text-xs font-display font-bold text-navy">Requirement Mix</span>
+              <span className="text-[10px] text-on-surface-muted">All projects</span>
+            </div>
+            <div className="h-[88px] w-full">
+              <ResponsiveContainer width="100%" height="100%">
+                <BarChart data={metrics.distribution} margin={{ top: 4, right: 4, left: -24, bottom: 0 }}>
+                  <XAxis dataKey="name" tick={{ fontSize: 10, fill: 'var(--color-on-surface-muted)' }} axisLine={false} tickLine={false} />
+                  <YAxis tick={{ fontSize: 10, fill: 'var(--color-on-surface-muted)' }} axisLine={false} tickLine={false} allowDecimals={false} />
+                  <Tooltip
+                    cursor={{ fill: 'rgba(20, 184, 166, 0.12)' }}
+                    contentStyle={{
+                      borderRadius: '12px',
+                      backgroundColor: 'var(--color-surface-card)',
+                      border: '1px solid var(--color-outline)',
+                      color: 'var(--color-on-surface)',
+                      fontSize: '12px',
+                      boxShadow: 'var(--shadow-soft)',
+                    }}
+                  />
+                  <Bar dataKey="count" radius={[6, 6, 0, 0]}>
+                    {metrics.distribution.map((entry) => (
+                      <Cell key={entry.name} fill={entry.color} />
+                    ))}
+                  </Bar>
+                </BarChart>
+              </ResponsiveContainer>
+            </div>
           </div>
         </div>
 
         {/* Main 2-column content */}
         <div className="grid lg:grid-cols-12 gap-6 items-start">
-          {/* Left: Recent Projects */}
+          {/* Left: Projects List */}
           <section className="lg:col-span-8 flex flex-col gap-4">
             <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-              <div className="flex items-center gap-2.5">
-                <h2 className="font-display font-bold text-lg text-on-surface">Recent Projects</h2>
-                <span className="text-xs text-on-surface-muted">· {filteredProjects.length} shown</span>
+              <div className="flex items-center gap-2">
+                <h2 className="font-display font-bold text-lg text-navy">Projects</h2>
+                <span className="text-xs text-on-surface-muted tabular-nums">· {filteredProjects.length}</span>
               </div>
 
               <div className="flex flex-wrap items-center gap-2">
+                <div className="relative">
+                  <Search className="w-3.5 h-3.5 text-on-surface-muted absolute left-2.5 top-1/2 -translate-y-1/2" />
+                  <input
+                    type="text"
+                    value={searchQuery}
+                    onChange={(e) => setSearchQuery(e.target.value)}
+                    placeholder="Filter projects..."
+                    className="pl-8 pr-3 py-1.5 w-36 sm:w-44 rounded-xl border border-outline bg-surface-card text-xs text-navy focus:outline-none focus:ring-2 focus:ring-primary/30"
+                  />
+                </div>
+
                 <div className="inline-flex items-center gap-1 p-1 rounded-xl bg-surface-subtle">
                   {(['all', 'Conflict Detected', 'In Review', 'Brief Ready'] as const).map((st) => (
                     <button
@@ -166,11 +312,11 @@ export function DashboardScreen() {
                       onClick={() => setStatusFilter(st)}
                       className={`px-2.5 py-1 rounded-lg text-xs font-medium transition-colors cursor-pointer whitespace-nowrap ${
                         statusFilter === st
-                          ? 'bg-surface-card text-on-surface shadow-xs font-semibold'
-                          : 'text-on-surface-muted hover:text-on-surface'
+                          ? 'bg-surface-card text-navy shadow-xs font-semibold'
+                          : 'text-on-surface-muted hover:text-navy'
                       }`}
                     >
-                      {st === 'all' ? 'All' : st === 'Conflict Detected' ? 'Conflicts' : st === 'In Review' ? 'In Review' : 'Ready'}
+                      {st === 'all' ? 'All' : st === 'Conflict Detected' ? 'Conflicts' : st === 'In Review' ? 'Review' : 'Ready'}
                     </button>
                   ))}
                 </div>
@@ -179,36 +325,64 @@ export function DashboardScreen() {
                   aria-label="Sort projects"
                   value={sortBy}
                   onChange={(e) => setSortBy(e.target.value as 'newest' | 'unresolved')}
-                  className="rounded-xl border border-outline bg-surface-card text-xs font-medium text-on-surface py-1.5 px-3 focus:outline-none focus:ring-2 focus:ring-primary-teal"
+                  className="rounded-xl border border-outline bg-surface-card text-xs font-medium text-navy py-1.5 px-2.5"
                 >
-                  <option value="newest">Updated: Newest</option>
+                  <option value="newest">Newest</option>
                   <option value="unresolved">Most Unresolved</option>
                 </select>
               </div>
             </div>
 
-            {filteredProjects.length === 0 ? (
-              <div className="p-10 rounded-2xl bg-surface-card border border-outline text-center">
-                <FolderOpen className="w-8 h-8 text-on-surface-muted mx-auto mb-3" />
-                <h3 className="font-display font-semibold text-base text-on-surface">No projects match this filter</h3>
-                <p className="mt-1 text-sm text-on-surface-muted max-w-md mx-auto">
-                  Paste your first client message or clear the status filter to see your saved briefs.
-                </p>
+            {projectsLoading ? (
+              <div className="p-10 rounded-3xl bg-surface-card border border-outline text-center flex flex-col items-center gap-3 shadow-[var(--shadow-soft)]">
+                <Loader2 className="w-6 h-6 text-primary animate-spin" />
+                <span className="text-sm text-on-surface-muted">Loading your projects...</span>
+              </div>
+            ) : projectsError ? (
+              <div className="p-8 rounded-3xl bg-surface-card border border-missing/30 text-center flex flex-col items-center gap-3">
+                <AlertTriangle className="w-7 h-7 text-missing" />
+                <h3 className="font-display font-bold text-base text-navy">Unable to load projects</h3>
+                <p className="text-xs text-on-surface-muted max-w-md">{projectsError}</p>
                 <button
                   type="button"
-                  onClick={() => {
-                    setStatusFilter('all');
-                    navigate('analyzer');
-                  }}
-                  className="mt-4 inline-flex items-center gap-2 px-4 py-2 rounded-xl bg-primary text-on-primary text-sm font-semibold cursor-pointer"
+                  onClick={() => void reloadProjects()}
+                  className="mt-2 inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-navy text-white text-xs font-semibold hover:bg-primary cursor-pointer"
                 >
-                  Create New Project
+                  <RefreshCw className="w-3.5 h-3.5" />
+                  Retry
                 </button>
+              </div>
+            ) : filteredProjects.length === 0 ? (
+              <div className="p-10 rounded-3xl bg-surface-card border border-outline text-center shadow-[var(--shadow-soft)]">
+                <FolderOpen className="w-9 h-9 text-primary mx-auto mb-3 opacity-80" />
+                <h3 className="font-display font-bold text-lg text-navy">
+                  {projects.length === 0 ? 'Your workspace is ready.' : 'No matching projects'}
+                </h3>
+                <p className="mt-1.5 text-sm text-on-surface-muted max-w-md mx-auto">
+                  {projects.length === 0
+                    ? 'Paste a client email or project note to extract evidence-backed requirements and build a structured brief.'
+                    : 'Adjust your search term or status filter to view your saved projects.'}
+                </p>
+                <ActionButton
+                  onClick={() => {
+                    if (projects.length === 0) {
+                      navigate('analyzer');
+                    } else {
+                      setStatusFilter('all');
+                      setSearchQuery('');
+                    }
+                  }}
+                  className="mt-5 inline-flex items-center gap-2 px-5 py-2.5 rounded-xl bg-primary text-white text-sm font-semibold"
+                >
+                  <FilePlus2 className="w-4 h-4" />
+                  {projects.length === 0 ? '+ Create Your First Project' : 'Reset Filters'}
+                </ActionButton>
               </div>
             ) : (
               <div className="flex flex-col gap-3">
-                {filteredProjects.map((project) => {
+                {filteredProjects.map((project, idx) => {
                   const stats = computeReadiness(project);
+                  const isOwner = user?.uid === project.ownerId;
                   const statusClass =
                     project.status === 'Conflict Detected'
                       ? 'bg-conflict-bg text-on-conflict-bg'
@@ -216,24 +390,67 @@ export function DashboardScreen() {
                         ? 'bg-confirmed-bg text-on-confirmed-bg'
                         : 'bg-unclear-bg text-on-unclear-bg';
                   return (
-                    <div
+                    <motion.div
                       key={project.id}
-                      className="p-5 rounded-2xl bg-surface-card border border-outline hover:border-outline-strong transition-colors"
+                      initial={{ opacity: 0, y: 10 }}
+                      animate={{ opacity: 1, y: 0 }}
+                      transition={{ duration: 0.25, delay: idx * 0.04, ease: EASE_OUT_EXPO }}
+                      className="p-5 rounded-2xl bg-surface-card border border-outline shadow-[var(--shadow-soft)] hover:border-primary/35 hover:shadow-[var(--shadow-elevated)] transition-all"
                     >
                       <div className="flex flex-col sm:flex-row sm:items-start justify-between gap-3">
-                        <div className="min-w-0">
+                        <div className="min-w-0 flex-1">
                           <div className="flex flex-wrap items-center gap-2 text-xs text-on-surface-muted mb-1">
                             <span>{project.updatedLabel}</span>
                             <span aria-hidden="true">·</span>
                             <span>{project.type}</span>
+                            {!isOwner && (
+                              <>
+                                <span aria-hidden="true">·</span>
+                                <span className="text-primary font-semibold">Shared</span>
+                              </>
+                            )}
                           </div>
-                          <button
-                            type="button"
-                            onClick={() => openProject(project.id, 'project-details')}
-                            className="font-display font-bold text-base sm:text-lg text-on-surface hover:text-primary transition-colors text-left cursor-pointer"
-                          >
-                            {project.name}
-                          </button>
+
+                          {editingId === project.id ? (
+                            <div className="flex items-center gap-2 max-w-md">
+                              <input
+                                type="text"
+                                value={editingName}
+                                onChange={(e) => setEditingName(e.target.value)}
+                                onKeyDown={(e) => {
+                                  if (e.key === 'Enter') void handleRenameSubmit(project.id);
+                                  if (e.key === 'Escape') setEditingId(null);
+                                }}
+                                autoFocus
+                                className="flex-1 rounded-lg border border-primary bg-surface px-2.5 py-1 text-sm font-semibold text-navy focus:outline-none"
+                              />
+                              <button
+                                type="button"
+                                disabled={busyId === project.id}
+                                onClick={() => void handleRenameSubmit(project.id)}
+                                aria-label="Save name"
+                                className="p-1.5 rounded-lg bg-primary text-white hover:bg-primary-dark cursor-pointer"
+                              >
+                                <Check className="w-3.5 h-3.5" />
+                              </button>
+                              <button
+                                type="button"
+                                onClick={() => setEditingId(null)}
+                                aria-label="Cancel rename"
+                                className="p-1.5 rounded-lg bg-surface-subtle text-on-surface-muted hover:text-navy cursor-pointer"
+                              >
+                                <X className="w-3.5 h-3.5" />
+                              </button>
+                            </div>
+                          ) : (
+                            <button
+                              type="button"
+                              onClick={() => openProject(project.id, 'project-details')}
+                              className="font-display font-bold text-base sm:text-lg text-navy hover:text-primary transition-colors text-left cursor-pointer"
+                            >
+                              {project.name}
+                            </button>
+                          )}
                         </div>
 
                         <span className={`inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-xs font-semibold shrink-0 self-start ${statusClass}`}>
@@ -248,97 +465,135 @@ export function DashboardScreen() {
                         </span>
                       </div>
 
-                      <div className="mt-4 flex flex-wrap items-center gap-x-4 gap-y-1 text-xs text-on-surface-muted tabular-nums">
-                        <span className="font-semibold text-on-surface">
-                          {stats.unresolvedCount} Unresolved
-                        </span>
-                        <span>{stats.confirmedCount} Confirmed</span>
-                        <span>{stats.unclearCount} Unclear</span>
-                        <span>{stats.missingCount} Missing</span>
-                      </div>
-
                       <div className="mt-4 flex flex-col sm:flex-row sm:items-center justify-between gap-4 pt-4 border-t border-outline">
                         <div className="flex-1 max-w-sm">
-                          <div className="flex items-center justify-between text-xs mb-1.5">
-                            <span className="text-on-surface-muted">Decision Progress</span>
-                            <span className="font-semibold text-on-surface tabular-nums">
-                              {stats.percentage}% resolved
+                          <div className="flex items-center justify-between text-xs mb-1.5 tabular-nums">
+                            <span className="text-on-surface-muted">
+                              {stats.confirmedCount} Confirmed · {stats.unresolvedCount} Open
+                            </span>
+                            <span className="font-bold text-navy">
+                              {stats.percentage !== null ? `${stats.percentage}%` : 'Not assessed yet'}
                             </span>
                           </div>
                           <div className="w-full h-2 rounded-full bg-surface-subtle overflow-hidden">
-                            <div
-                              className="h-full rounded-full bg-primary transition-all duration-300"
-                              style={{ width: `${stats.percentage}%` }}
+                            <motion.div
+                              className="h-full rounded-full bg-gradient-to-r from-navy to-primary-bright"
+                              initial={{ width: 0 }}
+                              animate={{ width: `${stats.percentage ?? 0}%` }}
+                              transition={{ duration: 0.6, ease: EASE_OUT_EXPO }}
                             />
                           </div>
                         </div>
 
-                        <button
-                          type="button"
-                          onClick={() => openProject(project.id, project.status === 'Conflict Detected' ? 'analysis' : 'brief')}
-                          className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-surface-subtle hover:bg-mint-accent/60 text-on-surface text-xs font-semibold transition-colors cursor-pointer whitespace-nowrap self-start sm:self-auto"
-                        >
-                          Continue Project
-                          <ArrowRight className="w-3.5 h-3.5" />
-                        </button>
+                        <div className="flex items-center gap-2 self-start sm:self-auto">
+                          {isOwner && confirmDeleteId === project.id ? (
+                            <div className="flex items-center gap-1.5">
+                              <span className="text-[11px] font-semibold text-missing">Delete?</span>
+                              <button
+                                type="button"
+                                disabled={busyId === project.id}
+                                onClick={() => void handleConfirmDelete(project.id)}
+                                className="px-2.5 py-1.5 rounded-lg bg-missing text-white text-xs font-semibold cursor-pointer"
+                              >
+                                Confirm
+                              </button>
+                              <button
+                                type="button"
+                                onClick={() => setConfirmDeleteId(null)}
+                                className="px-2.5 py-1.5 rounded-lg bg-surface-subtle text-navy text-xs font-semibold cursor-pointer"
+                              >
+                                Cancel
+                              </button>
+                            </div>
+                          ) : (
+                            <>
+                              {isOwner && (
+                                <>
+                                  <button
+                                    type="button"
+                                    aria-label={`Rename ${project.name}`}
+                                    onClick={() => {
+                                      setEditingId(project.id);
+                                      setEditingName(project.name);
+                                    }}
+                                    className="p-2 rounded-xl border border-outline bg-surface hover:bg-surface-subtle text-on-surface-muted hover:text-navy transition-colors cursor-pointer"
+                                  >
+                                    <Pencil className="w-3.5 h-3.5" />
+                                  </button>
+                                  <button
+                                    type="button"
+                                    aria-label={`Delete ${project.name}`}
+                                    onClick={() => setConfirmDeleteId(project.id)}
+                                    className="p-2 rounded-xl border border-outline bg-surface hover:bg-missing-bg text-on-surface-muted hover:text-missing transition-colors cursor-pointer"
+                                  >
+                                    <Trash2 className="w-3.5 h-3.5" />
+                                  </button>
+                                </>
+                              )}
+                              <ActionButton
+                                onClick={() => openProject(project.id, project.status === 'Conflict Detected' ? 'analysis' : 'brief')}
+                                className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-mint-soft hover:bg-primary text-on-mint-accent hover:text-white text-xs font-semibold transition-colors whitespace-nowrap"
+                              >
+                                Open
+                                <ArrowRight className="w-3.5 h-3.5" />
+                              </ActionButton>
+                            </>
+                          )}
+                        </div>
                       </div>
-                    </div>
+                    </motion.div>
                   );
                 })}
               </div>
             )}
           </section>
 
-          {/* Right Column: Quick Start & Recently Reviewed */}
+          {/* Right Quick Actions Panel */}
           <aside className="lg:col-span-4 flex flex-col gap-5">
-            <div className="p-5 rounded-2xl bg-surface-card border border-outline">
-              <h2 className="font-display font-bold text-base text-on-surface mb-3">Quick Start</h2>
+            <div className="p-5 rounded-2xl bg-surface-card border border-outline shadow-[var(--shadow-soft)]">
+              <h2 className="font-display font-bold text-base text-navy mb-3">Quick Workflows</h2>
               <div className="flex flex-col gap-2.5">
                 <button
                   type="button"
                   onClick={() => navigate('analyzer')}
-                  className="p-3.5 rounded-xl bg-mint-tint border border-mint-accent hover:border-primary transition-colors text-left flex items-center gap-3 cursor-pointer"
+                  className="p-3.5 rounded-xl bg-mint-tint border border-mint-accent/70 hover:border-primary transition-colors text-left flex items-center gap-3 cursor-pointer"
                 >
                   <FilePlus2 className="w-5 h-5 text-primary shrink-0" />
                   <div>
-                    <div className="text-sm font-semibold text-on-surface">Paste Client Request</div>
-                    <div className="text-xs text-on-surface-muted">Analyze a new message with AI</div>
+                    <div className="text-sm font-semibold text-navy">Analyze Client Request</div>
+                    <div className="text-xs text-on-surface-muted">Extract evidence-backed scope</div>
                   </div>
                 </button>
                 <button
                   type="button"
                   onClick={() => navigate('intenttwin')}
-                  className="p-3.5 rounded-xl bg-surface border border-outline hover:border-outline-strong transition-colors text-left flex items-center gap-3 cursor-pointer"
+                  className="p-3.5 rounded-xl bg-surface border border-outline hover:border-primary/40 transition-colors text-left flex items-center gap-3 cursor-pointer"
                 >
                   <GitCompareArrows className="w-5 h-5 text-primary shrink-0" />
                   <div>
-                    <div className="text-sm font-semibold text-on-surface">Launch IntentTwin</div>
+                    <div className="text-sm font-semibold text-navy">Launch IntentTwin</div>
                     <div className="text-xs text-on-surface-muted">Compare client &amp; dev answers</div>
+                  </div>
+                </button>
+                <button
+                  type="button"
+                  onClick={() => navigate('requirement-map')}
+                  className="p-3.5 rounded-xl bg-surface border border-outline hover:border-primary/40 transition-colors text-left flex items-center gap-3 cursor-pointer"
+                >
+                  <Network className="w-5 h-5 text-information shrink-0" />
+                  <div>
+                    <div className="text-sm font-semibold text-navy">Requirement Map</div>
+                    <div className="text-xs text-on-surface-muted">Explore connected project graph</div>
                   </div>
                 </button>
               </div>
             </div>
 
-            <div className="p-5 rounded-2xl bg-surface-card border border-outline">
-              <h2 className="font-display font-bold text-base text-on-surface mb-3">Recently Reviewed</h2>
-              <div className="flex flex-col divide-y divide-outline">
-                {recentDecisions.map((item) => (
-                  <button
-                    key={item.id}
-                    type="button"
-                    onClick={() => openProject(item.projectId, item.route)}
-                    className="py-3 first:pt-0 last:pb-0 text-left flex items-start justify-between gap-3 hover:opacity-80 transition-opacity cursor-pointer"
-                  >
-                    <div className="min-w-0">
-                      <div className="text-sm font-semibold text-on-surface truncate">{item.title}</div>
-                      <div className="text-xs text-on-surface-muted truncate mt-0.5">{item.project}</div>
-                    </div>
-                    <span className={`text-[11px] font-semibold px-2 py-0.5 rounded-full shrink-0 ${item.tone}`}>
-                      {item.statusLabel}
-                    </span>
-                  </button>
-                ))}
-              </div>
+            <div className="p-5 rounded-2xl bg-gradient-to-br from-navy to-primary-dark text-white shadow-[var(--shadow-soft)]">
+              <div className="text-xs font-semibold text-mint-accent mb-1">Pro Tip</div>
+              <p className="text-sm leading-relaxed text-slate-100">
+                Press <kbd className="px-1.5 py-0.5 rounded bg-white/15 font-mono text-xs">Ctrl + K</kbd> anytime to search projects, open the Requirement Map, or jump straight into IntentTwin.
+              </p>
             </div>
           </aside>
         </div>

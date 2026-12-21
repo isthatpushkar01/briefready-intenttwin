@@ -1,0 +1,445 @@
+{
+  "entities": {
+    "Profile": {
+      "title": "Profile",
+      "description": "Private user account profile containing PII (email) and workspace preferences.",
+      "type": "object",
+      "properties": {
+        "uid": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "name": { "type": "string", "minLength": 1, "maxLength": 120 },
+        "email": { "type": "string", "minLength": 3, "maxLength": 200 },
+        "role": { "type": "string", "enum": ["Freelancer", "Developer", "Client", "Agency", "Student", "Project Manager"] },
+        "avatarDataUrl": { "type": "string", "maxLength": 120000 },
+        "themePreference": { "type": "string", "enum": ["light", "dark"] },
+        "conflictAlerts": { "type": "boolean" },
+        "clarificationResponses": { "type": "boolean" },
+        "onboardingCompleted": { "type": "boolean" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["uid", "name", "email", "role", "themePreference", "conflictAlerts", "clarificationResponses", "onboardingCompleted", "createdAt", "updatedAt"]
+    },
+    "Notification": {
+      "title": "Notification",
+      "description": "Owner-scoped event-driven notification record.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "userId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "projectId": { "type": "string", "maxLength": 128 },
+        "type": { "type": "string", "enum": ["analysis_complete", "clarification_answered", "invite_created", "invite_accepted", "response_submitted", "conflict_detected", "decision_approved", "brief_saved"] },
+        "title": { "type": "string", "minLength": 1, "maxLength": 160 },
+        "message": { "type": "string", "minLength": 1, "maxLength": 600 },
+        "targetRoute": { "type": "string", "maxLength": 64 },
+        "read": { "type": "boolean" },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["id", "userId", "projectId", "type", "title", "message", "targetRoute", "read", "createdAt"]
+    },
+    "Project": {
+      "title": "Project",
+      "description": "Core project document owned by a user with bounded collaborator UIDs.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "ownerId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "name": { "type": "string", "minLength": 1, "maxLength": 180 },
+        "type": { "type": "string", "enum": ["Website Development", "Mobile Application", "E-commerce Platform", "UI/UX Design", "Appointment Booking", "Custom Dashboard"] },
+        "senderName": { "type": "string", "minLength": 1, "maxLength": 160 },
+        "clientEmail": { "type": "string", "maxLength": 200 },
+        "clientMessage": { "type": "string", "minLength": 1, "maxLength": 10000 },
+        "status": { "type": "string", "enum": ["Conflict Detected", "In Review", "Brief Ready"] },
+        "memberUids": { "type": "array", "description": "Bounded array (<= 20) of authorized member UIDs." },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["id", "ownerId", "name", "type", "senderName", "clientEmail", "clientMessage", "status", "memberUids", "createdAt", "updatedAt"]
+    },
+    "ProjectMember": {
+      "title": "ProjectMember",
+      "description": "Non-PII membership and role record for a project.",
+      "type": "object",
+      "properties": {
+        "uid": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "projectId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "role": { "type": "string", "enum": ["owner", "client", "developer", "collaborator"] },
+        "displayName": { "type": "string", "minLength": 1, "maxLength": 120 },
+        "inviteToken": { "type": "string", "maxLength": 128 },
+        "joinedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["uid", "projectId", "role", "displayName", "inviteToken", "joinedAt"]
+    },
+    "Invitation": {
+      "title": "Invitation",
+      "description": "Scoped, expiring, revocable IntentTwin stakeholder invite link token.",
+      "type": "object",
+      "properties": {
+        "token": { "type": "string", "minLength": 16, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "projectId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "projectName": { "type": "string", "minLength": 1, "maxLength": 180 },
+        "ownerId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "role": { "type": "string", "enum": ["client", "developer"] },
+        "invitedEmail": { "type": "string", "maxLength": 200 },
+        "status": { "type": "string", "enum": ["active", "accepted", "revoked"] },
+        "acceptedByUid": { "type": "string", "maxLength": 128 },
+        "expiresAt": { "type": "string", "format": "date-time" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["token", "projectId", "projectName", "ownerId", "role", "invitedEmail", "status", "acceptedByUid", "expiresAt", "createdAt", "updatedAt"]
+    },
+    "Requirement": {
+      "title": "Requirement",
+      "description": "Extracted or manually added requirement linked to a project.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "projectId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "ownerId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "title": { "type": "string", "minLength": 1, "maxLength": 240 },
+        "classification": { "type": "string", "enum": ["confirmed", "unclear", "missing", "excluded"] },
+        "category": { "type": "string", "enum": ["Deliverables", "Features", "Design", "Deadline", "Content", "Responsibilities", "Constraints", "Acceptance Criteria"] },
+        "quote": { "type": "string", "maxLength": 2000 },
+        "evidenceContext": { "type": "string", "maxLength": 600 },
+        "explanation": { "type": "string", "maxLength": 1500 },
+        "needsReview": { "type": "boolean" },
+        "sortOrder": { "type": "number" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["id", "projectId", "ownerId", "title", "classification", "category", "quote", "evidenceContext", "explanation", "needsReview", "sortOrder", "createdAt", "updatedAt"]
+    },
+    "ClarificationQuestion": {
+      "title": "ClarificationQuestion",
+      "description": "Clarification question linked to a project and requirement.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "projectId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "ownerId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "relatedReqId": { "type": "string", "maxLength": 128 },
+        "relatedReq": { "type": "string", "minLength": 1, "maxLength": 240 },
+        "priority": { "type": "string", "enum": ["high", "medium", "low"] },
+        "question": { "type": "string", "minLength": 1, "maxLength": 1200 },
+        "reason": { "type": "string", "maxLength": 1000 },
+        "answer": { "type": "string", "maxLength": 3000 },
+        "answered": { "type": "boolean" },
+        "answeredByUid": { "type": "string", "maxLength": 128 },
+        "selected": { "type": "boolean" },
+        "sortOrder": { "type": "number" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["id", "projectId", "ownerId", "relatedReqId", "relatedReq", "priority", "question", "reason", "answer", "answered", "answeredByUid", "selected", "sortOrder", "createdAt", "updatedAt"]
+    },
+    "IntentScenario": {
+      "title": "IntentScenario",
+      "description": "IntentTwin blind alignment scenario without embedded stakeholder responses.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "projectId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "ownerId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "category": { "type": "string", "minLength": 1, "maxLength": 120 },
+        "quote": { "type": "string", "maxLength": 2000 },
+        "question": { "type": "string", "minLength": 1, "maxLength": 1000 },
+        "options": { "type": "array", "description": "Bounded list (<= 6) of scenario options." },
+        "scopeImplications": { "type": "string", "maxLength": 1500 },
+        "clientSubmitted": { "type": "boolean" },
+        "devSubmitted": { "type": "boolean" },
+        "revealed": { "type": "boolean" },
+        "sortOrder": { "type": "number" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["id", "projectId", "ownerId", "category", "quote", "question", "options", "scopeImplications", "clientSubmitted", "devSubmitted", "revealed", "sortOrder", "createdAt", "updatedAt"]
+    },
+    "StakeholderResponse": {
+      "title": "StakeholderResponse",
+      "description": "Blind stakeholder answer isolated per role until both client and developer submit.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "enum": ["client", "developer"] },
+        "projectId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "scenarioId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "role": { "type": "string", "enum": ["client", "developer"] },
+        "authorUid": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "optionId": { "type": "string", "minLength": 1, "maxLength": 128 },
+        "note": { "type": "string", "maxLength": 1000 },
+        "submittedAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["id", "projectId", "scenarioId", "role", "authorUid", "optionId", "note", "submittedAt", "updatedAt"]
+    },
+    "Decision": {
+      "title": "Decision",
+      "description": "Versioned shared resolution for an IntentTwin scenario requiring independent role approvals.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "projectId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "ownerId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "scenarioId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "proposedDecision": { "type": "string", "maxLength": 2000 },
+        "givenText": { "type": "string", "maxLength": 1000 },
+        "whenText": { "type": "string", "maxLength": 1000 },
+        "thenText": { "type": "string", "maxLength": 1000 },
+        "version": { "type": "number" },
+        "status": { "type": "string", "enum": ["pending", "approved"] },
+        "clientApprovedBy": { "type": "string", "maxLength": 128 },
+        "devApprovedBy": { "type": "string", "maxLength": 128 },
+        "clientApprovedVersion": { "type": "number" },
+        "devApprovedVersion": { "type": "number" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["id", "projectId", "ownerId", "scenarioId", "proposedDecision", "givenText", "whenText", "thenText", "version", "status", "clientApprovedBy", "devApprovedBy", "clientApprovedVersion", "devApprovedVersion", "createdAt", "updatedAt"]
+    },
+    "DecisionApproval": {
+      "title": "DecisionApproval",
+      "description": "Independent role-bound sign-off for a specific Decision version.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "enum": ["client", "developer"] },
+        "projectId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "decisionId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "role": { "type": "string", "enum": ["client", "developer"] },
+        "approverUid": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "decisionVersion": { "type": "number" },
+        "approved": { "type": "boolean" },
+        "approvedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["id", "projectId", "decisionId", "role", "approverUid", "decisionVersion", "approved", "approvedAt"]
+    },
+    "ProjectBrief": {
+      "title": "ProjectBrief",
+      "description": "Active editable project brief with bounded sections array.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "minLength": 1, "maxLength": 64, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "projectId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "ownerId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "title": { "type": "string", "minLength": 1, "maxLength": 180 },
+        "sections": { "type": "array", "description": "Bounded list (<= 30) of brief section objects." },
+        "version": { "type": "number" },
+        "updatedByUid": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["id", "projectId", "ownerId", "title", "sections", "version", "updatedByUid", "createdAt", "updatedAt"]
+    },
+    "BriefVersion": {
+      "title": "BriefVersion",
+      "description": "Immutable snapshot of a project brief for version history and restore.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "projectId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "ownerId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "version": { "type": "number" },
+        "label": { "type": "string", "minLength": 1, "maxLength": 140 },
+        "title": { "type": "string", "minLength": 1, "maxLength": 180 },
+        "sections": { "type": "array", "description": "Bounded list (<= 30) of brief section objects." },
+        "createdByUid": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["id", "projectId", "ownerId", "version", "label", "title", "sections", "createdByUid", "createdAt"]
+    },
+    "Deliverable": {
+      "title": "Deliverable",
+      "description": "Independently persisted brief deliverable checklist item.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "projectId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "ownerId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "sectionId": { "type": "string", "minLength": 1, "maxLength": 128 },
+        "text": { "type": "string", "minLength": 1, "maxLength": 400 },
+        "checked": { "type": "boolean" },
+        "sortOrder": { "type": "number" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["id", "projectId", "ownerId", "sectionId", "text", "checked", "sortOrder", "createdAt", "updatedAt"]
+    },
+    "VoicePreference": {
+      "title": "VoicePreference",
+      "description": "Per-user Clara and audio playback preferences.",
+      "type": "object",
+      "properties": {
+        "uid": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "voiceId": { "type": "string", "maxLength": 128 },
+        "voiceName": { "type": "string", "maxLength": 120 },
+        "ttsVoiceUri": { "type": "string", "maxLength": 240 },
+        "speechLang": { "type": "string", "enum": ["en-IN", "en-US", "hi-IN"] },
+        "language": { "type": "string", "enum": ["en", "hi", "hinglish"] },
+        "playbackSpeed": { "type": "number" },
+        "pitch": { "type": "number" },
+        "volume": { "type": "number" },
+        "enableAssistant": { "type": "boolean" },
+        "enableSpokenClarification": { "type": "boolean" },
+        "showLiveTranscript": { "type": "boolean" },
+        "retainAudio": { "type": "boolean" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["uid", "voiceId", "voiceName", "language", "playbackSpeed", "volume", "enableAssistant", "enableSpokenClarification", "showLiveTranscript", "retainAudio", "updatedAt"]
+    },
+    "VoiceSession": {
+      "title": "VoiceSession",
+      "description": "Owner-scoped Clara voice assistant session record.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "userId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "projectId": { "type": "string", "maxLength": 128 },
+        "mode": { "type": "string", "enum": ["assistant", "clarification", "readback", "intenttwin"] },
+        "language": { "type": "string", "enum": ["en", "hi", "hinglish"] },
+        "status": { "type": "string", "enum": ["active", "ended", "error"] },
+        "startedAt": { "type": "string", "format": "date-time" },
+        "endedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["id", "userId", "projectId", "mode", "language", "status", "startedAt"]
+    },
+    "VoiceTranscript": {
+      "title": "VoiceTranscript",
+      "description": "User-approved audio transcript preserving original text separately from edits and translations.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "userId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "projectId": { "type": "string", "maxLength": 128 },
+        "source": { "type": "string", "enum": ["recording", "upload", "live"] },
+        "language": { "type": "string", "maxLength": 32 },
+        "originalTranscript": { "type": "string", "maxLength": 20000 },
+        "editedTranscript": { "type": "string", "maxLength": 20000 },
+        "translation": { "type": "string", "maxLength": 20000 },
+        "fileName": { "type": "string", "maxLength": 200 },
+        "mimeType": { "type": "string", "maxLength": 120 },
+        "durationSec": { "type": "number" },
+        "speakers": { "type": "array", "description": "Bounded list (<= 20) of neutral speaker diarization entries." },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["id", "userId", "projectId", "source", "language", "originalTranscript", "editedTranscript", "translation", "fileName", "mimeType", "durationSec", "speakers", "createdAt", "updatedAt"]
+    },
+    "VoiceMessage": {
+      "title": "VoiceMessage",
+      "description": "Individual turn within an owner-scoped Clara voice session.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "sessionId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "userId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "projectId": { "type": "string", "maxLength": 128 },
+        "role": { "type": "string", "enum": ["user", "assistant", "system"] },
+        "text": { "type": "string", "maxLength": 6000 },
+        "language": { "type": "string", "maxLength": 32 },
+        "relatedReqId": { "type": "string", "maxLength": 128 },
+        "proposedDecision": { "type": "string", "maxLength": 2000 },
+        "confirmed": { "type": "boolean" },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["id", "sessionId", "userId", "projectId", "role", "text", "language", "relatedReqId", "proposedDecision", "confirmed", "createdAt"]
+    },
+    "AudioSummary": {
+      "title": "AudioSummary",
+      "description": "Metadata and narration script for a generated project brief audio summary (raw audio never stored in Firestore).",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "projectId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "ownerId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "briefVersion": { "type": "number" },
+        "narrationType": { "type": "string", "enum": ["quick", "full"] },
+        "voiceId": { "type": "string", "maxLength": 128 },
+        "voiceName": { "type": "string", "maxLength": 120 },
+        "language": { "type": "string", "enum": ["en", "hi", "hinglish"] },
+        "narrationText": { "type": "string", "maxLength": 16000 },
+        "durationSec": { "type": "number" },
+        "cacheKey": { "type": "string", "maxLength": 160 },
+        "outdated": { "type": "boolean" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["id", "projectId", "ownerId", "briefVersion", "narrationType", "voiceId", "voiceName", "language", "narrationText", "durationSec", "cacheKey", "outdated", "createdAt", "updatedAt"]
+    }
+  },
+  "firestore": {
+    "/profiles/{userId}": {
+      "schema": { "$ref": "#/entities/Profile" },
+      "description": "Private user profiles (PII isolated to owner)."
+    },
+    "/notifications/{notificationId}": {
+      "schema": { "$ref": "#/entities/Notification" },
+      "description": "Owner-scoped event-driven notifications."
+    },
+    "/invitations/{inviteToken}": {
+      "schema": { "$ref": "#/entities/Invitation" },
+      "description": "Scoped, expiring, revocable stakeholder invite tokens."
+    },
+    "/projects/{projectId}": {
+      "schema": { "$ref": "#/entities/Project" },
+      "description": "User-owned projects with bounded memberUids for access isolation."
+    },
+    "/projects/{projectId}/members/{memberUid}": {
+      "schema": { "$ref": "#/entities/ProjectMember" },
+      "description": "Project membership and role mapping."
+    },
+    "/projects/{projectId}/requirements/{reqId}": {
+      "schema": { "$ref": "#/entities/Requirement" },
+      "description": "Extracted and custom requirements for a project."
+    },
+    "/projects/{projectId}/clarifications/{qId}": {
+      "schema": { "$ref": "#/entities/ClarificationQuestion" },
+      "description": "Clarification questions and recorded answers."
+    },
+    "/projects/{projectId}/scenarios/{scenarioId}": {
+      "schema": { "$ref": "#/entities/IntentScenario" },
+      "description": "IntentTwin blind alignment scenarios."
+    },
+    "/projects/{projectId}/scenarios/{scenarioId}/responses/{role}": {
+      "schema": { "$ref": "#/entities/StakeholderResponse" },
+      "description": "Blind stakeholder responses isolated until both client and developer submit."
+    },
+    "/projects/{projectId}/decisions/{decisionId}": {
+      "schema": { "$ref": "#/entities/Decision" },
+      "description": "Versioned shared decisions requiring separate client and developer sign-off."
+    },
+    "/projects/{projectId}/decisions/{decisionId}/approvals/{role}": {
+      "schema": { "$ref": "#/entities/DecisionApproval" },
+      "description": "Role-bound approval records preventing one user from approving both roles."
+    },
+    "/projects/{projectId}/briefs/{briefId}": {
+      "schema": { "$ref": "#/entities/ProjectBrief" },
+      "description": "Active editable project brief."
+    },
+    "/projects/{projectId}/brief_versions/{versionId}": {
+      "schema": { "$ref": "#/entities/BriefVersion" },
+      "description": "Immutable brief snapshot history."
+    },
+    "/projects/{projectId}/deliverables/{deliverableId}": {
+      "schema": { "$ref": "#/entities/Deliverable" },
+      "description": "Independently persisted deliverable checklist items."
+    },
+    "/projects/{projectId}/audio_summaries/{summaryId}": {
+      "schema": { "$ref": "#/entities/AudioSummary" },
+      "description": "Metadata and narration transcripts for brief audio summaries."
+    },
+    "/voice_preferences/{userId}": {
+      "schema": { "$ref": "#/entities/VoicePreference" },
+      "description": "Private per-user Clara and audio settings."
+    },
+    "/voice_sessions/{sessionId}": {
+      "schema": { "$ref": "#/entities/VoiceSession" },
+      "description": "Owner-scoped Clara voice sessions."
+    },
+    "/voice_transcripts/{transcriptId}": {
+      "schema": { "$ref": "#/entities/VoiceTranscript" },
+      "description": "Owner-scoped approved voice and audio upload transcripts."
+    },
+    "/voice_messages/{messageId}": {
+      "schema": { "$ref": "#/entities/VoiceMessage" },
+      "description": "Owner-scoped voice conversation messages."
+    }
+  }
+}

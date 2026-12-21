@@ -1,134 +1,130 @@
-import { useEffect, useState } from 'react';
-import { CheckCircle2, Circle, Loader2, AlertCircle, RotateCcw, ArrowLeft } from 'lucide-react';
+import { AlertCircle, RotateCcw, ArrowLeft, XCircle, FilePlus2 } from 'lucide-react';
 import { WorkspaceLayout } from '../components/WorkspaceLayout';
+import { ActionButton } from '../components/MotionPrimitives';
+import { SpeedLoader } from '../components/SpeedLoader';
 import { useApp } from '../context/AppContext';
 
-const STEPS = [
-  'Reading project request',
-  'Extracting explicit requirements',
-  'Verifying source evidence',
-  'Identifying ambiguous expressions',
-  'Finding missing decisions',
-  'Generating clarification questions',
-];
-
 export function ProcessingScreen() {
-  const { analysisState, retryAnalysis, navigate } = useApp();
-  const [stepIdx, setStepIdx] = useState(0);
+  const { analysisState, retryAnalysis, cancelAnalysis, navigate } = useApp();
 
+  const isPending = analysisState.status === 'processing';
   const isError = analysisState.status === 'error';
-  const title = analysisState.pendingInput?.title || 'Client Project Request';
-  const preservedMessage =
-    analysisState.pendingInput?.message ||
-    '“Build a modern website with appointment booking and deliver it quickly. Patients should be able to select a practitioner, pick an open time slot, and enter their contact details.”';
-
-  useEffect(() => {
-    if (isError) return;
-    setStepIdx(0);
-    const timer = window.setInterval(() => {
-      setStepIdx((prev) => (prev < STEPS.length - 1 ? prev + 1 : prev));
-    }, 1100);
-    return () => window.clearInterval(timer);
-  }, [isError, analysisState.status]);
+  const isIdle = analysisState.status === 'idle';
+  const title = analysisState.pendingInput?.title?.trim() || 'Client Project Request';
+  const preservedMessage = analysisState.pendingInput?.message || '';
 
   return (
     <WorkspaceLayout breadcrumb="Analyzing Request">
-      <div className="max-w-2xl mx-auto flex flex-col gap-6 py-4 br-fade-up">
-        <div className="p-6 sm:p-8 rounded-2xl bg-surface-card border border-outline shadow-xs">
-          {!isError ? (
-            <>
-              <div className="flex items-center gap-3 mb-2">
-                <Loader2 className="w-5 h-5 text-primary animate-spin shrink-0" />
-                <span className="text-xs font-semibold text-primary">
-                  Analyzing with Gemini · Verifying Evidence
-                </span>
-              </div>
-              <h1 className="font-display font-bold text-2xl text-on-surface">
-                Analyzing {title}
-              </h1>
-              <p className="mt-1.5 text-sm text-on-surface-muted">
-                Extracting explicit requirements and verifying source phrases against your original request.
-              </p>
-
-              {/* Indeterminate progress bar */}
-              <div className="mt-6 h-2 w-full rounded-full bg-surface-subtle overflow-hidden relative">
-                <div className="h-full w-2/5 rounded-full bg-primary br-progress-indeterminate" />
+      <div
+        className="max-w-3xl mx-auto flex flex-col gap-6 py-2"
+        aria-busy={isPending}
+      >
+        {isPending && (
+          <section className="p-6 sm:p-8 rounded-3xl bg-white border border-outline shadow-[var(--shadow-elevated)] flex flex-col gap-5">
+            <div className="flex flex-wrap items-start justify-between gap-3">
+              <div className="min-w-0">
+                <div className="text-xs font-display font-bold text-primary mb-1">
+                  Live server-side analysis
+                </div>
+                <h1 className="font-display font-bold text-xl sm:text-2xl text-navy break-words">
+                  {title}
+                </h1>
               </div>
 
-              {/* Checklist */}
-              <ul className="mt-6 flex flex-col gap-3">
-                {STEPS.map((label, i) => {
-                  const done = i < stepIdx;
-                  const active = i === stepIdx;
-                  return (
-                    <li
-                      key={label}
-                      className={`flex items-center gap-3 text-sm transition-colors ${
-                        done
-                          ? 'text-on-surface font-medium'
-                          : active
-                            ? 'text-primary font-semibold'
-                            : 'text-on-surface-muted'
-                      }`}
-                    >
-                      {done ? (
-                        <CheckCircle2 className="w-4 h-4 text-confirmed shrink-0" />
-                      ) : active ? (
-                        <Loader2 className="w-4 h-4 text-primary animate-spin shrink-0" />
-                      ) : (
-                        <Circle className="w-4 h-4 text-outline-strong shrink-0" />
-                      )}
-                      <span>{label}</span>
-                    </li>
-                  );
-                })}
-              </ul>
-            </>
-          ) : (
-            <div>
-              <div className="w-11 h-11 rounded-xl bg-missing-bg text-missing flex items-center justify-center mb-4">
+              <button
+                type="button"
+                onClick={cancelAnalysis}
+                className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl border border-outline bg-surface text-xs font-semibold text-on-surface-muted hover:text-navy hover:bg-surface-subtle cursor-pointer shrink-0"
+              >
+                <XCircle className="w-3.5 h-3.5" />
+                Cancel
+              </button>
+            </div>
+
+            {/* Dedicated, centered, relative, isolated, overflow-hidden Uiverse SpeedLoader stage */}
+            <SpeedLoader statusText="Analyzing your request…" />
+
+            {preservedMessage && (
+              <div className="p-4 rounded-2xl border border-outline bg-surface">
+                <div className="text-xs font-semibold text-navy mb-1.5">
+                  Submitted Request
+                </div>
+                <p className="text-xs sm:text-sm text-on-surface-muted leading-relaxed whitespace-pre-line line-clamp-6">
+                  {preservedMessage}
+                </p>
+              </div>
+            )}
+
+            <p className="text-xs text-on-surface-muted text-center">
+              Results open immediately when the server completes your request. No progress is fabricated.
+            </p>
+          </section>
+        )}
+
+        {isError && (
+          <div className="flex flex-col gap-5">
+            <div className="p-6 sm:p-8 rounded-3xl bg-white border border-missing/30 shadow-[var(--shadow-soft)]">
+              <div className="w-12 h-12 rounded-2xl bg-missing-bg text-missing flex items-center justify-center mb-4">
                 <AlertCircle className="w-6 h-6" />
               </div>
-              <h1 className="font-display font-bold text-xl sm:text-2xl text-on-surface">
-                AI analysis service unavailable
+              <h1 className="font-display font-bold text-xl sm:text-2xl text-navy">
+                Analysis could not be completed
               </h1>
               <p className="mt-2 text-sm text-on-surface-muted leading-relaxed">
                 {analysisState.errorMessage ||
-                  'The request could not be completed due to a temporary API error. Your original client input has been preserved safely below.'}
+                  'The request could not be completed. Your original client input has been preserved safely below.'}
               </p>
 
               <div className="mt-6 flex flex-wrap items-center gap-3">
-                <button
-                  type="button"
+                <ActionButton
+                  disabled={isPending}
                   onClick={() => void retryAnalysis()}
-                  className="inline-flex items-center gap-2 px-5 py-2.5 rounded-xl bg-primary text-on-primary text-sm font-semibold hover:bg-primary-teal transition-colors cursor-pointer"
+                  className="inline-flex items-center gap-2 px-5 py-2.5 rounded-xl bg-navy text-white text-sm font-semibold hover:bg-primary"
                 >
                   <RotateCcw className="w-4 h-4" />
                   Retry Analysis
-                </button>
-                <button
-                  type="button"
+                </ActionButton>
+                <ActionButton
                   onClick={() => navigate('analyzer')}
-                  className="inline-flex items-center gap-2 px-5 py-2.5 rounded-xl bg-surface-card border border-outline text-sm font-semibold text-on-surface hover:bg-surface-subtle transition-colors cursor-pointer"
+                  className="inline-flex items-center gap-2 px-5 py-2.5 rounded-xl bg-white border border-outline text-sm font-semibold text-navy hover:bg-surface-subtle"
                 >
                   <ArrowLeft className="w-4 h-4" />
                   Edit Original Input
-                </button>
+                </ActionButton>
               </div>
             </div>
-          )}
-        </div>
 
-        {/* Preserved Client Request */}
-        <div className="p-5 rounded-2xl bg-surface-card border border-outline">
-          <div className="flex items-center justify-between text-xs mb-2">
-            <span className="font-semibold text-on-surface">Preserved Client Request</span>
-            <span className="text-confirmed font-medium">Input Saved</span>
+            {preservedMessage && (
+              <div className="p-5 rounded-2xl bg-white border border-outline">
+                <div className="flex items-center justify-between text-xs mb-2">
+                  <span className="font-semibold text-navy">Preserved Client Request</span>
+                  <span className="text-confirmed font-semibold">Saved Safely</span>
+                </div>
+                <p className="text-sm text-on-surface-muted leading-relaxed whitespace-pre-line">
+                  {preservedMessage}
+                </p>
+              </div>
+            )}
           </div>
-          <p className="text-sm text-on-surface-muted leading-relaxed whitespace-pre-line">
-            {preservedMessage}
-          </p>
-        </div>
+        )}
+
+        {isIdle && (
+          <div className="p-8 rounded-3xl bg-white border border-outline shadow-[var(--shadow-soft)] text-center flex flex-col items-center gap-4">
+            <h1 className="font-display font-bold text-xl text-navy">
+              No analysis is currently running
+            </h1>
+            <p className="text-sm text-on-surface-muted max-w-md">
+              Paste a client email or project note in the Request Analyzer to extract evidence-backed requirements.
+            </p>
+            <ActionButton
+              onClick={() => navigate('analyzer')}
+              className="inline-flex items-center gap-2 px-5 py-2.5 rounded-xl bg-primary text-white text-sm font-semibold hover:bg-primary-dark"
+            >
+              <FilePlus2 className="w-4 h-4" />
+              Go to Request Analyzer
+            </ActionButton>
+          </div>
+        )}
       </div>
     </WorkspaceLayout>
   );

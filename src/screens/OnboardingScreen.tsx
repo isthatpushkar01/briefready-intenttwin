@@ -27,19 +27,43 @@ const ROLES: Array<{ id: UserRole; desc: string; icon: typeof Briefcase }> = [
 ];
 
 export function OnboardingScreen() {
-  const { navigate, user, setUserRole, showToast } = useApp();
+  const { navigate, user, updateUserProfile, showToast } = useApp();
   const [step, setStep] = useState<1 | 2 | 3>(1);
+  const [savingRole, setSavingRole] = useState<UserRole | null>(null);
+
+  const selectedRole: UserRole = user?.role || 'Freelancer';
+
+  const handleSelectRole = async (role: UserRole) => {
+    setSavingRole(role);
+    try {
+      await updateUserProfile({ role });
+      showToast(`Role set to ${role}.`, 'info');
+    } catch (err) {
+      showToast(err instanceof Error ? err.message : 'Unable to save role.', 'error');
+    } finally {
+      setSavingRole(null);
+    }
+  };
+
+  const handleFinish = async (target: 'analyzer' | 'dashboard') => {
+    try {
+      await updateUserProfile({ onboardingCompleted: true });
+    } catch {
+      // Non-fatal navigation
+    }
+    navigate(target);
+  };
 
   return (
     <div className="min-h-screen bg-surface flex flex-col">
       {/* Top Bar */}
       <header className="h-16 bg-surface-card border-b border-outline px-4 sm:px-8 flex items-center justify-between gap-4">
-        <button type="button" onClick={() => navigate('landing')} className="cursor-pointer">
+        <button type="button" onClick={() => void handleFinish('dashboard')} className="cursor-pointer">
           <BrandLogo showTwin />
         </button>
         <button
           type="button"
-          onClick={() => navigate('analyzer')}
+          onClick={() => void handleFinish('analyzer')}
           className="text-sm font-medium text-on-surface-muted hover:text-on-surface transition-colors cursor-pointer whitespace-nowrap"
         >
           Skip &amp; Analyze Request
@@ -87,14 +111,14 @@ export function OnboardingScreen() {
                   <GitCompareArrows className="w-5 h-5 text-primary mb-3" />
                   <h2 className="font-display font-semibold text-base text-on-surface">IntentTwin Alignment</h2>
                   <p className="mt-1.5 text-sm text-on-surface-muted leading-relaxed">
-                    Client and developer answer scenarios independently to catch mismatches early.
+                    Client and developer answer scenarios independently via invite links to catch mismatches early.
                   </p>
                 </div>
                 <div className="p-5 rounded-xl bg-surface border border-outline">
                   <FileEdit className="w-5 h-5 text-primary mb-3" />
                   <h2 className="font-display font-semibold text-base text-on-surface">Editable Briefs</h2>
                   <p className="mt-1.5 text-sm text-on-surface-muted leading-relaxed">
-                    Review, refine, and copy a clean project brief ready for kickoff.
+                    Review, refine, version, and export a clean project brief ready for kickoff.
                   </p>
                 </div>
               </div>
@@ -107,22 +131,20 @@ export function OnboardingScreen() {
                 Select your professional role
               </h1>
               <p className="mt-2 text-sm text-on-surface-muted">
-                This helps tailor default clarification prompts and perspective labels. You can change it anytime.
+                This saves to your profile and helps tailor workspace labels. You can change it anytime in Settings.
               </p>
 
               <div className="mt-6 grid sm:grid-cols-2 lg:grid-cols-3 gap-3.5">
                 {ROLES.map((item) => {
                   const Icon = item.icon;
-                  const active = user.role === item.id;
+                  const active = selectedRole === item.id;
                   return (
                     <button
                       key={item.id}
                       type="button"
-                      onClick={() => {
-                        setUserRole(item.id);
-                        showToast(`Role set to ${item.id}.`, 'info');
-                      }}
-                      className={`p-4 rounded-xl border text-left transition-all cursor-pointer flex flex-col gap-2 ${
+                      disabled={savingRole !== null}
+                      onClick={() => void handleSelectRole(item.id)}
+                      className={`p-4 rounded-xl border text-left transition-all cursor-pointer flex flex-col gap-2 disabled:opacity-70 ${
                         active
                           ? 'bg-mint-tint border-primary ring-1 ring-primary'
                           : 'bg-surface border-outline hover:border-outline-strong'
@@ -143,24 +165,23 @@ export function OnboardingScreen() {
 
           {step === 3 && (
             <div>
-              <div className="text-xs font-medium text-primary mb-2">Role: {user.role}</div>
+              <div className="text-xs font-medium text-primary mb-2">Role: {selectedRole}</div>
               <h1 className="font-display font-bold text-2xl sm:text-3xl text-on-surface">
-                Start your first project
+                Your workspace is ready
               </h1>
               <p className="mt-2 text-base text-on-surface-muted max-w-xl">
-                Jump straight into the Request Analyzer with your own client message, or explore your workspace
-                dashboard.
+                Jump straight into the Request Analyzer with your own client message, or open your personal dashboard.
               </p>
 
               <div className="mt-8 grid sm:grid-cols-2 gap-4">
                 <button
                   type="button"
-                  onClick={() => navigate('analyzer')}
+                  onClick={() => void handleFinish('analyzer')}
                   className="p-6 rounded-2xl bg-primary text-on-primary text-left hover:bg-primary-teal transition-colors cursor-pointer"
                 >
                   <div className="font-display font-bold text-lg">Analyze a Client Request</div>
                   <p className="mt-2 text-sm text-mint-accent leading-relaxed">
-                    Paste a message or load a sample template (Website, Mobile App, Appointment Booking, or Dashboard).
+                    Paste a real email, note, or message to extract evidence-backed requirements with live AI analysis.
                   </p>
                   <div className="mt-4 inline-flex items-center gap-1.5 text-sm font-semibold">
                     Open Request Analyzer
@@ -170,12 +191,12 @@ export function OnboardingScreen() {
 
                 <button
                   type="button"
-                  onClick={() => navigate('dashboard')}
+                  onClick={() => void handleFinish('dashboard')}
                   className="p-6 rounded-2xl bg-surface border border-outline text-left hover:border-outline-strong transition-colors cursor-pointer"
                 >
                   <div className="font-display font-bold text-lg text-on-surface">Open Workspace Dashboard</div>
                   <p className="mt-2 text-sm text-on-surface-muted leading-relaxed">
-                    Explore the sample Northstar Clinic project, review IntentTwin scenarios, and edit its brief.
+                    View your saved projects, requirement counts, pending clarifications, and readiness overview.
                   </p>
                   <div className="mt-4 inline-flex items-center gap-1.5 text-sm font-semibold text-primary">
                     Go to Dashboard
@@ -209,7 +230,7 @@ export function OnboardingScreen() {
             ) : (
               <button
                 type="button"
-                onClick={() => navigate('dashboard')}
+                onClick={() => void handleFinish('dashboard')}
                 className="inline-flex items-center gap-2 px-5 py-2.5 rounded-xl bg-surface-subtle text-on-surface text-sm font-semibold hover:bg-outline transition-colors cursor-pointer"
               >
                 Finish Setup

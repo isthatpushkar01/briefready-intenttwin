@@ -11,22 +11,24 @@ import {
   X,
   ArrowRight,
   FolderOpen,
+  Loader2,
 } from 'lucide-react';
 import { WorkspaceLayout } from '../components/WorkspaceLayout';
 import { useApp } from '../context/AppContext';
-import { computeReadiness } from '../data/seed';
+import { computeReadiness } from '../lib/readiness';
 import type { ProjectStatus, ProjectType } from '../types';
 
 export function ProjectHistoryScreen() {
   const {
     projects,
+    projectsLoading,
     user,
     navigate,
     openProject,
     renameProject,
     duplicateProject,
     deleteProject,
-    resetDemoProjects,
+    showToast,
   } = useApp();
 
   const [query, setQuery] = useState('');
@@ -37,6 +39,7 @@ export function ProjectHistoryScreen() {
   const [renamingId, setRenamingId] = useState<string | null>(null);
   const [renameDraft, setRenameDraft] = useState('');
   const [confirmDeleteId, setConfirmDeleteId] = useState<string | null>(null);
+  const [busyId, setBusyId] = useState<string | null>(null);
 
   const filtered = useMemo(() => {
     const q = query.trim().toLowerCase();
@@ -56,6 +59,41 @@ export function ProjectHistoryScreen() {
       : status === 'Brief Ready'
         ? 'bg-confirmed-bg text-on-confirmed-bg'
         : 'bg-unclear-bg text-on-unclear-bg';
+
+  const handleRename = async (id: string) => {
+    setBusyId(id);
+    try {
+      await renameProject(id, renameDraft);
+      setRenamingId(null);
+    } catch (err) {
+      showToast(err instanceof Error ? err.message : 'Unable to rename project.', 'error');
+    } finally {
+      setBusyId(null);
+    }
+  };
+
+  const handleDuplicate = async (id: string) => {
+    setBusyId(id);
+    try {
+      await duplicateProject(id);
+    } catch (err) {
+      showToast(err instanceof Error ? err.message : 'Unable to duplicate project.', 'error');
+    } finally {
+      setBusyId(null);
+    }
+  };
+
+  const handleDelete = async (id: string) => {
+    setBusyId(id);
+    try {
+      await deleteProject(id);
+      setConfirmDeleteId(null);
+    } catch (err) {
+      showToast(err instanceof Error ? err.message : 'Unable to delete project.', 'error');
+    } finally {
+      setBusyId(null);
+    }
+  };
 
   return (
     <WorkspaceLayout
@@ -78,26 +116,10 @@ export function ProjectHistoryScreen() {
               Project History
             </h1>
             <p className="mt-1 text-sm text-on-surface-muted">
-              Manage analyzed briefs, resume IntentTwin reviews, or duplicate templates.
+              Search, open, rename, duplicate, or delete your saved project briefs.
             </p>
           </div>
         </div>
-
-        {user.isGuest && (
-          <div className="p-3.5 px-4 rounded-xl bg-mint-tint border border-mint-accent flex flex-col sm:flex-row sm:items-center justify-between gap-2 text-xs text-on-mint-accent">
-            <span>
-              <strong>Guest Session Mode:</strong> Projects are stored in your current browser session — no
-              registration required.
-            </span>
-            <button
-              type="button"
-              onClick={() => navigate('signup')}
-              className="font-semibold underline hover:opacity-80 cursor-pointer shrink-0 self-start sm:self-auto"
-            >
-              Save permanently with an account
-            </button>
-          </div>
-        )}
 
         {/* Filter Bar */}
         <div className="p-4 rounded-2xl bg-surface-card border border-outline flex flex-wrap items-center gap-3">
@@ -123,6 +145,7 @@ export function ProjectHistoryScreen() {
             <option value="Website Development">Website Development</option>
             <option value="E-commerce Platform">E-commerce Platform</option>
             <option value="Mobile Application">Mobile Application</option>
+            <option value="UI/UX Design">UI/UX Design</option>
             <option value="Custom Dashboard">Custom Dashboard</option>
           </select>
 
@@ -171,7 +194,7 @@ export function ProjectHistoryScreen() {
         {/* Delete Confirmation Inline Banner */}
         {confirmDeleteId && (
           <div className="p-4 rounded-xl bg-missing-bg border border-missing/30 flex flex-wrap items-center justify-between gap-3 text-sm text-on-missing-bg">
-            <span>Delete this project from session history? This cannot be undone.</span>
+            <span>Delete this project permanently from your account? This cannot be undone.</span>
             <div className="flex items-center gap-2">
               <button
                 type="button"
@@ -182,54 +205,54 @@ export function ProjectHistoryScreen() {
               </button>
               <button
                 type="button"
-                onClick={() => {
-                  deleteProject(confirmDeleteId);
-                  setConfirmDeleteId(null);
-                }}
-                className="px-3 py-1.5 rounded-lg bg-missing text-white text-xs font-semibold cursor-pointer"
+                disabled={busyId === confirmDeleteId}
+                onClick={() => void handleDelete(confirmDeleteId)}
+                className="px-3 py-1.5 rounded-lg bg-missing text-white text-xs font-semibold cursor-pointer disabled:opacity-60"
               >
-                Delete Project
+                {busyId === confirmDeleteId ? 'Deleting...' : 'Delete Project'}
               </button>
             </div>
           </div>
         )}
 
         {/* Content */}
-        {filtered.length === 0 ? (
+        {projectsLoading ? (
+          <div className="p-12 rounded-2xl bg-surface-card border border-outline flex flex-col items-center gap-3 text-sm text-on-surface-muted">
+            <Loader2 className="w-6 h-6 text-primary animate-spin" />
+            <span>Loading project history...</span>
+          </div>
+        ) : filtered.length === 0 ? (
           <div className="p-12 rounded-2xl bg-surface-card border border-outline text-center">
-            <FolderOpen className="w-9 h-9 text-on-surface-muted mx-auto mb-3" />
-            <h2 className="font-display font-bold text-lg text-on-surface">No matching projects found</h2>
+            <FolderOpen className="w-9 h-9 text-primary mx-auto mb-3 opacity-80" />
+            <h2 className="font-display font-bold text-lg text-on-surface">
+              {projects.length === 0 ? 'Your workspace is ready.' : 'No matching projects found'}
+            </h2>
             <p className="mt-1 text-sm text-on-surface-muted max-w-md mx-auto">
-              Start a new requirement analysis or clear your search and filter criteria.
+              {projects.length === 0
+                ? 'Analyze your first client request to create a persistent, evidence-backed project brief.'
+                : 'Clear your search and filter criteria to view all saved projects.'}
             </p>
             <div className="mt-5 flex flex-wrap items-center justify-center gap-2">
-              <button
-                type="button"
-                onClick={() => {
-                  setQuery('');
-                  setTypeFilter('all');
-                  setStatusFilter('all');
-                }}
-                className="px-4 py-2 rounded-xl border border-outline text-xs font-semibold cursor-pointer"
-              >
-                Clear Filters
-              </button>
+              {projects.length > 0 && (
+                <button
+                  type="button"
+                  onClick={() => {
+                    setQuery('');
+                    setTypeFilter('all');
+                    setStatusFilter('all');
+                  }}
+                  className="px-4 py-2 rounded-xl border border-outline text-xs font-semibold cursor-pointer"
+                >
+                  Clear Filters
+                </button>
+              )}
               <button
                 type="button"
                 onClick={() => navigate('analyzer')}
                 className="px-4 py-2 rounded-xl bg-primary text-on-primary text-xs font-semibold cursor-pointer"
               >
-                Analyze New Request
+                + Create Your First Project
               </button>
-              {projects.length === 0 && (
-                <button
-                  type="button"
-                  onClick={resetDemoProjects}
-                  className="px-4 py-2 rounded-xl bg-mint-tint border border-mint-accent text-xs font-semibold text-on-mint-accent cursor-pointer"
-                >
-                  Restore Sample Projects
-                </button>
-              )}
             </div>
           </div>
         ) : viewMode === 'grid' ? (
@@ -237,6 +260,7 @@ export function ProjectHistoryScreen() {
             {filtered.map((p) => {
               const stats = computeReadiness(p);
               const isRenaming = renamingId === p.id;
+              const isOwner = user?.uid === p.ownerId;
               return (
                 <div
                   key={p.id}
@@ -256,15 +280,17 @@ export function ProjectHistoryScreen() {
                           type="text"
                           value={renameDraft}
                           onChange={(e) => setRenameDraft(e.target.value)}
-                          className="flex-1 rounded-lg border border-primary px-2 py-1 text-sm"
+                          onKeyDown={(e) => {
+                            if (e.key === 'Enter') void handleRename(p.id);
+                            if (e.key === 'Escape') setRenamingId(null);
+                          }}
+                          className="flex-1 rounded-lg border border-primary bg-surface px-2 py-1 text-sm"
                           autoFocus
                         />
                         <button
                           type="button"
-                          onClick={() => {
-                            renameProject(p.id, renameDraft);
-                            setRenamingId(null);
-                          }}
+                          disabled={busyId === p.id}
+                          onClick={() => void handleRename(p.id)}
                           className="p-1.5 rounded-lg bg-primary text-white cursor-pointer"
                           aria-label="Save name"
                         >
@@ -289,50 +315,60 @@ export function ProjectHistoryScreen() {
                       </button>
                     )}
 
-                    <div className="mt-2 text-xs text-on-surface-muted">{p.updatedLabel}</div>
+                    <div className="mt-2 text-xs text-on-surface-muted">
+                      {p.updatedLabel}
+                      {!isOwner ? ' · Shared with you' : ''}
+                    </div>
 
                     <div className="mt-4">
                       <div className="flex items-center justify-between text-xs mb-1 tabular-nums">
                         <span className="text-on-surface-muted">
-                          {stats.confirmedCount} Confirmed · {stats.unresolvedCount} Unresolved
+                          {stats.confirmedCount} Confirmed · {stats.unresolvedCount} Open
                         </span>
-                        <span className="font-semibold text-on-surface">{stats.percentage}%</span>
+                        <span className="font-semibold text-on-surface">
+                          {stats.percentage !== null ? `${stats.percentage}%` : 'Not assessed yet'}
+                        </span>
                       </div>
                       <div className="w-full h-1.5 rounded-full bg-surface-subtle overflow-hidden">
-                        <div className="h-full bg-primary rounded-full" style={{ width: `${stats.percentage}%` }} />
+                        <div className="h-full bg-primary rounded-full" style={{ width: `${stats.percentage ?? 0}%` }} />
                       </div>
                     </div>
                   </div>
 
                   <div className="pt-3 border-t border-outline flex items-center justify-between gap-2">
                     <div className="flex items-center gap-1">
-                      <button
-                        type="button"
-                        title="Rename"
-                        onClick={() => {
-                          setRenamingId(p.id);
-                          setRenameDraft(p.name);
-                        }}
-                        className="p-1.5 rounded-lg text-on-surface-muted hover:text-on-surface hover:bg-surface-subtle cursor-pointer"
-                      >
-                        <Pencil className="w-3.5 h-3.5" />
-                      </button>
-                      <button
-                        type="button"
-                        title="Duplicate"
-                        onClick={() => duplicateProject(p.id)}
-                        className="p-1.5 rounded-lg text-on-surface-muted hover:text-on-surface hover:bg-surface-subtle cursor-pointer"
-                      >
-                        <Copy className="w-3.5 h-3.5" />
-                      </button>
-                      <button
-                        type="button"
-                        title="Delete"
-                        onClick={() => setConfirmDeleteId(p.id)}
-                        className="p-1.5 rounded-lg text-on-surface-muted hover:text-missing hover:bg-missing-bg/60 cursor-pointer"
-                      >
-                        <Trash2 className="w-3.5 h-3.5" />
-                      </button>
+                      {isOwner && (
+                        <>
+                          <button
+                            type="button"
+                            title="Rename"
+                            onClick={() => {
+                              setRenamingId(p.id);
+                              setRenameDraft(p.name);
+                            }}
+                            className="p-1.5 rounded-lg text-on-surface-muted hover:text-on-surface hover:bg-surface-subtle cursor-pointer"
+                          >
+                            <Pencil className="w-3.5 h-3.5" />
+                          </button>
+                          <button
+                            type="button"
+                            title="Duplicate"
+                            disabled={busyId === p.id}
+                            onClick={() => void handleDuplicate(p.id)}
+                            className="p-1.5 rounded-lg text-on-surface-muted hover:text-on-surface hover:bg-surface-subtle cursor-pointer"
+                          >
+                            <Copy className="w-3.5 h-3.5" />
+                          </button>
+                          <button
+                            type="button"
+                            title="Delete"
+                            onClick={() => setConfirmDeleteId(p.id)}
+                            className="p-1.5 rounded-lg text-on-surface-muted hover:text-missing hover:bg-missing-bg/60 cursor-pointer"
+                          >
+                            <Trash2 className="w-3.5 h-3.5" />
+                          </button>
+                        </>
+                      )}
                     </div>
 
                     <button
@@ -363,6 +399,7 @@ export function ProjectHistoryScreen() {
               <tbody className="divide-y divide-outline">
                 {filtered.map((p) => {
                   const stats = computeReadiness(p);
+                  const isOwner = user?.uid === p.ownerId;
                   return (
                     <tr key={p.id} className="hover:bg-surface/80">
                       <td className="py-3 px-4">
@@ -381,24 +418,31 @@ export function ProjectHistoryScreen() {
                           {p.status}
                         </span>
                       </td>
-                      <td className="py-3 px-4 text-right font-mono text-xs tabular-nums">{stats.percentage}%</td>
+                      <td className="py-3 px-4 text-right font-mono text-xs tabular-nums">
+                        {stats.percentage !== null ? `${stats.percentage}%` : 'Not assessed yet'}
+                      </td>
                       <td className="py-3 px-4 text-right whitespace-nowrap">
-                        <button
-                          type="button"
-                          onClick={() => duplicateProject(p.id)}
-                          className="p-1.5 rounded-lg text-on-surface-muted hover:text-on-surface cursor-pointer"
-                          title="Duplicate"
-                        >
-                          <Copy className="w-3.5 h-3.5" />
-                        </button>
-                        <button
-                          type="button"
-                          onClick={() => setConfirmDeleteId(p.id)}
-                          className="p-1.5 rounded-lg text-on-surface-muted hover:text-missing cursor-pointer"
-                          title="Delete"
-                        >
-                          <Trash2 className="w-3.5 h-3.5" />
-                        </button>
+                        {isOwner && (
+                          <>
+                            <button
+                              type="button"
+                              disabled={busyId === p.id}
+                              onClick={() => void handleDuplicate(p.id)}
+                              className="p-1.5 rounded-lg text-on-surface-muted hover:text-on-surface cursor-pointer"
+                              title="Duplicate"
+                            >
+                              <Copy className="w-3.5 h-3.5" />
+                            </button>
+                            <button
+                              type="button"
+                              onClick={() => setConfirmDeleteId(p.id)}
+                              className="p-1.5 rounded-lg text-on-surface-muted hover:text-missing cursor-pointer"
+                              title="Delete"
+                            >
+                              <Trash2 className="w-3.5 h-3.5" />
+                            </button>
+                          </>
+                        )}
                       </td>
                     </tr>
                   );
