@@ -37,6 +37,9 @@
       },
     },
   },
+  "patchedDependencies": {
+    "jwks-rsa@4.1.0": "patches/jwks-rsa@4.1.0.patch",
+  },
   "packages": {
     "@bufbuild/protobuf": ["@bufbuild/protobuf@1.10.1", "", {}, "sha512-wJ8ReQbHxsAfXhrf9ixl0aYbZorRuOWpBNzm8pL8ftmSxQx/wnJD5Eg861NwJU/czy2VXFIebCeZnZrI9rktIQ=="],
 

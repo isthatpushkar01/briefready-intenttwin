@@ -1,0 +1,110 @@
+diff --git a/src/integrations/passport.js b/src/integrations/passport.js
+index 79d75da66c130acb0d1329dfca15bd10c4ea8655..66e2d1b6f987db44d3197b697a263c4cb176082d 100644
+--- a/src/integrations/passport.js
++++ b/src/integrations/passport.js
+@@ -1,8 +1,18 @@
+-const jose = require('jose');
+ const { ArgumentError } = require('../errors');
+ const { JwksClient } = require('../JwksClient');
+ const supportedAlg = require('./config');
+ 
++let josePromise;
++function loadJose() {
++  if (!josePromise) {
++    josePromise = import('jose').catch((err) => {
++      josePromise = undefined;
++      throw err;
++    });
++  }
++  return josePromise;
++}
++
+ const handleSigningKeyError = (err, cb) => {
+   // If we didn't find a match, can't provide a key.
+   if (err && err.name === 'SigningKeyNotFoundError') {
+@@ -28,25 +38,31 @@ module.exports.passportJwtSecret = function (options) {
+   const onError = options.handleSigningKeyError || handleSigningKeyError;
+ 
+   return function secretProvider(req, rawJwtToken, cb) {
+-    let decoded;
+-    try {
+-      decoded = {
+-        payload: jose.decodeJwt(rawJwtToken),
+-        header: jose.decodeProtectedHeader(rawJwtToken)
+-      };
+-    } catch (err) {
+-      decoded = null;
+-    }
+-
+-    if (!decoded || !supportedAlg.includes(decoded.header.alg)) {
+-      return cb(null, null);
+-    }
+-
+-    client.getSigningKey(decoded.header.kid)
+-      .then(key => {
+-        cb(null, key.publicKey || key.rsaPublicKey);
+-      }).catch(err => {
+-        onError(err, (newError) => cb(newError, null));
++    loadJose()
++      .then(jose => {
++        let decoded;
++        try {
++          decoded = {
++            payload: jose.decodeJwt(rawJwtToken),
++            header: jose.decodeProtectedHeader(rawJwtToken)
++          };
++        } catch (err) {
++          decoded = null;
++        }
++
++        if (!decoded || !supportedAlg.includes(decoded.header.alg)) {
++          return cb(null, null);
++        }
++
++        return client.getSigningKey(decoded.header.kid)
++          .then(key => {
++            cb(null, key.publicKey || key.rsaPublicKey);
++          }).catch(err => {
++            onError(err, (newError) => cb(newError, null));
++          });
++      })
++      .catch(err => {
++        cb(err, null);
+       });
+   };
+ };
+diff --git a/src/utils.js b/src/utils.js
+index ef3ffb56cda03d2f02d655c55ad14ad983223273..74934bd4539af4473937bd2b754560bbe658374f 100644
+--- a/src/utils.js
++++ b/src/utils.js
+@@ -1,6 +1,16 @@
+-const jose = require('jose');
+ const JwksError = require('./errors/JwksError');
+ 
++let josePromise;
++function loadJose() {
++  if (!josePromise) {
++    josePromise = import('jose').catch((err) => {
++      josePromise = undefined;
++      throw err;
++    });
++  }
++  return josePromise;
++}
++
+ function resolveAlg(jwk) {
+   if (jwk.alg) {
+     return jwk.alg;
+@@ -39,6 +49,12 @@ async function retrieveSigningKeys(jwks) {
+     .filter(({ use }) => use === 'sig' || use === undefined)
+     .filter(({ kty }) => kty === 'RSA' || kty === 'EC' || kty === 'OKP');
+ 
++  if (!jwks.length) {
++    return results;
++  }
++
++  const jose = await loadJose();
++
+   for (const jwk of jwks) {
+     try {
+       const key = await jose.importJWK({ ...jwk, ext: true }, resolveAlg(jwk));

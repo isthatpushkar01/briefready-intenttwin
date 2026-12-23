@@ -10,7 +10,16 @@ import { getApp, getApps, initializeApp } from 'firebase-admin/app';
 import { getAuth } from 'firebase-admin/auth';
 import { createVoiceRouter } from './voiceRoutes.ts';
 
-dotenv.config();
+// Load local env files before reading Firebase, Gemini, or APP_URL settings.
+// Existing runtime environment variables always take precedence (override: false).
+const envLocalPath = path.resolve(process.cwd(), '.env.local');
+const envPath = path.resolve(process.cwd(), '.env');
+if (fs.existsSync(envLocalPath)) {
+  dotenv.config({ path: envLocalPath, override: false });
+}
+if (fs.existsSync(envPath)) {
+  dotenv.config({ path: envPath, override: false });
+}
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
@@ -40,10 +49,22 @@ function loadPublicFirebaseConfig(): PublicFirebaseConfig {
 
 const fileCfg = loadPublicFirebaseConfig();
 
+const serverProjectEnv = (process.env.FIREBASE_PROJECT_ID || '').trim();
+const clientProjectEnv = (process.env.VITE_FIREBASE_PROJECT_ID || '').trim();
+if (serverProjectEnv && clientProjectEnv && serverProjectEnv !== clientProjectEnv) {
+  console.warn(
+    JSON.stringify({
+      scope: 'briefready-server',
+      code: 'FIREBASE_PROJECT_MISMATCH',
+      message: 'FIREBASE_PROJECT_ID and VITE_FIREBASE_PROJECT_ID differ.',
+    })
+  );
+}
+
 const firebaseProjectId = (
-  process.env.FIREBASE_PROJECT_ID ||
+  serverProjectEnv ||
   process.env.GOOGLE_CLOUD_PROJECT ||
-  process.env.VITE_FIREBASE_PROJECT_ID ||
+  clientProjectEnv ||
   fileCfg.projectId ||
   ''
 ).trim();
@@ -55,20 +76,48 @@ const firestoreDatabaseId = (
   '(default)'
 ).trim();
 
+function getAppUrl(): string {
+  const explicit = (process.env.APP_URL || '').trim();
+  if (explicit) return explicit;
+  const vercelUrl = (process.env.VERCEL_URL || '').trim();
+  if (vercelUrl) return vercelUrl.startsWith('http') ? vercelUrl : `https://${vercelUrl}`;
+  return '';
+}
+
 // Initialize Firebase Admin solely for verifyIdToken (verifies RS256 ID tokens via Google public certs; no private key needed).
-const adminApp = firebaseProjectId
-  ? getApps().length
-    ? getApp()
-    : initializeApp({ projectId: firebaseProjectId })
-  : null;
-const adminAuth = adminApp ? getAuth(adminApp) : null;
+let adminApp: ReturnType<typeof initializeApp> | null = null;
+let adminAuth: ReturnType<typeof getAuth> | null = null;
+let authInitErrorCode: string | null = null;
+
+if (firebaseProjectId) {
+  try {
+    adminApp = getApps().length ? getApp() : initializeApp({ projectId: firebaseProjectId });
+    adminAuth = getAuth(adminApp);
+  } catch (err: unknown) {
+    authInitErrorCode =
+      typeof err === 'object' && err !== null && 'code' in err
+        ? String((err as { code?: unknown }).code || 'AUTH_INIT_FAILED')
+        : 'AUTH_INIT_FAILED';
+    console.error(
+      JSON.stringify({
+        scope: 'briefready-server',
+        operation: 'firebase-admin-init',
+        code: authInitErrorCode,
+      })
+    );
+    adminApp = null;
+    adminAuth = null;
+  }
+}
 
 export function getServerConfig() {
   return {
     firebaseProjectId: firebaseProjectId || null,
     firestoreDatabaseId,
     authConfigured: Boolean(adminAuth),
+    authInitErrorCode: authInitErrorCode || undefined,
     geminiConfigured: Boolean(process.env.GEMINI_API_KEY),
+    appUrlConfigured: Boolean(getAppUrl()),
     elevenLabsConfigured: Boolean(process.env.ELEVENLABS_API_KEY),
     nodeEnv: process.env.NODE_ENV || 'development',
     runtime: process.env.VERCEL ? 'vercel' : 'node',
@@ -550,6 +599,8 @@ export function createApp(): Express {
       firestoreDatabaseId: cfg.firestoreDatabaseId,
       geminiConfigured: cfg.geminiConfigured,
       authConfigured: cfg.authConfigured,
+      authInitErrorCode: cfg.authInitErrorCode,
+      appUrlConfigured: cfg.appUrlConfigured,
       defaultVoicePipeline: cfg.geminiConfigured ? 'gemini-browser-voice' : 'browser-voice-only',
       elevenLabsConfigured: cfg.elevenLabsConfigured,
       elevenLabsAgentConfigured: Boolean(process.env.ELEVENLABS_AGENT_ID),
