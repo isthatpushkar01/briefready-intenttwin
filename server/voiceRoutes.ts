@@ -57,10 +57,16 @@ const GEMINI_TRANSCRIPTION_PROMPT =
 // ─── Bounded Rate Limiter & Optional Server Audio Cache ──────────────────────
 
 const rateBuckets = new Map<string, { count: number; resetAt: number }>();
+const MAX_RATE_BUCKETS = 2000;
 
 function checkRateLimit(uid: string, action: string, maxRequests: number, windowMs: number): boolean {
   const key = `${uid}:${action}`;
   const now = Date.now();
+  if (rateBuckets.size > MAX_RATE_BUCKETS) {
+    for (const [entryKey, entry] of rateBuckets.entries()) {
+      if (entry.resetAt <= now) rateBuckets.delete(entryKey);
+    }
+  }
   const bucket = rateBuckets.get(key);
   if (!bucket || bucket.resetAt <= now) {
     rateBuckets.set(key, { count: 1, resetAt: now + windowMs });
@@ -516,8 +522,8 @@ export function createVoiceRouter({
           provider: 'gemini',
         });
       } catch (err) {
-        const msg = err instanceof Error ? err.message : 'Unable to transcribe audio right now.';
-        console.error('[/api/voice/transcribe] Gemini STT error:', msg);
+        const msg = err instanceof Error ? err.message : '';
+        console.error('[/api/voice/transcribe] Gemini STT error:', msg.slice(0, 160));
         if (msg.includes('API_KEY_INVALID') || msg.includes('PERMISSION_DENIED') || msg.includes('403')) {
           res.status(403).json({
             code: 'GEMINI_AUTH_ERROR',
@@ -534,7 +540,7 @@ export function createVoiceRouter({
         }
         res.status(502).json({
           code: 'TRANSCRIBE_FAILED',
-          error: `Unable to transcribe audio right now: ${msg}`,
+          error: 'Unable to transcribe audio right now. Please retry or switch to Live Dictation.',
         });
       }
     });
@@ -788,8 +794,12 @@ export function createVoiceRouter({
           : [],
       });
     } catch (err) {
-      const msg = err instanceof Error ? err.message : 'Unable to reach Clara right now.';
-      res.status(502).json({ error: `Clara could not process that message: ${msg}` });
+      const msg = err instanceof Error ? err.message : '';
+      if (msg.includes('RESOURCE_EXHAUSTED') || msg.includes('429')) {
+        res.status(429).json({ error: 'Clara is temporarily busy. Please wait a moment and try again.' });
+        return;
+      }
+      res.status(502).json({ error: 'Clara could not process that message right now. Please try again.' });
     }
   });
 
@@ -1018,8 +1028,12 @@ export function createVoiceRouter({
         cached: false,
       });
     } catch (err) {
-      const msg = err instanceof Error ? err.message : 'Unable to generate brief summary.';
-      res.status(502).json({ code: 'SUMMARY_FAILED', error: msg });
+      const msg = err instanceof Error ? err.message : '';
+      if (msg.includes('RESOURCE_EXHAUSTED') || msg.includes('429')) {
+        res.status(429).json({ code: 'GEMINI_QUOTA_ERROR', error: 'Summary quota reached. Please wait a moment and retry.' });
+        return;
+      }
+      res.status(502).json({ code: 'SUMMARY_FAILED', error: 'Unable to generate brief summary right now. Please retry.' });
     }
   });
 

@@ -27,7 +27,13 @@ import {
   X,
 } from 'lucide-react';
 import { WorkspaceLayout } from '../components/WorkspaceLayout';
-import { ActionButton, EASE_OUT_EXPO } from '../components/MotionPrimitives';
+import {
+  ActionButton,
+  AnimatedButton,
+  AnimatedCounter,
+  EASE_OUT_EXPO,
+  EmptyStateIllustration,
+} from '../components/MotionPrimitives';
 import { useApp } from '../context/AppContext';
 import { computeReadiness } from '../lib/readiness';
 import type { ProjectStatus } from '../types';
@@ -186,36 +192,52 @@ export function DashboardScreen() {
 
         {/* Bento Top Analytics Row */}
         <div className="grid grid-cols-2 lg:grid-cols-12 gap-4">
-          <div className="p-5 rounded-2xl bg-surface-card border border-outline shadow-[var(--shadow-soft)] lg:col-span-2">
+          <motion.div
+            whileHover={{ y: -2 }}
+            transition={{ duration: 0.2, ease: EASE_OUT_EXPO }}
+            className="p-5 rounded-2xl bg-surface-card border border-outline shadow-[var(--shadow-soft)] lg:col-span-2"
+          >
             <div className="text-xs font-medium text-on-surface-muted">Total Projects</div>
             <div className="mt-2 font-display font-extrabold text-3xl text-navy tabular-nums">
-              {metrics.total}
+              <AnimatedCounter value={metrics.total} />
             </div>
             <div className="mt-1 text-[11px] text-on-surface-muted">
               {metrics.completed} completed brief{metrics.completed === 1 ? '' : 's'}
             </div>
-          </div>
+          </motion.div>
 
-          <div className="p-5 rounded-2xl bg-surface-card border border-outline shadow-[var(--shadow-soft)] lg:col-span-2">
+          <motion.div
+            whileHover={{ y: -2 }}
+            transition={{ duration: 0.2, ease: EASE_OUT_EXPO }}
+            className="p-5 rounded-2xl bg-surface-card border border-outline shadow-[var(--shadow-soft)] lg:col-span-2"
+          >
             <div className="text-xs font-medium text-on-surface-muted">Confirmed Reqs</div>
             <div className="mt-2 font-display font-extrabold text-3xl text-confirmed tabular-nums">
-              {metrics.confirmed}
+              <AnimatedCounter value={metrics.confirmed} />
             </div>
             <div className="mt-1 text-[11px] text-on-surface-muted">
               {metrics.unresolved} open decision{metrics.unresolved === 1 ? '' : 's'}
             </div>
-          </div>
+          </motion.div>
 
-          <div className="p-5 rounded-2xl bg-surface-card border border-outline shadow-[var(--shadow-soft)] lg:col-span-2">
+          <motion.div
+            whileHover={{ y: -2 }}
+            transition={{ duration: 0.2, ease: EASE_OUT_EXPO }}
+            className="p-5 rounded-2xl bg-surface-card border border-outline shadow-[var(--shadow-soft)] lg:col-span-2"
+          >
             <div className="text-xs font-medium text-on-surface-muted">Pending Qs</div>
             <div className="mt-2 font-display font-extrabold text-3xl text-information tabular-nums">
-              {metrics.pendingQuestions}
+              <AnimatedCounter value={metrics.pendingQuestions} />
             </div>
             <div className="mt-1 text-[11px] text-on-surface-muted">Awaiting answer</div>
-          </div>
+          </motion.div>
 
           {/* Animated Circular Readiness Card */}
-          <div className="col-span-2 lg:col-span-3 p-5 rounded-2xl bg-surface-card border border-outline shadow-[var(--shadow-soft)] flex items-center gap-4">
+          <motion.div
+            whileHover={{ y: -2 }}
+            transition={{ duration: 0.2, ease: EASE_OUT_EXPO }}
+            className="col-span-2 lg:col-span-3 p-5 rounded-2xl bg-surface-card border border-outline shadow-[var(--shadow-soft)] flex items-center gap-4"
+          >
             <div className="relative w-22 h-22 shrink-0">
               <svg className="w-full h-full -rotate-90" viewBox="0 0 92 92">
                 <circle cx="46" cy="46" r={ringRadius} fill="none" stroke="var(--color-surface-subtle)" strokeWidth="8" />
@@ -235,7 +257,7 @@ export function DashboardScreen() {
               </svg>
               <div className="absolute inset-0 flex items-center justify-center">
                 <span className="font-display font-extrabold text-base text-navy tabular-nums">
-                  {metrics.avgReadiness !== null ? `${metrics.avgReadiness}%` : '—'}
+                  {metrics.avgReadiness !== null ? <AnimatedCounter value={metrics.avgReadiness} suffix="%" /> : '—'}
                 </span>
               </div>
             </div>
@@ -247,7 +269,7 @@ export function DashboardScreen() {
                   : 'Not assessed yet'}
               </p>
             </div>
-          </div>
+          </motion.div>
 
           {/* Recharts Requirement Distribution */}
           <div className="col-span-2 lg:col-span-3 p-4 rounded-2xl bg-surface-card border border-outline shadow-[var(--shadow-soft)] flex flex-col justify-between">
@@ -334,28 +356,45 @@ export function DashboardScreen() {
             </div>
 
             {projectsLoading ? (
-              <div className="p-10 rounded-3xl bg-surface-card border border-outline text-center flex flex-col items-center gap-3 shadow-[var(--shadow-soft)]">
-                <Loader2 className="w-6 h-6 text-primary animate-spin" />
-                <span className="text-sm text-on-surface-muted">Loading your projects...</span>
+              <div className="flex flex-col gap-3" aria-busy="true" aria-label="Loading projects">
+                {[0, 1, 2].map((skeleton) => (
+                  <div
+                    key={skeleton}
+                    className="p-5 rounded-2xl bg-surface-card border border-outline shadow-[var(--shadow-soft)] flex flex-col gap-4"
+                  >
+                    <div className="flex items-start justify-between gap-4">
+                      <div className="flex-1 space-y-2">
+                        <div className="h-3 w-36 rounded-md br-shimmer" />
+                        <div className="h-5 w-56 rounded-lg br-shimmer" />
+                      </div>
+                      <div className="h-6 w-24 rounded-full br-shimmer" />
+                    </div>
+                    <div className="pt-3 border-t border-outline flex items-center justify-between gap-4">
+                      <div className="h-2.5 flex-1 max-w-xs rounded-full br-shimmer" />
+                      <div className="h-8 w-20 rounded-xl br-shimmer" />
+                    </div>
+                  </div>
+                ))}
+                <span className="sr-only inline-flex items-center gap-2"><Loader2 className="w-4 h-4" />Loading projects...</span>
               </div>
             ) : projectsError ? (
-              <div className="p-8 rounded-3xl bg-surface-card border border-missing/30 text-center flex flex-col items-center gap-3">
-                <AlertTriangle className="w-7 h-7 text-missing" />
-                <h3 className="font-display font-bold text-base text-navy">Unable to load projects</h3>
+              <div className="p-8 rounded-3xl bg-surface-card border border-missing/30 text-center flex flex-col items-center gap-3 shadow-[var(--shadow-soft)]">
+                <EmptyStateIllustration variant="disconnected" />
+                <h3 className="font-display font-bold text-base text-navy mt-1">Unable to load projects</h3>
                 <p className="text-xs text-on-surface-muted max-w-md">{projectsError}</p>
-                <button
-                  type="button"
+                <AnimatedButton
                   onClick={() => void reloadProjects()}
-                  className="mt-2 inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-navy text-white text-xs font-semibold hover:bg-primary cursor-pointer"
+                  className="mt-2 px-4 py-2 rounded-xl text-xs"
                 >
                   <RefreshCw className="w-3.5 h-3.5" />
-                  Retry
-                </button>
+                  <span>Retry Connection</span>
+                </AnimatedButton>
               </div>
             ) : filteredProjects.length === 0 ? (
-              <div className="p-10 rounded-3xl bg-surface-card border border-outline text-center shadow-[var(--shadow-soft)]">
-                <FolderOpen className="w-9 h-9 text-primary mx-auto mb-3 opacity-80" />
-                <h3 className="font-display font-bold text-lg text-navy">
+              <div className="p-10 rounded-3xl bg-surface-card border border-outline text-center shadow-[var(--shadow-soft)] flex flex-col items-center">
+                <EmptyStateIllustration variant="document" />
+                <span className="sr-only"><FolderOpen /></span>
+                <h3 className="font-display font-bold text-lg text-navy mt-4">
                   {projects.length === 0 ? 'Your workspace is ready.' : 'No matching projects'}
                 </h3>
                 <p className="mt-1.5 text-sm text-on-surface-muted max-w-md mx-auto">
@@ -363,7 +402,7 @@ export function DashboardScreen() {
                     ? 'Paste a client email or project note to extract evidence-backed requirements and build a structured brief.'
                     : 'Adjust your search term or status filter to view your saved projects.'}
                 </p>
-                <ActionButton
+                <AnimatedButton
                   onClick={() => {
                     if (projects.length === 0) {
                       navigate('analyzer');
@@ -372,11 +411,11 @@ export function DashboardScreen() {
                       setSearchQuery('');
                     }
                   }}
-                  className="mt-5 inline-flex items-center gap-2 px-5 py-2.5 rounded-xl bg-primary text-white text-sm font-semibold"
+                  className="mt-5 px-5 py-2.5 rounded-xl text-sm"
                 >
                   <FilePlus2 className="w-4 h-4" />
-                  {projects.length === 0 ? '+ Create Your First Project' : 'Reset Filters'}
-                </ActionButton>
+                  <span>{projects.length === 0 ? 'Create Your First Project' : 'Reset Filters'}</span>
+                </AnimatedButton>
               </div>
             ) : (
               <div className="flex flex-col gap-3">

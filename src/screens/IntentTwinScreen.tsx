@@ -20,9 +20,10 @@ import {
   Volume2,
 } from 'lucide-react';
 import { WorkspaceLayout } from '../components/WorkspaceLayout';
-import { ActionButton, EASE_OUT_EXPO } from '../components/MotionPrimitives';
+import { ActionButton, EASE_OUT_EXPO, EmptyStateIllustration } from '../components/MotionPrimitives';
 import { InlineVoiceInput } from '../components/InlineVoiceInput';
 import { useApp } from '../context/AppContext';
+import { copyTextToClipboard } from '../lib/clipboard';
 import { useVoice } from '../context/VoiceContext';
 import type { InvitationRecord } from '../types';
 
@@ -117,20 +118,20 @@ export function IntentTwinScreen() {
   if (!activeProject) {
     return (
       <WorkspaceLayout breadcrumb="IntentTwin">
-        <div className="p-12 rounded-3xl bg-surface-card border border-outline text-center max-w-xl mx-auto">
-          <FolderOpen className="w-9 h-9 text-primary mx-auto mb-3 opacity-80" />
-          <h1 className="font-display font-bold text-xl text-navy">No project selected</h1>
+        <div className="p-12 rounded-3xl bg-surface-card border border-outline text-center max-w-xl mx-auto flex flex-col items-center">
+          <EmptyStateIllustration variant="document" />
+          <span className="sr-only"><FolderOpen /></span>
+          <h1 className="font-display font-bold text-xl text-navy mt-4">No project selected</h1>
           <p className="mt-1.5 text-sm text-on-surface-muted">
             Select or create a project to invite stakeholders and run optional IntentTwin blind reviews.
           </p>
-          <button
-            type="button"
+          <ActionButton
             onClick={() => navigate('analyzer')}
             className="mt-5 inline-flex items-center gap-2 px-5 py-2.5 rounded-xl bg-primary text-white text-sm font-semibold cursor-pointer"
           >
             <FilePlus2 className="w-4 h-4" />
             Create Your First Project
-          </button>
+          </ActionButton>
         </div>
       </WorkspaceLayout>
     );
@@ -184,8 +185,13 @@ export function IntentTwinScreen() {
       setInvitations((prev) => [inv, ...prev]);
       setInviteEmail('');
       const url = `${window.location.origin}${window.location.pathname}#/invite?token=${inv.token}`;
-      await navigator.clipboard?.writeText(url).catch(() => {});
-      showToast(`Expiring ${inviteRole} invite link created and copied.`);
+      const copied = await copyTextToClipboard(url);
+      showToast(
+        copied
+          ? `Expiring ${inviteRole} invite link created and copied.`
+          : `Expiring ${inviteRole} invite link created. Use Copy to share it.`,
+        copied ? 'success' : 'info'
+      );
     } catch (err) {
       showToast(err instanceof Error ? err.message : 'Unable to create invite.', 'error');
     } finally {
@@ -195,8 +201,11 @@ export function IntentTwinScreen() {
 
   const handleCopyInvite = async (token: string) => {
     const url = `${window.location.origin}${window.location.pathname}#/invite?token=${token}`;
-    await navigator.clipboard?.writeText(url).catch(() => {});
-    showToast('Invite link copied to clipboard.');
+    const ok = await copyTextToClipboard(url);
+    showToast(
+      ok ? 'Invite link copied to clipboard.' : 'Unable to copy invite link. Copy it from the field manually.',
+      ok ? 'success' : 'error'
+    );
   };
 
   const handleRevokeInvite = async (token: string) => {
@@ -576,26 +585,34 @@ export function IntentTwinScreen() {
                   </motion.div>
 
                   <div className="md:col-span-2 flex flex-col items-center justify-center gap-2 py-2">
-                    <div className="relative w-full h-1.5 rounded-full bg-outline overflow-hidden">
-                      <motion.div
-                        initial={{ scaleX: 0 }}
-                        animate={{ scaleX: 1 }}
+                    <svg width="100%" height="14" viewBox="0 0 120 14" fill="none" aria-hidden="true">
+                      <motion.path
+                        d="M4 7 H116"
+                        stroke={isConflict ? '#D97706' : isAligned ? '#16A34A' : '#0D9488'}
+                        strokeWidth="3"
+                        strokeLinecap="round"
+                        initial={{ pathLength: 0 }}
+                        animate={{ pathLength: 1 }}
                         transition={{ duration: 0.55, ease: EASE_OUT_EXPO }}
-                        style={{ originX: 0 }}
-                        className={`h-full w-full rounded-full ${
-                          isConflict ? 'bg-unclear' : isAligned ? 'bg-confirmed' : 'bg-primary'
-                        }`}
+                        className={isConflict || !isAligned ? 'br-flow-dash' : undefined}
                       />
-                    </div>
-                    <div
-                      className={`w-11 h-11 rounded-full flex items-center justify-center shadow-md ${
-                        isConflict ? 'bg-unclear text-white' : isAligned ? 'bg-confirmed text-white' : 'bg-surface-subtle text-navy'
+                    </svg>
+                    <motion.div
+                      initial={{ scale: 0.72, opacity: 0 }}
+                      animate={{ scale: 1, opacity: 1 }}
+                      transition={{ duration: 0.34, delay: 0.18, ease: EASE_OUT_EXPO }}
+                      className={`w-12 h-12 rounded-full flex items-center justify-center shadow-md ${
+                        isConflict
+                          ? 'bg-unclear text-white ring-4 ring-unclear/20'
+                          : isAligned
+                            ? 'bg-confirmed text-white ring-4 ring-confirmed/20'
+                            : 'bg-surface-subtle text-navy ring-4 ring-outline/60'
                       }`}
                     >
                       {isConflict ? <AlertTriangle className="w-5 h-5" /> : isAligned ? <CheckCircle2 className="w-5 h-5" /> : <Eye className="w-5 h-5" />}
-                    </div>
+                    </motion.div>
                     <span className={`text-[11px] font-bold ${isConflict ? 'text-unclear' : isAligned ? 'text-confirmed' : 'text-on-surface-muted'}`}>
-                      {isConflict ? 'Conflicting' : isAligned ? 'Aligned' : 'Awaiting'}
+                      {isConflict ? 'Conflict Detected' : isAligned ? 'Aligned' : 'Awaiting'}
                     </span>
                   </div>
 

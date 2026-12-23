@@ -19,11 +19,13 @@ import {
   Loader2,
   BookOpenCheck,
 } from 'lucide-react';
+import { motion } from 'framer-motion';
 import { WorkspaceLayout } from '../components/WorkspaceLayout';
-import { ActionButton } from '../components/MotionPrimitives';
+import { ActionButton, EASE_OUT_EXPO, EmptyStateIllustration } from '../components/MotionPrimitives';
 import { HoloDeliverableCheckbox } from '../components/HoloDeliverableCheckbox';
 import { BriefAudioPlayer } from '../components/BriefAudioPlayer';
 import { useApp } from '../context/AppContext';
+import { copyTextToClipboard } from '../lib/clipboard';
 import { useVoice } from '../context/VoiceContext';
 import { markProjectAudioSummariesOutdated } from '../lib/firestoreRepo';
 import type { BriefProvenance, BriefSection, BriefVersionRecord } from '../types';
@@ -70,6 +72,7 @@ export function EditableBriefScreen() {
   const [confirmRestoreId, setConfirmRestoreId] = useState<string | null>(null);
 
   const autosaveTimerRef = useRef<number | null>(null);
+  const editRevisionRef = useRef(0);
 
   useEffect(() => {
     if (!activeProject) return;
@@ -91,17 +94,23 @@ export function EditableBriefScreen() {
     );
   }, [activeProject?.deliverables]);
 
-  // Debounced autosave (1.2s)
+  // Debounced autosave (1.2s) with revision check so newer edits stay dirty
   useEffect(() => {
     if (!dirty || !activeProject) return;
     if (autosaveTimerRef.current !== null) window.clearTimeout(autosaveTimerRef.current);
+    const savedRevision = (editRevisionRef.current += 1);
+    const projectId = activeProject.id;
     autosaveTimerRef.current = window.setTimeout(() => {
-      void saveBriefChanges(draftTitle, draftSections).then((ok) => {
-        if (ok) {
-          setDirty(false);
-          void markProjectAudioSummariesOutdated(activeProject.id);
-        }
-      });
+      void saveBriefChanges(draftTitle, draftSections)
+        .then((ok) => {
+          if (ok && editRevisionRef.current === savedRevision) {
+            setDirty(false);
+          }
+          if (ok) {
+            void markProjectAudioSummariesOutdated(projectId).catch(() => {});
+          }
+        })
+        .catch(() => {});
     }, 1200);
     return () => {
       if (autosaveTimerRef.current !== null) window.clearTimeout(autosaveTimerRef.current);
@@ -120,20 +129,20 @@ export function EditableBriefScreen() {
   if (!activeProject) {
     return (
       <WorkspaceLayout breadcrumb="Project Brief Editor">
-        <div className="p-12 rounded-3xl bg-surface-card border border-outline text-center max-w-xl mx-auto">
-          <FolderOpen className="w-9 h-9 text-primary mx-auto mb-3 opacity-80" />
-          <h1 className="font-display font-bold text-xl text-navy">No project selected</h1>
+        <div className="p-12 rounded-3xl bg-surface-card border border-outline text-center max-w-xl mx-auto flex flex-col items-center">
+          <EmptyStateIllustration variant="document" />
+          <span className="sr-only"><FolderOpen /></span>
+          <h1 className="font-display font-bold text-xl text-navy mt-4">No project selected</h1>
           <p className="mt-1.5 text-sm text-on-surface-muted">
             Select or create a project to edit, version, and export its structured brief.
           </p>
-          <button
-            type="button"
+          <ActionButton
             onClick={() => navigate('analyzer')}
             className="mt-5 inline-flex items-center gap-2 px-5 py-2.5 rounded-xl bg-primary text-white text-sm font-semibold cursor-pointer"
           >
             <FilePlus2 className="w-4 h-4" />
             Create Your First Project
-          </button>
+          </ActionButton>
         </div>
       </WorkspaceLayout>
     );
@@ -235,16 +244,24 @@ export function EditableBriefScreen() {
   };
 
   const handleCopyBrief = async () => {
-    await navigator.clipboard?.writeText(buildPlainText()).catch(() => {});
-    showToast('Entire project brief copied to clipboard.');
+    const ok = await copyTextToClipboard(buildPlainText());
+    showToast(
+      ok
+        ? 'Entire project brief copied to clipboard.'
+        : 'Unable to copy automatically. Use Download (.txt) instead.',
+      ok ? 'success' : 'error'
+    );
   };
 
   const handleCopySection = async (sec: BriefSection) => {
     const checklist = sec.checklist?.length
       ? '\n' + sec.checklist.map((c) => `[${c.checked ? 'x' : ' '}] ${c.text}`).join('\n')
       : '';
-    await navigator.clipboard?.writeText(`${sec.title}\n${sec.body}${checklist}`).catch(() => {});
-    showToast(`Copied "${sec.title}".`);
+    const ok = await copyTextToClipboard(`${sec.title}\n${sec.body}${checklist}`);
+    showToast(
+      ok ? `Copied "${sec.title}".` : 'Unable to copy automatically. Select and copy manually.',
+      ok ? 'success' : 'error'
+    );
   };
 
   const handleDownloadText = () => {
@@ -611,7 +628,14 @@ export function EditableBriefScreen() {
                 const doneCount = itemsWithIds.filter((x) => x.checked).length;
 
                 return (
-                  <section key={sec.id} id={sec.id} className="py-5 first:pt-0 last:pb-0 scroll-mt-36">
+                  <motion.section
+                    key={sec.id}
+                    id={sec.id}
+                    initial={{ opacity: 0, y: 10 }}
+                    animate={{ opacity: 1, y: 0 }}
+                    transition={{ duration: 0.28, delay: Math.min(idx * 0.04, 0.28), ease: EASE_OUT_EXPO }}
+                    className="py-5 first:pt-0 last:pb-0 scroll-mt-36"
+                  >
                     <div className="flex flex-wrap items-center justify-between gap-2 mb-2">
                       <h2 className="font-display font-bold text-base sm:text-lg text-navy">
                         {idx + 1}. {sec.title}
@@ -715,7 +739,7 @@ export function EditableBriefScreen() {
                       />
                     )}
                     <div className="mt-1 text-[11px] text-on-surface-muted">{sec.evidence}</div>
-                  </section>
+                  </motion.section>
                 );
               })}
             </div>

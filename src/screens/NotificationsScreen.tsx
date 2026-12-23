@@ -1,7 +1,7 @@
 import { useMemo, useState } from 'react';
 import { Bell, CheckCheck, ArrowRight, Inbox } from 'lucide-react';
 import { WorkspaceLayout } from '../components/WorkspaceLayout';
-import { ActionButton } from '../components/MotionPrimitives';
+import { AnimatedButton, EmptyStateIllustration } from '../components/MotionPrimitives';
 import { useApp } from '../context/AppContext';
 import { formatRelativeTime } from '../lib/readiness';
 import type { RouteId } from '../types';
@@ -23,7 +23,11 @@ export function NotificationsScreen() {
   }, [notifications, filter]);
 
   const handleOpen = async (id: string, projectId: string, targetRoute: string) => {
-    await markNotifRead(id);
+    try {
+      await markNotifRead(id);
+    } catch {
+      // Non-fatal: still navigate to the linked project/screen.
+    }
     const route = (targetRoute || 'analysis') as RouteId;
     if (projectId) {
       openProject(projectId, route);
@@ -79,21 +83,20 @@ export function NotificationsScreen() {
         </div>
 
         {visible.length === 0 ? (
-          <div className="p-12 rounded-3xl bg-surface-card border border-outline text-center shadow-[var(--shadow-soft)]">
-            <div className="w-12 h-12 rounded-2xl bg-mint-soft text-primary flex items-center justify-center mx-auto mb-3">
-              {filter === 'unread' ? <Inbox className="w-6 h-6" /> : <Bell className="w-6 h-6" />}
-            </div>
-            <h2 className="font-display font-bold text-lg text-navy">You're all caught up.</h2>
+          <div className="p-12 rounded-3xl bg-surface-card border border-outline text-center shadow-[var(--shadow-soft)] flex flex-col items-center">
+            <EmptyStateIllustration variant={filter === 'unread' ? 'checklist' : 'bell'} />
+            <span className="sr-only">{filter === 'unread' ? <Inbox /> : <Bell />}</span>
+            <h2 className="font-display font-bold text-lg text-navy mt-4">You're all caught up.</h2>
             <p className="mt-1.5 text-sm text-on-surface-muted max-w-md mx-auto">
               Real-time notifications will appear here whenever an analysis finishes, a stakeholder joins, or a decision is updated.
             </p>
-            <ActionButton
+            <AnimatedButton
               onClick={() => navigate('dashboard')}
-              className="mt-5 inline-flex items-center gap-2 px-5 py-2.5 rounded-xl bg-primary text-white text-sm font-semibold"
+              className="mt-5 px-5 py-2.5 rounded-xl text-sm"
             >
-              Back to Dashboard
+              <span>Back to Dashboard</span>
               <ArrowRight className="w-4 h-4" />
-            </ActionButton>
+            </AnimatedButton>
           </div>
         ) : (
           <div className="flex flex-col gap-3">

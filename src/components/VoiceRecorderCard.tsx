@@ -80,6 +80,11 @@ export function VoiceRecorderCard({ language, onTranscribed }: VoiceRecorderCard
   const chunksRef = useRef<Blob[]>([]);
   const timerRef = useRef<number | null>(null);
   const cancelledRef = useRef(false);
+  const recordedUrlRef = useRef<string | null>(null);
+
+  useEffect(() => {
+    recordedUrlRef.current = recordedUrl;
+  }, [recordedUrl]);
 
   useEffect(() => {
     setDictationLocale(localeForVoiceLanguage(language, preferences.speechLang));
@@ -108,7 +113,7 @@ export function VoiceRecorderCard({ language, onTranscribed }: VoiceRecorderCard
     return () => {
       cancelledRef.current = true;
       cleanupRecording();
-      if (recordedUrl) URL.revokeObjectURL(recordedUrl);
+      if (recordedUrlRef.current) URL.revokeObjectURL(recordedUrlRef.current);
     };
   }, []);
 

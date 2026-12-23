@@ -145,7 +145,7 @@ export function WorkspaceLayout({ breadcrumb, headerRight, children }: Workspace
 
   return (
     <div className="min-h-screen flex text-on-surface relative">
-      <AmbientBackdrop />
+      <AmbientBackdrop variant="workspace" />
 
       {/* Mobile Backdrop */}
       <AnimatePresence>
@@ -389,11 +389,21 @@ export function WorkspaceLayout({ breadcrumb, headerRight, children }: Workspace
               aria-label="Open notifications"
               className="relative inline-flex items-center justify-center w-9 h-9 rounded-xl border border-outline bg-surface-card/80 hover:border-primary/40 text-on-surface-muted hover:text-navy transition-colors cursor-pointer"
             >
-              <Bell className="w-4 h-4" />
+              <motion.span
+                animate={unreadCount > 0 ? { rotate: [0, -10, 10, -5, 5, 0] } : undefined}
+                transition={{ duration: 0.7, repeat: unreadCount > 0 ? Infinity : 0, repeatDelay: 4.5 }}
+                className="inline-flex"
+              >
+                <Bell className="w-4 h-4" />
+              </motion.span>
               {unreadCount > 0 && (
-                <span className="absolute -top-1 -right-1 min-w-[18px] h-[18px] px-1 rounded-full bg-missing text-white text-[10px] font-bold flex items-center justify-center tabular-nums">
+                <motion.span
+                  initial={{ scale: 0 }}
+                  animate={{ scale: 1 }}
+                  className="absolute -top-1 -right-1 min-w-[18px] h-[18px] px-1 rounded-full bg-missing text-white text-[10px] font-bold flex items-center justify-center tabular-nums"
+                >
                   {unreadCount > 9 ? '9+' : unreadCount}
-                </span>
+                </motion.span>
               )}
             </button>
 
@@ -564,10 +574,17 @@ export function WorkspaceLayout({ breadcrumb, headerRight, children }: Workspace
               key={item.id}
               type="button"
               onClick={() => handleNav(item.id)}
-              className={`flex flex-col items-center justify-center gap-0.5 px-2.5 py-1.5 rounded-xl text-[10px] font-semibold transition-colors cursor-pointer ${
+              className={`relative flex flex-col items-center justify-center gap-0.5 px-2.5 py-1.5 rounded-xl text-[10px] font-semibold transition-colors cursor-pointer ${
                 active ? 'text-primary' : 'text-on-surface-muted'
               }`}
             >
+              {active && (
+                <motion.span
+                  layoutId="mobile-nav-pill"
+                  transition={{ type: 'spring', stiffness: 420, damping: 32 }}
+                  className="absolute inset-0 rounded-xl bg-mint-soft/80 -z-10"
+                />
+              )}
               <Icon className="w-[18px] h-[18px]" />
               <span>{item.label}</span>
             </button>

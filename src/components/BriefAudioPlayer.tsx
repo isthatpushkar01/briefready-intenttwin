@@ -77,19 +77,26 @@ export function BriefAudioPlayer({
   }, [preferences.playbackSpeed, preferences.pitch, preferences.volume]);
 
   useEffect(() => {
-    void fetchAudioSummaries(projectId).then((list) => {
-      setSavedSummaries(list);
-      const match = list.find(
-        (s) => s.narrationType === (mode === 'readback' ? 'full' : mode) && s.language === preferences.language
-      );
-      if (match) {
-        setActiveMeta(match);
-        if (match.narrationText) {
-          setNarrationText(match.narrationText);
-          setSentences(splitTextIntoSentences(match.narrationText));
+    let active = true;
+    void fetchAudioSummaries(projectId)
+      .then((list) => {
+        if (!active) return;
+        setSavedSummaries(list);
+        const match = list.find(
+          (s) => s.narrationType === (mode === 'readback' ? 'full' : mode) && s.language === preferences.language
+        );
+        if (match) {
+          setActiveMeta(match);
+          if (match.narrationText) {
+            setNarrationText(match.narrationText);
+            setSentences(splitTextIntoSentences(match.narrationText));
+          }
         }
-      }
-    });
+      })
+      .catch(() => {});
+    return () => {
+      active = false;
+    };
   }, [projectId]);
 
   useEffect(() => {
@@ -117,10 +124,15 @@ export function BriefAudioPlayer({
 
   useEffect(() => {
     return () => {
-      ttsRef.current.stop();
       if (audioUrl) URL.revokeObjectURL(audioUrl);
     };
   }, [audioUrl]);
+
+  useEffect(() => {
+    return () => {
+      ttsRef.current.stop();
+    };
+  }, []);
 
   useEffect(() => {
     if (audioRef.current) {

@@ -1,6 +1,7 @@
+import { lazy, Suspense } from 'react';
 import { MotionConfig } from 'framer-motion';
 import { Loader2 } from 'lucide-react';
-import { ThemeProvider } from './context/ThemeContext';
+import { ThemeProvider, useTheme } from './context/ThemeContext';
 import { AppProvider, useApp } from './context/AppContext';
 import { VoiceProvider } from './context/VoiceContext';
 import { ErrorBoundary } from './components/ErrorBoundary';
@@ -11,25 +12,76 @@ import { BrandLogo } from './components/BrandLogo';
 import { LandingScreen } from './screens/LandingScreen';
 import { LoginScreen } from './screens/LoginScreen';
 import { SignUpScreen } from './screens/SignUpScreen';
-import { ForgotPasswordScreen } from './screens/ForgotPasswordScreen';
-import { ResetPasswordScreen } from './screens/ResetPasswordScreen';
-import { OnboardingScreen } from './screens/OnboardingScreen';
-import { DashboardScreen } from './screens/DashboardScreen';
-import { RequestAnalyzerScreen } from './screens/RequestAnalyzerScreen';
-import { ProcessingScreen } from './screens/ProcessingScreen';
-import { RequirementAnalysisScreen } from './screens/RequirementAnalysisScreen';
-import { RequirementMapScreen } from './screens/RequirementMapScreen';
-import { ClarificationCenterScreen } from './screens/ClarificationCenterScreen';
-import { IntentTwinScreen } from './screens/IntentTwinScreen';
-import { ConflictResolutionScreen } from './screens/ConflictResolutionScreen';
-import { EditableBriefScreen } from './screens/EditableBriefScreen';
-import { ReadinessOverviewScreen } from './screens/ReadinessOverviewScreen';
-import { ProjectHistoryScreen } from './screens/ProjectHistoryScreen';
-import { ProjectDetailsScreen } from './screens/ProjectDetailsScreen';
-import { NotificationsScreen } from './screens/NotificationsScreen';
-import { HelpScreen } from './screens/HelpScreen';
-import { InviteAcceptScreen } from './screens/InviteAcceptScreen';
-import { SettingsScreen } from './screens/SettingsScreen';
+
+// Lazy-load secondary & heavy workspace screens (Recharts, editors, etc.) for faster initial load
+const ForgotPasswordScreen = lazy(() =>
+  import('./screens/ForgotPasswordScreen').then((m) => ({ default: m.ForgotPasswordScreen }))
+);
+const ResetPasswordScreen = lazy(() =>
+  import('./screens/ResetPasswordScreen').then((m) => ({ default: m.ResetPasswordScreen }))
+);
+const OnboardingScreen = lazy(() =>
+  import('./screens/OnboardingScreen').then((m) => ({ default: m.OnboardingScreen }))
+);
+const DashboardScreen = lazy(() =>
+  import('./screens/DashboardScreen').then((m) => ({ default: m.DashboardScreen }))
+);
+const RequestAnalyzerScreen = lazy(() =>
+  import('./screens/RequestAnalyzerScreen').then((m) => ({ default: m.RequestAnalyzerScreen }))
+);
+const ProcessingScreen = lazy(() =>
+  import('./screens/ProcessingScreen').then((m) => ({ default: m.ProcessingScreen }))
+);
+const RequirementAnalysisScreen = lazy(() =>
+  import('./screens/RequirementAnalysisScreen').then((m) => ({ default: m.RequirementAnalysisScreen }))
+);
+const RequirementMapScreen = lazy(() =>
+  import('./screens/RequirementMapScreen').then((m) => ({ default: m.RequirementMapScreen }))
+);
+const ClarificationCenterScreen = lazy(() =>
+  import('./screens/ClarificationCenterScreen').then((m) => ({ default: m.ClarificationCenterScreen }))
+);
+const IntentTwinScreen = lazy(() =>
+  import('./screens/IntentTwinScreen').then((m) => ({ default: m.IntentTwinScreen }))
+);
+const ConflictResolutionScreen = lazy(() =>
+  import('./screens/ConflictResolutionScreen').then((m) => ({ default: m.ConflictResolutionScreen }))
+);
+const EditableBriefScreen = lazy(() =>
+  import('./screens/EditableBriefScreen').then((m) => ({ default: m.EditableBriefScreen }))
+);
+const ReadinessOverviewScreen = lazy(() =>
+  import('./screens/ReadinessOverviewScreen').then((m) => ({ default: m.ReadinessOverviewScreen }))
+);
+const ProjectHistoryScreen = lazy(() =>
+  import('./screens/ProjectHistoryScreen').then((m) => ({ default: m.ProjectHistoryScreen }))
+);
+const ProjectDetailsScreen = lazy(() =>
+  import('./screens/ProjectDetailsScreen').then((m) => ({ default: m.ProjectDetailsScreen }))
+);
+const NotificationsScreen = lazy(() =>
+  import('./screens/NotificationsScreen').then((m) => ({ default: m.NotificationsScreen }))
+);
+const HelpScreen = lazy(() =>
+  import('./screens/HelpScreen').then((m) => ({ default: m.HelpScreen }))
+);
+const InviteAcceptScreen = lazy(() =>
+  import('./screens/InviteAcceptScreen').then((m) => ({ default: m.InviteAcceptScreen }))
+);
+const SettingsScreen = lazy(() =>
+  import('./screens/SettingsScreen').then((m) => ({ default: m.SettingsScreen }))
+);
+
+function ScreenFallback() {
+  return (
+    <div className="min-h-screen bg-surface flex flex-col items-center justify-center gap-3 p-6">
+      <div className="w-10 h-10 rounded-2xl bg-mint-soft flex items-center justify-center border border-primary/20">
+        <Loader2 className="w-5 h-5 text-primary animate-spin" />
+      </div>
+      <span className="text-xs font-medium text-on-surface-muted">Loading view...</span>
+    </div>
+  );
+}
 
 function AppRouter() {
   const { authReady, route, toast, clearToast, isAuthenticated } = useApp();
@@ -103,7 +155,7 @@ function AppRouter() {
 
   return (
     <>
-      {screen}
+      <Suspense fallback={<ScreenFallback />}>{screen}</Suspense>
       {showClara && <ClaraAssistant />}
       <CommandPalette />
       <Toast toast={toast} onClose={clearToast} />
@@ -111,18 +163,23 @@ function AppRouter() {
   );
 }
 
+function MotionRoot({ children }: { children: React.ReactNode }) {
+  const { reducedAnimations } = useTheme();
+  return <MotionConfig reducedMotion={reducedAnimations ? 'always' : 'user'}>{children}</MotionConfig>;
+}
+
 export default function App() {
   return (
     <ErrorBoundary>
-      <MotionConfig reducedMotion="user">
-        <ThemeProvider>
+      <ThemeProvider>
+        <MotionRoot>
           <AppProvider>
             <VoiceProvider>
               <AppRouter />
             </VoiceProvider>
           </AppProvider>
-        </ThemeProvider>
-      </MotionConfig>
+        </MotionRoot>
+      </ThemeProvider>
     </ErrorBoundary>
   );
 }

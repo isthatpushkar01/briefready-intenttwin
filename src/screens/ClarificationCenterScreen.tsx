@@ -19,9 +19,10 @@ import {
   Volume2,
 } from 'lucide-react';
 import { WorkspaceLayout } from '../components/WorkspaceLayout';
-import { ActionButton } from '../components/MotionPrimitives';
+import { ActionButton, EmptyStateIllustration } from '../components/MotionPrimitives';
 import { InlineVoiceInput } from '../components/InlineVoiceInput';
 import { useApp } from '../context/AppContext';
+import { copyTextToClipboard } from '../lib/clipboard';
 import { useVoice } from '../context/VoiceContext';
 import type { ClarificationPriority } from '../types';
 
@@ -69,6 +70,7 @@ export function ClarificationCenterScreen() {
   const [newReq, setNewReq] = useState('General Scope');
   const [newPriority, setNewPriority] = useState<ClarificationPriority>('high');
   const [newReason, setNewReason] = useState('');
+  const [busyId, setBusyId] = useState<string | null>(null);
 
   const clarifications = activeProject?.clarifications || [];
   const isOwner = Boolean(activeProject && user && user.uid === activeProject.ownerId);
@@ -107,28 +109,31 @@ export function ClarificationCenterScreen() {
   if (!activeProject) {
     return (
       <WorkspaceLayout breadcrumb="Smart Client Questions">
-        <div className="p-12 rounded-3xl bg-surface-card border border-outline text-center max-w-xl mx-auto">
-          <FolderOpen className="w-9 h-9 text-primary mx-auto mb-3 opacity-80" />
-          <h1 className="font-display font-bold text-xl text-navy">No project selected</h1>
+        <div className="p-12 rounded-3xl bg-surface-card border border-outline text-center max-w-xl mx-auto flex flex-col items-center">
+          <EmptyStateIllustration variant="document" />
+          <span className="sr-only"><FolderOpen /></span>
+          <h1 className="font-display font-bold text-xl text-navy mt-4">No project selected</h1>
           <p className="mt-1.5 text-sm text-on-surface-muted">
             Select or create a project to manage clarification questions and client responses.
           </p>
-          <button
-            type="button"
+          <ActionButton
             onClick={() => navigate('analyzer')}
             className="mt-5 inline-flex items-center gap-2 px-5 py-2.5 rounded-xl bg-primary text-white text-sm font-semibold cursor-pointer"
           >
             <FilePlus2 className="w-4 h-4" />
             Create Your First Project
-          </button>
+          </ActionButton>
         </div>
       </WorkspaceLayout>
     );
   }
 
   const copySingle = async (text: string) => {
-    await navigator.clipboard?.writeText(text).catch(() => {});
-    showToast('Copied to clipboard.');
+    const ok = await copyTextToClipboard(text);
+    showToast(
+      ok ? 'Copied to clipboard.' : 'Unable to copy automatically. Select and copy manually.',
+      ok ? 'success' : 'error'
+    );
   };
 
   const copyQuestions = async (onlySelected: boolean) => {
@@ -140,8 +145,25 @@ export function ClarificationCenterScreen() {
     const text = list
       .map((q, i) => `${i + 1}. [${q.priority.toUpperCase()}] ${q.question}${q.answered ? `\n   Answer: ${q.answer}` : ''}`)
       .join('\n\n');
-    await navigator.clipboard?.writeText(text).catch(() => {});
-    showToast(`Copied ${list.length} question${list.length === 1 ? '' : 's'}.`);
+    const ok = await copyTextToClipboard(text);
+    showToast(
+      ok
+        ? `Copied ${list.length} question${list.length === 1 ? '' : 's'}.`
+        : 'Unable to copy automatically. Select and copy manually.',
+      ok ? 'success' : 'error'
+    );
+  };
+
+  const runClarificationAction = async (id: string, action: () => Promise<void>, fallbackError: string) => {
+    if (busyId === id) return;
+    setBusyId(id);
+    try {
+      await action();
+    } catch (err) {
+      showToast(err instanceof Error ? err.message : fallbackError, 'error');
+    } finally {
+      setBusyId((curr) => (curr === id ? null : curr));
+    }
   };
 
   const handleSaveQuestionText = async (qId: string) => {
@@ -367,8 +389,9 @@ export function ClarificationCenterScreen() {
         )}
 
         {clarifications.length === 0 ? (
-          <div className="p-10 rounded-3xl bg-surface-card border border-outline text-center">
-            <h2 className="font-display font-bold text-lg text-navy">No clarification questions yet</h2>
+          <div className="p-10 rounded-3xl bg-surface-card border border-outline text-center flex flex-col items-center">
+            <EmptyStateIllustration variant="checklist" />
+            <h2 className="font-display font-bold text-lg text-navy mt-4">No clarification questions yet</h2>
             <p className="mt-1 text-sm text-on-surface-muted">
               Add a question manually to capture open decisions from your client or stakeholder.
             </p>
@@ -398,7 +421,14 @@ export function ClarificationCenterScreen() {
                                 <input
                                   type="checkbox"
                                   checked={Boolean(q.selected)}
-                                  onChange={(e) => void editClarification(q.id, { selected: e.target.checked })}
+                                  disabled={busyId === q.id}
+                                  onChange={(e) =>
+                                    void runClarificationAction(
+                                      q.id,
+                                      () => editClarification(q.id, { selected: e.target.checked }),
+                                      'Unable to update selection.'
+                                    )
+                                  }
                                   className="mt-1 rounded border-outline-strong text-primary"
                                 />
                               )}
@@ -434,8 +464,16 @@ export function ClarificationCenterScreen() {
                                   <select
                                     aria-label="Question priority"
                                     value={q.priority}
+                                    disabled={busyId === q.id}
                                     onChange={(e) =>
-                                      void editClarification(q.id, { priority: e.target.value as ClarificationPriority })
+                                      void runClarificationAction(
+                                        q.id,
+                                        () =>
+                                          editClarification(q.id, {
+                                            priority: e.target.value as ClarificationPriority,
+                                          }),
+                                        'Unable to update question priority.'
+                                      )
                                     }
                                     className="rounded-lg border border-outline bg-surface text-[11px] py-1 px-1.5"
                                   >
@@ -456,17 +494,31 @@ export function ClarificationCenterScreen() {
                                   </button>
                                   <button
                                     type="button"
-                                    onClick={() => void moveClarification(q.id, -1)}
+                                    disabled={busyId === q.id}
+                                    onClick={() =>
+                                      void runClarificationAction(
+                                        q.id,
+                                        () => moveClarification(q.id, -1),
+                                        'Unable to reorder question.'
+                                      )
+                                    }
                                     title="Move up"
-                                    className="p-1 rounded-lg hover:bg-surface-subtle text-on-surface-muted cursor-pointer"
+                                    className="p-1 rounded-lg hover:bg-surface-subtle text-on-surface-muted cursor-pointer disabled:opacity-40"
                                   >
                                     <ArrowUp className="w-3.5 h-3.5" />
                                   </button>
                                   <button
                                     type="button"
-                                    onClick={() => void moveClarification(q.id, 1)}
+                                    disabled={busyId === q.id}
+                                    onClick={() =>
+                                      void runClarificationAction(
+                                        q.id,
+                                        () => moveClarification(q.id, 1),
+                                        'Unable to reorder question.'
+                                      )
+                                    }
                                     title="Move down"
-                                    className="p-1 rounded-lg hover:bg-surface-subtle text-on-surface-muted cursor-pointer"
+                                    className="p-1 rounded-lg hover:bg-surface-subtle text-on-surface-muted cursor-pointer disabled:opacity-40"
                                   >
                                     <ArrowDown className="w-3.5 h-3.5" />
                                   </button>
@@ -547,8 +599,15 @@ export function ClarificationCenterScreen() {
                                   {isOwner && (
                                     <button
                                       type="button"
-                                      onClick={() => void reopenClarification(q.id)}
-                                      className="inline-flex items-center gap-1 text-xs font-medium text-on-surface-muted hover:text-navy cursor-pointer"
+                                      disabled={busyId === q.id}
+                                      onClick={() =>
+                                        void runClarificationAction(
+                                          q.id,
+                                          () => reopenClarification(q.id),
+                                          'Unable to reopen question.'
+                                        )
+                                      }
+                                      className="inline-flex items-center gap-1 text-xs font-medium text-on-surface-muted hover:text-navy cursor-pointer disabled:opacity-40"
                                     >
                                       <RotateCcw className="w-3 h-3" /> Reopen
                                     </button>
@@ -577,14 +636,20 @@ export function ClarificationCenterScreen() {
                                 />
                                 <button
                                   type="button"
-                                  disabled={!draftValue.trim()}
+                                  disabled={!draftValue.trim() || busyId === q.id}
                                   onClick={() => {
-                                    void answerClarification(q.id, draftValue);
-                                    setEditingId(null);
+                                    void runClarificationAction(
+                                      q.id,
+                                      async () => {
+                                        await answerClarification(q.id, draftValue);
+                                        setEditingId((curr) => (curr === q.id ? null : curr));
+                                      },
+                                      'Unable to save answer.'
+                                    );
                                   }}
                                   className="px-4 py-2 rounded-xl bg-navy text-white text-xs font-semibold hover:bg-primary disabled:opacity-40 cursor-pointer whitespace-nowrap"
                                 >
-                                  Mark Answered
+                                  {busyId === q.id ? 'Saving...' : 'Mark Answered'}
                                 </button>
                               </div>
                             )}

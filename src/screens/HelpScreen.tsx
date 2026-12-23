@@ -9,6 +9,8 @@ import {
   Mail,
 } from 'lucide-react';
 import { BrandLogo } from '../components/BrandLogo';
+import { DayNightSwitch } from '../components/DayNightSwitch';
+import { AnimatedButton, RevealOnScroll } from '../components/MotionPrimitives';
 import { WorkspaceLayout } from '../components/WorkspaceLayout';
 import { useApp } from '../context/AppContext';
 
@@ -28,8 +30,8 @@ export function HelpScreen() {
         </p>
       </div>
 
-      <div className="grid sm:grid-cols-2 gap-5">
-        <div className="p-6 rounded-2xl bg-surface-card border border-outline shadow-[var(--shadow-soft)]">
+      <RevealOnScroll className="grid sm:grid-cols-2 gap-5">
+        <div className="p-6 rounded-2xl bg-surface-card border border-outline shadow-[var(--shadow-soft)] hover:border-primary/40 transition-colors">
           <FileCheck2 className="w-5 h-5 text-primary mb-3" />
           <h2 className="font-display font-bold text-base text-navy">Strict Verbatim Evidence</h2>
           <p className="mt-2 text-sm text-on-surface-muted leading-relaxed">
@@ -61,7 +63,7 @@ export function HelpScreen() {
           </p>
         </div>
 
-        <div className="p-6 rounded-2xl bg-surface-card border border-outline shadow-[var(--shadow-soft)]">
+        <div className="p-6 rounded-2xl bg-surface-card border border-outline shadow-[var(--shadow-soft)] hover:border-primary/40 transition-colors">
           <Lock className="w-5 h-5 text-primary mb-3" />
           <h2 className="font-display font-bold text-base text-navy">Privacy &amp; Data Boundaries</h2>
           <p className="mt-2 text-sm text-on-surface-muted leading-relaxed">
@@ -69,7 +71,7 @@ export function HelpScreen() {
             strictly on the server. Avoid pasting passwords, API keys, or regulated personal information into client requests.
           </p>
         </div>
-      </div>
+      </RevealOnScroll>
 
       <div className="p-6 rounded-2xl bg-surface-card border border-outline shadow-[var(--shadow-soft)] flex flex-col gap-3">
         <div className="flex items-center gap-2">
@@ -93,14 +95,13 @@ export function HelpScreen() {
             </p>
           </div>
         </div>
-        <button
-          type="button"
+        <AnimatedButton
           onClick={() => requireAuthNavigate('analyzer')}
-          className="inline-flex items-center gap-2 px-5 py-2.5 rounded-xl bg-navy text-white text-sm font-semibold hover:bg-primary transition-colors cursor-pointer whitespace-nowrap self-start sm:self-auto"
+          className="px-5 py-2.5 rounded-xl text-sm whitespace-nowrap self-start sm:self-auto"
         >
-          Analyze a Request
+          <span>Analyze a Request</span>
           <ArrowRight className="w-4 h-4" />
-        </button>
+        </AnimatedButton>
       </div>
     </div>
   );
@@ -111,26 +112,32 @@ export function HelpScreen() {
 
   return (
     <div className="min-h-screen bg-surface flex flex-col">
-      <header className="h-16 bg-surface-card border-b border-outline px-4 sm:px-8 flex items-center justify-between gap-4">
-        <button type="button" onClick={() => navigate('landing')} className="cursor-pointer">
-          <BrandLogo showTwin />
+      <header className="h-16 bg-surface-card border-b border-outline px-3 sm:px-8 flex items-center justify-between gap-2 min-w-0">
+        <button type="button" onClick={() => navigate('landing')} className="cursor-pointer min-w-0 shrink">
+          <span className="hidden sm:inline-flex">
+            <BrandLogo showTwin />
+          </span>
+          <span className="sm:hidden inline-flex">
+            <BrandLogo />
+          </span>
         </button>
-        <div className="flex items-center gap-3">
+        <div className="flex items-center gap-2 sm:gap-3 shrink-0">
+          <DayNightSwitch size={9} />
           <button
             type="button"
             onClick={() => navigate('landing')}
-            className="inline-flex items-center gap-1.5 text-sm font-medium text-on-surface-muted hover:text-navy cursor-pointer"
+            aria-label="Back to Home"
+            className="inline-flex items-center gap-1.5 p-2 sm:p-0 text-sm font-medium text-on-surface-muted hover:text-navy cursor-pointer whitespace-nowrap transition-colors"
           >
             <ArrowLeft className="w-4 h-4" />
-            Home
+            <span className="hidden sm:inline">Home</span>
           </button>
-          <button
-            type="button"
+          <AnimatedButton
             onClick={() => navigate('login')}
-            className="px-4 py-2 rounded-xl bg-navy text-white text-xs sm:text-sm font-semibold hover:bg-primary transition-colors cursor-pointer"
+            className="px-3 sm:px-4 py-2 rounded-xl text-xs sm:text-sm whitespace-nowrap"
           >
             Sign In
-          </button>
+          </AnimatedButton>
         </div>
       </header>
       <main className="flex-1 px-4 sm:px-8 py-10">{content}</main>

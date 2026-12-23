@@ -3,7 +3,7 @@ From Uiverse.io by Galahhad - https://uiverse.io/Galahhad/strong-squid-82
 MIT License, Copyright (c) https://youtu.be/S6T6hrc8cQo, Galahhad (Galahad)
 */
 
-import { useId } from 'react';
+import { useId, useRef } from 'react';
 import type { CSSProperties } from 'react';
 import { useTheme } from '../context/ThemeContext';
 import './DayNightSwitch.css';
@@ -17,9 +17,20 @@ interface DayNightSwitchProps {
 export function DayNightSwitch({ size = 10, className = '' }: DayNightSwitchProps) {
   const { isDark, toggleTheme } = useTheme();
   const inputId = useId();
+  const labelRef = useRef<HTMLLabelElement>(null);
+
+  const handleToggle = () => {
+    const rect = labelRef.current?.getBoundingClientRect();
+    if (rect) {
+      toggleTheme({ x: rect.left + rect.width / 2, y: rect.top + rect.height / 2 });
+    } else {
+      toggleTheme();
+    }
+  };
 
   return (
     <label
+      ref={labelRef}
       className={`br-ts ${className}`}
       style={{ ['--br-ts-toggle-size' as string]: `${size}px` } as CSSProperties}
       htmlFor={inputId}
@@ -30,7 +41,7 @@ export function DayNightSwitch({ size = 10, className = '' }: DayNightSwitchProp
         type="checkbox"
         className="br-ts__checkbox"
         checked={isDark}
-        onChange={toggleTheme}
+        onChange={handleToggle}
         aria-label="Dark mode"
       />
       <div className="br-ts__container" aria-hidden="true">

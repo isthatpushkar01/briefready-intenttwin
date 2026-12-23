@@ -21,8 +21,9 @@ import {
   FilePlus2,
 } from 'lucide-react';
 import { WorkspaceLayout } from '../components/WorkspaceLayout';
-import { ActionButton } from '../components/MotionPrimitives';
+import { ActionButton, EmptyStateIllustration } from '../components/MotionPrimitives';
 import { useApp } from '../context/AppContext';
+import { copyTextToClipboard } from '../lib/clipboard';
 import type { RequirementCategory, RequirementClassification, RequirementItem } from '../types';
 
 const CLASSIFICATION_META: Record<
@@ -94,9 +95,12 @@ function renderHighlightedMessage(
     parts.push(
       <mark
         key={`m-${item.req.id}`}
+        id={`evidence-mark-${item.req.id}`}
         onClick={() => onSelect(item.req.id)}
-        className={`px-1 py-0.5 rounded-sm cursor-pointer transition-all ${meta.markClass} ${
-          isSelected ? 'ring-2 ring-primary ring-offset-2 font-semibold shadow-xs' : 'hover:opacity-90'
+        className={`px-1 py-0.5 rounded-sm cursor-pointer transition-all scroll-mt-28 ${meta.markClass} ${
+          isSelected
+            ? 'ring-2 ring-primary ring-offset-2 font-semibold shadow-xs br-evidence-flash'
+            : 'hover:opacity-95'
         }`}
       >
         {text.slice(item.start, item.end)}
@@ -141,6 +145,20 @@ export function RequirementAnalysisScreen() {
     setConfirmDeleteId(null);
   }, [activeProject?.id]);
 
+  // Smoothly scroll the matched verbatim quotation into view on requirement selection
+  const selectRequirementAndScroll = (reqId: string) => {
+    setSelectedReqId(reqId);
+    window.requestAnimationFrame(() => {
+      const el = document.getElementById(`evidence-mark-${reqId}`);
+      if (el) {
+        const reduced =
+          document.documentElement.getAttribute('data-reduced-motion') === 'true' ||
+          window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+        el.scrollIntoView({ behavior: reduced ? 'auto' : 'smooth', block: 'center' });
+      }
+    });
+  };
+
   const requirements = activeProject?.requirements || [];
   const isOwner = Boolean(activeProject && user && user.uid === activeProject.ownerId);
 
@@ -175,20 +193,20 @@ export function RequirementAnalysisScreen() {
   if (!activeProject) {
     return (
       <WorkspaceLayout breadcrumb="Evidence Workspace">
-        <div className="p-12 rounded-3xl bg-surface-card border border-outline text-center max-w-xl mx-auto">
-          <FolderOpen className="w-9 h-9 text-primary mx-auto mb-3 opacity-80" />
-          <h1 className="font-display font-bold text-xl text-navy">No project selected</h1>
+        <div className="p-12 rounded-3xl bg-surface-card border border-outline text-center max-w-xl mx-auto flex flex-col items-center">
+          <EmptyStateIllustration variant="document" />
+          <span className="sr-only"><FolderOpen /></span>
+          <h1 className="font-display font-bold text-xl text-navy mt-4">No project selected</h1>
           <p className="mt-1.5 text-sm text-on-surface-muted">
             Analyze a client request to inspect verified quotes and extracted requirements.
           </p>
-          <button
-            type="button"
+          <ActionButton
             onClick={() => navigate('analyzer')}
             className="mt-5 inline-flex items-center gap-2 px-5 py-2.5 rounded-xl bg-primary text-white text-sm font-semibold cursor-pointer"
           >
             <FilePlus2 className="w-4 h-4" />
             Create Your First Project
-          </button>
+          </ActionButton>
         </div>
       </WorkspaceLayout>
     );
@@ -205,8 +223,11 @@ export function RequirementAnalysisScreen() {
           }${r.explanation}`
       )
       .join('\n\n');
-    await navigator.clipboard?.writeText(text).catch(() => {});
-    showToast('Requirements copied to clipboard.');
+    const ok = await copyTextToClipboard(text);
+    showToast(
+      ok ? 'Requirements copied to clipboard.' : 'Unable to copy automatically. Select and copy manually.',
+      ok ? 'success' : 'error'
+    );
   };
 
   const handleSaveNote = async (reqId: string) => {
@@ -526,11 +547,13 @@ export function RequirementAnalysisScreen() {
                   return (
                     <div
                       key={req.id}
-                      onClick={() => setSelectedReqId(req.id)}
+                      onClick={() => selectRequirementAndScroll(req.id)}
                       className={`p-4 sm:p-5 rounded-2xl bg-surface-card border transition-all cursor-pointer ${
                         isSelected
-                          ? 'border-primary ring-2 ring-primary/20 shadow-[var(--shadow-soft)]'
-                          : 'border-outline hover:border-outline-strong'
+                          ? 'border-primary ring-2 ring-primary/20 shadow-[var(--shadow-soft)] opacity-100'
+                          : selectedReqId
+                            ? 'border-outline opacity-85 hover:opacity-100 hover:border-outline-strong'
+                            : 'border-outline hover:border-outline-strong'
                       }`}
                     >
                       <div className="flex flex-col sm:flex-row sm:items-start justify-between gap-2">

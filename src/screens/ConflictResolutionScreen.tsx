@@ -11,6 +11,7 @@ import {
   Volume2,
 } from 'lucide-react';
 import { WorkspaceLayout } from '../components/WorkspaceLayout';
+import { ActionButton, EmptyStateIllustration, SuccessAnimation } from '../components/MotionPrimitives';
 import { useApp } from '../context/AppContext';
 import { useVoice } from '../context/VoiceContext';
 
@@ -52,19 +53,19 @@ export function ConflictResolutionScreen() {
   if (!activeProject || !conflictScenario) {
     return (
       <WorkspaceLayout breadcrumb="Conflict Resolution Center">
-        <div className="p-12 rounded-3xl bg-surface-card border border-outline text-center max-w-xl mx-auto">
-          <FolderOpen className="w-9 h-9 text-primary mx-auto mb-3 opacity-80" />
-          <h1 className="font-display font-bold text-xl text-on-surface">No conflicts to resolve</h1>
+        <div className="p-12 rounded-3xl bg-surface-card border border-outline text-center max-w-xl mx-auto flex flex-col items-center">
+          <EmptyStateIllustration variant="checklist" />
+          <span className="sr-only"><FolderOpen /></span>
+          <h1 className="font-display font-bold text-xl text-on-surface mt-4">No conflicts to resolve</h1>
           <p className="mt-2 text-sm text-on-surface-muted">
             Run an IntentTwin review first to check for divergent client and developer expectations.
           </p>
-          <button
-            type="button"
+          <ActionButton
             onClick={() => navigate('intenttwin')}
             className="mt-4 px-5 py-2.5 rounded-xl bg-primary text-on-primary text-sm font-semibold cursor-pointer"
           >
             Open IntentTwin
-          </button>
+          </ActionButton>
         </div>
       </WorkspaceLayout>
     );
@@ -197,11 +198,14 @@ export function ConflictResolutionScreen() {
         {bothApproved ? (
           <div className="p-5 rounded-2xl bg-confirmed-bg border border-confirmed/30 flex items-start gap-3">
             <CheckCircle2 className="w-5 h-5 text-confirmed shrink-0 mt-0.5" />
-            <div>
-              <h2 className="font-display font-bold text-base text-on-confirmed-bg">
-                Mutual Approval Achieved (v{currentVersion})
-              </h2>
-              <p className="text-sm text-on-confirmed-bg/90 mt-1">
+            <div className="space-y-1.5">
+              <div className="flex flex-wrap items-center gap-2">
+                <h2 className="font-display font-bold text-base text-on-confirmed-bg">
+                  Mutual Approval Achieved (v{currentVersion})
+                </h2>
+                <SuccessAnimation visible label="Approved" />
+              </div>
+              <p className="text-sm text-on-confirmed-bg/90">
                 Separate Client and Developer accounts approved this exact version of the decision. Modifying the
                 proposal will increment the version and require re-approval.
               </p>

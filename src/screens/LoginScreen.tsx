@@ -3,7 +3,12 @@ import type { FormEvent } from 'react';
 import { motion } from 'framer-motion';
 import { ArrowRight, AlertCircle, Eye, EyeOff, ShieldCheck } from 'lucide-react';
 import { BrandLogo } from '../components/BrandLogo';
-import { ActionButton, EASE_OUT_EXPO } from '../components/MotionPrimitives';
+import {
+  AnimatedButton,
+  DocumentScanner,
+  EASE_OUT_EXPO,
+  FloatingElement,
+} from '../components/MotionPrimitives';
 import { useApp } from '../context/AppContext';
 
 export function LoginScreen() {
@@ -52,53 +57,72 @@ export function LoginScreen() {
     <div className="min-h-screen grid lg:grid-cols-12 bg-surface">
       {/* Left Animated Brand Showcase */}
       <div className="hidden lg:flex lg:col-span-6 relative overflow-hidden bg-gradient-to-br from-navy-deep via-navy to-primary-dark text-white p-12 flex-col justify-between">
-        <div className="pointer-events-none absolute -top-24 -right-24 w-96 h-96 rounded-full bg-primary-bright/20 blur-3xl" />
-        <div className="pointer-events-none absolute -bottom-24 -left-24 w-80 h-80 rounded-full bg-sky-accent/15 blur-3xl" />
+        <div className="pointer-events-none absolute -top-24 -right-24 w-96 h-96 rounded-full bg-primary-bright/22 blur-3xl br-blob-drift" />
+        <div className="pointer-events-none absolute -bottom-24 -left-24 w-80 h-80 rounded-full bg-sky-accent/18 blur-3xl br-blob-drift-slow" />
 
         <div className="relative z-10">
           <button type="button" onClick={() => navigate('landing')} className="cursor-pointer">
             <BrandLogo showTwin dark />
           </button>
 
-          <h1 className="mt-12 font-display font-extrabold text-[38px] leading-[1.1] tracking-tight max-w-md [text-wrap:balance]">
+          <motion.h1
+            initial={{ opacity: 0, y: 16 }}
+            animate={{ opacity: 1, y: 0 }}
+            transition={{ duration: 0.5, ease: EASE_OUT_EXPO }}
+            className="mt-12 font-display font-extrabold text-[38px] leading-[1.1] tracking-tight max-w-md [text-wrap:balance]"
+          >
             Pick up right where your brief left off.
-          </h1>
-          <p className="mt-4 text-slate-300 text-base leading-relaxed max-w-md">
+          </motion.h1>
+          <motion.p
+            initial={{ opacity: 0, y: 12 }}
+            animate={{ opacity: 1, y: 0 }}
+            transition={{ duration: 0.5, delay: 0.08, ease: EASE_OUT_EXPO }}
+            className="mt-4 text-slate-300 text-base leading-relaxed max-w-md"
+          >
             Sign in to access your private evidence-backed analyses, resolve IntentTwin mismatches, and export kickoff briefs.
-          </p>
+          </motion.p>
 
           <div className="mt-10 flex flex-col gap-4 max-w-md">
-            <motion.div
-              initial={{ opacity: 0, y: 14 }}
-              animate={{ opacity: 1, y: 0 }}
-              transition={{ duration: 0.45, delay: 0.1, ease: EASE_OUT_EXPO }}
-              className="p-5 rounded-2xl bg-white/10 backdrop-blur-md border border-white/15"
-            >
-              <div className="flex items-center justify-between text-xs text-mint-accent mb-2">
-                <span className="font-semibold">Private Workspace</span>
-                <span>Account Protected</span>
-              </div>
-              <p className="text-sm text-white leading-relaxed">
-                Every project brief, clarification answer, and blind stakeholder response is isolated to authorized collaborators.
-              </p>
-            </motion.div>
+            <FloatingElement distance={5} duration={5.2}>
+              <motion.div
+                initial={{ opacity: 0, y: 16 }}
+                animate={{ opacity: 1, y: 0 }}
+                transition={{ duration: 0.48, delay: 0.14, ease: EASE_OUT_EXPO }}
+              >
+                <DocumentScanner className="p-5 rounded-2xl bg-white/10 backdrop-blur-md border border-white/15">
+                  <div className="flex items-center justify-between text-xs text-mint-accent mb-2">
+                    <span className="font-semibold">Private Workspace</span>
+                    <span>Account Protected</span>
+                  </div>
+                  <p className="text-sm text-white leading-relaxed">
+                    Every project brief, clarification answer, and blind stakeholder response is isolated to authorized collaborators.
+                  </p>
+                </DocumentScanner>
+              </motion.div>
+            </FloatingElement>
 
-            <motion.div
-              initial={{ opacity: 0, y: 14 }}
-              animate={{ opacity: 1, y: 0 }}
-              transition={{ duration: 0.45, delay: 0.22, ease: EASE_OUT_EXPO }}
-              className="p-5 rounded-2xl bg-white/10 backdrop-blur-md border border-white/15"
-            >
-              <div className="flex items-center justify-between text-xs mb-2.5">
-                <span className="font-semibold text-mint-accent">IntentTwin Alignment</span>
-                <span className="text-white font-semibold">Client ↔ Developer</span>
-              </div>
-              <div className="flex items-center gap-3">
-                <span className="px-2.5 py-1 rounded-lg bg-primary/40 border border-mint-accent/30 text-[11px]">Sealed</span>
-                <span className="h-0.5 flex-1 bg-gradient-to-r from-mint-accent via-amber-300 to-sky-accent rounded-full" />
-                <span className="px-2.5 py-1 rounded-lg bg-sky-accent/30 border border-sky-accent/30 text-[11px]">Verified</span>
-              </div>
-            </motion.div>
+            <FloatingElement distance={4} duration={6} delay={0.6}>
+              <motion.div
+                initial={{ opacity: 0, y: 16 }}
+                animate={{ opacity: 1, y: 0 }}
+                transition={{ duration: 0.48, delay: 0.24, ease: EASE_OUT_EXPO }}
+                className="p-5 rounded-2xl bg-white/10 backdrop-blur-md border border-white/15"
+              >
+                <div className="flex items-center justify-between text-xs mb-2.5">
+                  <span className="font-semibold text-mint-accent">IntentTwin Alignment</span>
+                  <span className="text-white font-semibold">Client ↔ Developer</span>
+                </div>
+                <div className="flex items-center gap-3">
+                  <span className="px-2.5 py-1 rounded-lg bg-navy-deep/45 border border-teal-200/30 text-[11px] font-medium">Sealed</span>
+                  <svg className="flex-1 h-3" viewBox="0 0 120 12" fill="none" aria-hidden="true">
+                    <path d="M6 6H114" stroke="#5EEAD4" strokeWidth="2" strokeLinecap="round" className="br-flow-dash" />
+                    <circle cx="6" cy="6" r="2.5" fill="#5EEAD4" />
+                    <circle cx="114" cy="6" r="2.5" fill="#67E8F9" />
+                  </svg>
+                  <span className="px-2.5 py-1 rounded-lg bg-navy-deep/45 border border-sky-200/30 text-[11px] font-medium">Verified</span>
+                </div>
+              </motion.div>
+            </FloatingElement>
           </div>
         </div>
 
@@ -114,7 +138,7 @@ export function LoginScreen() {
           initial={{ opacity: 0, y: 14 }}
           animate={{ opacity: 1, y: 0 }}
           transition={{ duration: 0.36, ease: EASE_OUT_EXPO }}
-          className="w-full max-w-md bg-white border border-outline rounded-3xl p-7 sm:p-9 shadow-[var(--shadow-soft)]"
+          className="w-full max-w-md bg-surface-card border border-outline rounded-3xl p-7 sm:p-9 shadow-[var(--shadow-soft)]"
         >
           <div className="lg:hidden mb-6">
             <button type="button" onClick={() => navigate('landing')} className="cursor-pointer">
@@ -142,7 +166,7 @@ export function LoginScreen() {
               type="button"
               disabled={googleLoading || loading}
               onClick={() => void handleGoogleSignIn()}
-              className="w-full inline-flex items-center justify-center gap-2.5 py-2.5 px-4 rounded-xl bg-white border border-outline text-sm font-semibold text-navy hover:bg-surface-subtle transition-colors cursor-pointer disabled:opacity-50"
+              className="w-full inline-flex items-center justify-center gap-2.5 py-2.5 px-4 rounded-xl bg-surface-card border border-outline text-sm font-semibold text-navy hover:bg-surface-subtle active:scale-[0.98] transition-all cursor-pointer disabled:opacity-50"
             >
               <svg className="w-4 h-4" viewBox="0 0 24 24" aria-hidden="true">
                 <path fill="#4285F4" d="M22.56 12.25c0-.78-.07-1.53-.2-2.25H12v4.26h5.92c-.26 1.37-1.04 2.53-2.21 3.31v2.77h3.57c2.08-1.92 3.28-4.74 3.28-8.09z" />
@@ -210,14 +234,15 @@ export function LoginScreen() {
               </div>
             </div>
 
-            <ActionButton
+            <AnimatedButton
               type="submit"
-              disabled={loading || googleLoading}
-              className="mt-1 w-full inline-flex items-center justify-center gap-2 py-3 px-4 rounded-xl bg-navy text-white text-sm font-semibold hover:bg-primary transition-colors shadow-sm disabled:opacity-50"
+              loading={loading}
+              disabled={googleLoading}
+              className="mt-1 w-full py-3 px-4 rounded-xl text-sm"
             >
-              {loading ? 'Signing in...' : 'Sign In'}
+              <span>{loading ? 'Signing in...' : 'Sign In'}</span>
               {!loading && <ArrowRight className="w-4 h-4" />}
-            </ActionButton>
+            </AnimatedButton>
           </form>
 
           <p className="mt-6 text-center text-xs text-on-surface-muted">
@@ -231,7 +256,7 @@ export function LoginScreen() {
             </button>
           </p>
 
-          <div className="mt-5 p-3 rounded-xl bg-mint-soft border border-mint-accent/60 flex items-start gap-2 text-[11px] text-on-mint-accent">
+          <div className="mt-6 pt-4 border-t border-outline flex items-start gap-2 text-[11px] text-on-surface-muted">
             <ShieldCheck className="w-3.5 h-3.5 shrink-0 mt-0.5 text-primary" />
             <span>
               Protected by authenticated cloud sessions. Projects and stakeholder approvals are private to each project’s members.

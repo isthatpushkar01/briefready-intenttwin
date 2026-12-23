@@ -51,7 +51,7 @@ export function SettingsScreen() {
     deleteAccountCompletely,
     showToast,
   } = useApp();
-  const { theme } = useTheme();
+  const { theme, reducedAnimations, setReducedAnimations } = useTheme();
   const {
     health,
     capabilities,
@@ -94,11 +94,14 @@ export function SettingsScreen() {
     }
   }, [user?.uid, user?.name, user?.role]);
 
-  // Persist theme preference changes triggered via DayNightSwitch
+  // Persist theme preference changes triggered via DayNightSwitch (skip initial mount)
+  const initialThemeRef = useRef(theme);
   useEffect(() => {
+    if (initialThemeRef.current === theme) return;
+    initialThemeRef.current = theme;
     if (!user || user.themePreference === theme) return;
     void updateUserProfile({ themePreference: theme }).catch(() => {});
-  }, [theme]);
+  }, [theme, user, updateUserProfile]);
 
   const handleRefreshVoices = async () => {
     setRefreshingVoices(true);
@@ -375,15 +378,40 @@ export function SettingsScreen() {
           </div>
         </form>
 
-        {/* Appearance */}
-        <div className="p-6 rounded-2xl bg-surface-card border border-outline flex items-center justify-between gap-4">
-          <div>
-            <h2 className="font-display font-bold text-lg text-on-surface">Appearance</h2>
-            <p className="text-xs text-on-surface-muted mt-0.5">
-              Toggle between light and dark workspace mode. Saved to your account automatically.
-            </p>
+        {/* Appearance & Motion */}
+        <div className="p-6 rounded-2xl bg-surface-card border border-outline flex flex-col gap-5">
+          <div className="flex items-center justify-between gap-4">
+            <div>
+              <h2 className="font-display font-bold text-lg text-on-surface">Appearance</h2>
+              <p className="text-xs text-on-surface-muted mt-0.5">
+                Toggle between light and dark workspace mode. Saved to your account automatically.
+              </p>
+            </div>
+            <DayNightSwitch size={11} />
           </div>
-          <DayNightSwitch size={11} />
+
+          <div className="h-px bg-outline" />
+
+          <label className="flex items-start justify-between gap-4 cursor-pointer">
+            <div>
+              <div className="text-sm font-semibold text-on-surface">Reduced Animations</div>
+              <div className="text-xs text-on-surface-muted mt-0.5">
+                Minimize motion, parallax, spotlight, and transition effects across BriefReady.
+              </div>
+            </div>
+            <input
+              type="checkbox"
+              checked={reducedAnimations}
+              onChange={(e) => {
+                setReducedAnimations(e.target.checked);
+                showToast(
+                  e.target.checked ? 'Reduced animations enabled.' : 'Full animations restored.',
+                  'info'
+                );
+              }}
+              className="mt-1 h-4 w-4 rounded border-outline-strong text-primary focus:ring-primary-teal cursor-pointer"
+            />
+          </label>
         </div>
 
         {/* Verified Email Update */}
@@ -504,9 +532,9 @@ export function SettingsScreen() {
               type="checkbox"
               checked={user.notifications.conflictAlerts}
               onChange={(e) => {
-                void updateUserProfile({ conflictAlerts: e.target.checked }).then(() =>
-                  showToast('Notification preference saved.', 'info')
-                );
+                void updateUserProfile({ conflictAlerts: e.target.checked })
+                  .then(() => showToast('Notification preference saved.', 'info'))
+                  .catch(() => showToast('Could not save notification preference.', 'error'));
               }}
               className="mt-1 h-4 w-4 rounded border-outline-strong text-primary focus:ring-primary-teal"
             />
@@ -523,9 +551,9 @@ export function SettingsScreen() {
               type="checkbox"
               checked={user.notifications.clarificationResponses}
               onChange={(e) => {
-                void updateUserProfile({ clarificationResponses: e.target.checked }).then(() =>
-                  showToast('Notification preference saved.', 'info')
-                );
+                void updateUserProfile({ clarificationResponses: e.target.checked })
+                  .then(() => showToast('Notification preference saved.', 'info'))
+                  .catch(() => showToast('Could not save notification preference.', 'error'));
               }}
               className="mt-1 h-4 w-4 rounded border-outline-strong text-primary focus:ring-primary-teal"
             />
@@ -582,7 +610,9 @@ export function SettingsScreen() {
                     void updatePreferences({
                       ttsVoiceUri: uri,
                       voiceName: selected?.name || 'System Default Voice',
-                    }).then(() => showToast('Voice preference saved.', 'info'));
+                    })
+                      .then(() => showToast('Voice preference saved.', 'info'))
+                      .catch(() => showToast('Could not save voice preference.', 'error'));
                   }}
                   disabled={!capabilities.speechSynthesis}
                   className="flex-1 min-w-0 rounded-xl border border-outline bg-surface px-3 py-2 text-xs text-navy disabled:opacity-60"
@@ -629,9 +659,9 @@ export function SettingsScreen() {
                 id="voice-lang"
                 value={preferences.language}
                 onChange={(e) => {
-                  void updatePreferences({ language: e.target.value as VoiceLanguage }).then(() =>
-                    showToast('Language preference saved.', 'info')
-                  );
+                  void updatePreferences({ language: e.target.value as VoiceLanguage })
+                    .then(() => showToast('Language preference saved.', 'info'))
+                    .catch(() => showToast('Could not save language preference.', 'error'));
                 }}
                 className="w-full rounded-xl border border-outline bg-surface px-3 py-2 text-xs text-navy"
               >
@@ -649,9 +679,9 @@ export function SettingsScreen() {
                 id="speech-locale"
                 value={preferences.speechLang || 'en-IN'}
                 onChange={(e) => {
-                  void updatePreferences({ speechLang: e.target.value as SpeechRecognitionLocale }).then(() =>
-                    showToast('Speech locale saved.', 'info')
-                  );
+                  void updatePreferences({ speechLang: e.target.value as SpeechRecognitionLocale })
+                    .then(() => showToast('Speech locale saved.', 'info'))
+                    .catch(() => showToast('Could not save speech locale.', 'error'));
                 }}
                 className="w-full rounded-xl border border-outline bg-surface px-3 py-2 text-xs text-navy"
               >
@@ -743,9 +773,9 @@ export function SettingsScreen() {
                   type="checkbox"
                   checked={preferences[item.key]}
                   onChange={(e) => {
-                    void updatePreferences({ [item.key]: e.target.checked }).then(() =>
-                      showToast('Voice preference saved.', 'info')
-                    );
+                    void updatePreferences({ [item.key]: e.target.checked })
+                      .then(() => showToast('Voice preference saved.', 'info'))
+                      .catch(() => showToast('Could not save voice preference.', 'error'));
                   }}
                   className="mt-1 h-4 w-4 rounded border-outline-strong text-primary focus:ring-primary-teal"
                 />

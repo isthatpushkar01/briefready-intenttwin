@@ -208,7 +208,15 @@ export function VoiceProvider({ children }: { children: ReactNode }) {
       setPreferences(DEFAULT_VOICE_PREFERENCES('anon'));
       return;
     }
-    void fetchVoicePreferences(user.uid).then(setPreferences);
+    let active = true;
+    void fetchVoicePreferences(user.uid)
+      .then((prefs) => {
+        if (active) setPreferences(prefs);
+      })
+      .catch(() => {});
+    return () => {
+      active = false;
+    };
   }, [user?.uid]);
 
   const activeProviderLabel = useMemo(() => {

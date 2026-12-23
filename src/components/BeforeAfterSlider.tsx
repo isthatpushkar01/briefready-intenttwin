@@ -7,9 +7,9 @@ export function BeforeAfterSlider() {
   return (
     <div className="flex flex-col gap-5">
       {/* Desktop / Tablet Interactive Draggable Slider */}
-      <div className="hidden md:block relative rounded-3xl border border-outline bg-white shadow-[var(--shadow-soft)] overflow-hidden select-none">
+      <div className="hidden md:block relative rounded-3xl border border-outline bg-surface-card shadow-[var(--shadow-soft)] overflow-hidden select-none">
         {/* Base Layer: Structured Brief (Right) */}
-        <div className="p-8 lg:p-10 bg-gradient-to-br from-white via-mint-tint/55 to-sky-soft/35 min-h-[340px] flex flex-col justify-between">
+        <div className="p-8 lg:p-10 bg-gradient-to-br from-surface-card via-mint-tint/55 to-sky-soft/35 min-h-[340px] flex flex-col justify-between">
           <div className="flex items-center justify-between mb-4">
             <span className="text-xs font-semibold text-on-surface-muted opacity-0 pointer-events-none">spacer</span>
             <span className="text-xs font-display font-bold text-primary">
@@ -18,7 +18,7 @@ export function BeforeAfterSlider() {
           </div>
 
           <div className="ml-auto w-[48%] flex flex-col gap-3">
-            <div className="p-3.5 rounded-xl bg-white border border-confirmed/25 shadow-xs">
+            <div className="p-3.5 rounded-xl bg-surface-card border border-confirmed/30 shadow-xs">
               <div className="text-xs font-bold text-on-confirmed-bg flex items-center gap-1.5 mb-1">
                 <CheckCircle2 className="w-3.5 h-3.5 text-confirmed" />
                 Confirmed
@@ -29,7 +29,7 @@ export function BeforeAfterSlider() {
               </ul>
             </div>
 
-            <div className="p-3.5 rounded-xl bg-white border border-unclear/25 shadow-xs">
+            <div className="p-3.5 rounded-xl bg-surface-card border border-unclear/30 shadow-xs">
               <div className="text-xs font-bold text-on-unclear-bg flex items-center gap-1.5 mb-1">
                 <AlertTriangle className="w-3.5 h-3.5 text-unclear" />
                 Unclear
@@ -40,7 +40,7 @@ export function BeforeAfterSlider() {
               </ul>
             </div>
 
-            <div className="p-3.5 rounded-xl bg-white border border-missing/25 shadow-xs">
+            <div className="p-3.5 rounded-xl bg-surface-card border border-missing/30 shadow-xs">
               <div className="text-xs font-bold text-on-missing-bg flex items-center gap-1.5 mb-1">
                 <HelpCircle className="w-3.5 h-3.5 text-missing" />
                 Missing
@@ -83,7 +83,7 @@ export function BeforeAfterSlider() {
           className="pointer-events-none absolute inset-y-0 w-0.5 bg-primary shadow-[0_0_16px_rgba(13,148,136,0.5)]"
           style={{ left: `${split}%` }}
         >
-          <div className="absolute top-1/2 -translate-y-1/2 -translate-x-1/2 w-10 h-10 rounded-full bg-white border-2 border-primary shadow-lg flex items-center justify-center text-primary">
+          <div className="absolute top-1/2 -translate-y-1/2 -translate-x-1/2 w-10 h-10 rounded-full bg-surface-card border-2 border-primary shadow-lg flex items-center justify-center text-primary">
             <MoveHorizontal className="w-4 h-4" />
           </div>
         </div>
@@ -102,23 +102,23 @@ export function BeforeAfterSlider() {
 
       {/* Mobile Stacked View */}
       <div className="grid md:hidden gap-4">
-        <div className="p-6 rounded-2xl bg-navy text-white">
+        <div className="p-6 rounded-2xl bg-navy text-white border border-white/10">
           <div className="text-xs font-semibold text-mint-accent mb-2">Original Client Request</div>
           <p className="font-display font-bold text-xl leading-snug">
             “Build a modern salon website with online booking. I need it quickly.”
           </p>
         </div>
 
-        <div className="p-5 rounded-2xl bg-white border border-outline flex flex-col gap-3">
+        <div className="p-5 rounded-2xl bg-surface-card border border-outline flex flex-col gap-3">
           <div className="text-xs font-display font-bold text-primary">Structured Project Brief</div>
           <div className="text-xs space-y-2">
-            <div className="p-3 rounded-xl bg-confirmed-bg/50 text-on-confirmed-bg">
+            <div className="p-3 rounded-xl bg-confirmed-bg/50 border border-confirmed/20 text-on-confirmed-bg">
               <strong>Confirmed:</strong> Salon website, Online booking
             </div>
-            <div className="p-3 rounded-xl bg-unclear-bg/50 text-on-unclear-bg">
+            <div className="p-3 rounded-xl bg-unclear-bg/50 border border-unclear/20 text-on-unclear-bg">
               <strong>Unclear:</strong> Modern design preference, Delivery timeline
             </div>
-            <div className="p-3 rounded-xl bg-missing-bg/50 text-on-missing-bg">
+            <div className="p-3 rounded-xl bg-missing-bg/50 border border-missing/20 text-on-missing-bg">
               <strong>Missing:</strong> Number of pages, Content ownership, Booking confirmation workflow
             </div>
           </div>

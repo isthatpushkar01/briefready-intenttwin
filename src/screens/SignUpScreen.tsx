@@ -3,7 +3,12 @@ import type { FormEvent } from 'react';
 import { motion } from 'framer-motion';
 import { ArrowRight, AlertCircle, CheckCircle2, Eye, EyeOff } from 'lucide-react';
 import { BrandLogo } from '../components/BrandLogo';
-import { ActionButton, EASE_OUT_EXPO } from '../components/MotionPrimitives';
+import {
+  AnimatedButton,
+  DocumentScanner,
+  EASE_OUT_EXPO,
+  FloatingElement,
+} from '../components/MotionPrimitives';
 import { useApp } from '../context/AppContext';
 
 export function SignUpScreen() {
@@ -71,63 +76,79 @@ export function SignUpScreen() {
     <div className="min-h-screen grid lg:grid-cols-12 bg-surface">
       {/* Left Animated Showcase */}
       <div className="hidden lg:flex lg:col-span-6 relative overflow-hidden bg-gradient-to-br from-navy-deep via-navy to-primary-dark text-white p-12 flex-col justify-between">
-        <div className="pointer-events-none absolute -top-24 -left-24 w-96 h-96 rounded-full bg-mint-accent/15 blur-3xl" />
+        <div className="pointer-events-none absolute -top-24 -left-24 w-96 h-96 rounded-full bg-mint-accent/18 blur-3xl br-blob-drift" />
+        <div className="pointer-events-none absolute -bottom-24 -right-24 w-80 h-80 rounded-full bg-sky-accent/15 blur-3xl br-blob-drift-slow" />
 
         <div className="relative z-10">
           <button type="button" onClick={() => navigate('landing')} className="cursor-pointer">
             <BrandLogo showTwin dark />
           </button>
 
-          <h1 className="mt-12 font-display font-extrabold text-[38px] leading-[1.1] tracking-tight max-w-md [text-wrap:balance]">
+          <motion.h1
+            initial={{ opacity: 0, y: 16 }}
+            animate={{ opacity: 1, y: 0 }}
+            transition={{ duration: 0.5, ease: EASE_OUT_EXPO }}
+            className="mt-12 font-display font-extrabold text-[38px] leading-[1.1] tracking-tight max-w-md [text-wrap:balance]"
+          >
             Clarity before the first commit.
-          </h1>
-          <p className="mt-4 text-slate-300 text-base leading-relaxed max-w-md">
+          </motion.h1>
+          <motion.p
+            initial={{ opacity: 0, y: 12 }}
+            animate={{ opacity: 1, y: 0 }}
+            transition={{ duration: 0.5, delay: 0.08, ease: EASE_OUT_EXPO }}
+            className="mt-4 text-slate-300 text-base leading-relaxed max-w-md"
+          >
             Create your workspace to transform real client messages into evidence-backed briefs and uncover expectation conflicts early.
-          </p>
+          </motion.p>
 
           <div className="mt-10 flex flex-col gap-4 max-w-md">
-            <motion.div
-              initial={{ opacity: 0, x: -12 }}
-              animate={{ opacity: 1, x: 0 }}
-              transition={{ duration: 0.45, ease: EASE_OUT_EXPO }}
-              className="p-5 rounded-2xl bg-white/10 backdrop-blur-md border border-white/15"
-            >
-              <div className="flex items-center justify-between text-xs text-mint-accent mb-2">
-                <span>Raw Client Message</span>
-                <span>Unstructured</span>
-              </div>
-              <p className="text-sm text-white">
-                “We need a client portal with file uploads and notifications ready for next month.”
-              </p>
-            </motion.div>
+            <FloatingElement distance={5} duration={5.4}>
+              <motion.div
+                initial={{ opacity: 0, x: -12 }}
+                animate={{ opacity: 1, x: 0 }}
+                transition={{ duration: 0.45, ease: EASE_OUT_EXPO }}
+              >
+                <DocumentScanner className="p-5 rounded-2xl bg-white/10 backdrop-blur-md border border-white/15">
+                  <div className="flex items-center justify-between text-xs text-mint-accent mb-2">
+                    <span>Raw Client Message</span>
+                    <span>Unstructured</span>
+                  </div>
+                  <p className="text-sm text-white">
+                    “We need a client portal with file uploads and notifications ready for next month.”
+                  </p>
+                </DocumentScanner>
+              </motion.div>
+            </FloatingElement>
 
-            <motion.div
-              initial={{ opacity: 0, x: 12 }}
-              animate={{ opacity: 1, x: 0 }}
-              transition={{ duration: 0.45, delay: 0.14, ease: EASE_OUT_EXPO }}
-              className="p-5 rounded-2xl bg-white/10 backdrop-blur-md border border-white/15"
-            >
-              <div className="flex items-center justify-between text-xs text-mint-accent mb-3">
-                <span>Structured Project Brief</span>
-                <span>Evidence-Backed</span>
-              </div>
-              <div className="flex flex-col gap-2 text-xs">
-                <div className="flex items-center justify-between">
-                  <span className="text-white">File Upload Portal</span>
-                  <span className="text-emerald-300 font-semibold inline-flex items-center gap-1">
-                    <CheckCircle2 className="w-3.5 h-3.5" /> Confirmed
-                  </span>
+            <FloatingElement distance={4} duration={6.2} delay={0.5}>
+              <motion.div
+                initial={{ opacity: 0, x: 12 }}
+                animate={{ opacity: 1, x: 0 }}
+                transition={{ duration: 0.45, delay: 0.14, ease: EASE_OUT_EXPO }}
+                className="p-5 rounded-2xl bg-white/10 backdrop-blur-md border border-white/15"
+              >
+                <div className="flex items-center justify-between text-xs text-mint-accent mb-3">
+                  <span>Structured Project Brief</span>
+                  <span>Evidence-Backed</span>
                 </div>
-                <div className="flex items-center justify-between">
-                  <span className="text-white">Target Launch Date</span>
-                  <span className="text-amber-300 font-semibold">Unclear</span>
+                <div className="flex flex-col gap-2 text-xs">
+                  <div className="flex items-center justify-between">
+                    <span className="text-white">File Upload Portal</span>
+                    <span className="text-emerald-300 font-semibold inline-flex items-center gap-1">
+                      <CheckCircle2 className="w-3.5 h-3.5" /> Confirmed
+                    </span>
+                  </div>
+                  <div className="flex items-center justify-between">
+                    <span className="text-white">Target Launch Date</span>
+                    <span className="text-amber-300 font-semibold">Unclear</span>
+                  </div>
+                  <div className="flex items-center justify-between">
+                    <span className="text-white">Notification Channels</span>
+                    <span className="text-rose-300 font-semibold">To be confirmed</span>
+                  </div>
                 </div>
-                <div className="flex items-center justify-between">
-                  <span className="text-white">Notification Channels</span>
-                  <span className="text-rose-300 font-semibold">To be confirmed</span>
-                </div>
-              </div>
-            </motion.div>
+              </motion.div>
+            </FloatingElement>
           </div>
         </div>
 
@@ -260,12 +281,15 @@ export function SignUpScreen() {
                 <div className="mt-1.5">
                   <div className="flex gap-1 h-1.5">
                     {[1, 2, 3, 4].map((lvl) => (
-                      <div
-                        key={lvl}
-                        className={`flex-1 rounded-full transition-colors ${
-                          lvl <= strength.score ? strength.color : 'bg-outline'
-                        }`}
-                      />
+                      <div key={lvl} className="flex-1 rounded-full bg-outline overflow-hidden">
+                        <motion.div
+                          initial={false}
+                          animate={{ scaleX: lvl <= strength.score ? 1 : 0 }}
+                          transition={{ duration: 0.28, ease: EASE_OUT_EXPO }}
+                          style={{ transformOrigin: '0% 50%' }}
+                          className={`h-full w-full ${strength.color}`}
+                        />
+                      </div>
                     ))}
                   </div>
                   <div className="text-[11px] text-on-surface-muted mt-0.5">
@@ -316,14 +340,15 @@ export function SignUpScreen() {
               </p>
             )}
 
-            <ActionButton
+            <AnimatedButton
               type="submit"
-              disabled={loading || googleLoading}
-              className="mt-1 w-full inline-flex items-center justify-center gap-2 py-3 px-4 rounded-xl bg-navy text-white text-sm font-semibold hover:bg-primary transition-colors shadow-sm disabled:opacity-50"
+              loading={loading}
+              disabled={googleLoading}
+              className="mt-1 w-full py-3 px-4 rounded-xl text-sm"
             >
-              {loading ? 'Creating account...' : 'Create Account'}
+              <span>{loading ? 'Creating account...' : 'Create Account'}</span>
               {!loading && <ArrowRight className="w-4 h-4" />}
-            </ActionButton>
+            </AnimatedButton>
           </form>
 
           <p className="mt-5 text-center text-xs text-on-surface-muted">

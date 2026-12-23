@@ -427,6 +427,7 @@ async function handleAnalyzeRequest(req: AuthenticatedRequest, res: Response) {
         '"missing" (critical unstated decision with empty quote ""), or ' +
         '"excluded" (explicitly out of scope with exact verbatim quote). ' +
         'Always copy quotes verbatim substring-for-substring from the client message so source highlighting works. ' +
+        'CONTRADICTIONS: Explicitly detect contradictory requirements (e.g., conflicting page counts, dates, or rules), classify both conflicting statements as "unclear" with needsReview: true, explain the contradiction clearly, and add a "high" priority clarification question asking the client to choose one. ' +
         'Set needsReview: true whenever an interpretation is uncertain or borderline. ' +
         'Provide 3 IntentTwin alignment scenarios, each with exactly 3 options (the 3rd being "Other / Need to discuss"). ' +
         'Provide 8-12 concise brief sections marking unresolved items with provenance "tbc". Include one "Deliverables Checklist" section with isChecklist: true and concrete checklist items explicitly derived from the message.',
