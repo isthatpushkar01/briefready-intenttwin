@@ -527,7 +527,7 @@ export function createVoiceRouter({
         if (msg.includes('API_KEY_INVALID') || msg.includes('PERMISSION_DENIED') || msg.includes('403')) {
           res.status(403).json({
             code: 'GEMINI_AUTH_ERROR',
-            error: 'Gemini API authentication failed. Please check GEMINI_API_KEY in Settings > Secrets.',
+            error: 'Gemini API authentication failed. Please check GEMINI_API_KEY in your server environment variables.',
           });
           return;
         }
@@ -671,7 +671,7 @@ export function createVoiceRouter({
     const ai = getGeminiClient();
     if (!ai) {
       res.status(503).json({
-        error: 'GEMINI_API_KEY is not configured on the server. Add it in AI Studio Secrets to chat with Clara.',
+        error: 'GEMINI_API_KEY is not configured on the server. Set it in your deployment environment variables to chat with Clara.',
       });
       return;
     }
@@ -830,7 +830,7 @@ export function createVoiceRouter({
     const ai = getGeminiClient();
     if (!ai) {
       res.status(503).json({
-        error: 'GEMINI_API_KEY is not configured. Add it in AI Studio Secrets to generate grounded narration scripts.',
+        error: 'GEMINI_API_KEY is not configured on the server. Set it in your deployment environment variables to generate grounded narration scripts.',
       });
       return;
     }

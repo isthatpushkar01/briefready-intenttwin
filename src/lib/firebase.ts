@@ -296,6 +296,8 @@ export function mapFirebaseAuthError(error: unknown): string {
     case 'auth/invalid-action-code':
     case 'auth/expired-action-code':
       return 'This password reset link is invalid or has expired. Please request a new reset email.';
+    case 'auth/unauthorized-domain':
+      return 'This domain is not authorized for Firebase sign-in yet. Add it in Firebase Console → Authentication → Settings → Authorized domains.';
     case 'auth/network-request-failed':
       return 'Network error while contacting the authentication service. Please check your connection.';
     default:
