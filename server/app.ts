@@ -8,7 +8,7 @@ import dotenv from 'dotenv';
 import { GoogleGenAI } from '@google/genai';
 import { getApp, getApps, initializeApp } from 'firebase-admin/app';
 import { getAuth } from 'firebase-admin/auth';
-import { createVoiceRouter } from './voiceRoutes';
+import { createVoiceRouter } from './voiceRoutes.ts';
 
 dotenv.config();
 
