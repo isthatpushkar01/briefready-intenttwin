@@ -12,7 +12,7 @@ import {
 import { useApp } from '../context/AppContext';
 
 export function LoginScreen() {
-  const { navigate, loginWithEmail, loginWithGoogle, intendedRoute } = useApp();
+  const { navigate, loginWithEmail, loginWithGoogle, enterDemoWorkspace, intendedRoute } = useApp();
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [showPwd, setShowPwd] = useState(false);
@@ -253,6 +253,14 @@ export function LoginScreen() {
               className="font-semibold text-primary hover:underline cursor-pointer"
             >
               Create an account
+            </button>
+            <span className="mx-2 text-outline-strong">·</span>
+            <button
+              type="button"
+              onClick={() => void enterDemoWorkspace('analyzer')}
+              className="font-semibold text-navy hover:text-primary hover:underline cursor-pointer"
+            >
+              Try Demo Workspace
             </button>
           </p>
 

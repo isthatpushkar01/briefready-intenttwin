@@ -143,6 +143,8 @@ export function RequirementAnalysisScreen() {
     setSelectedReqId(activeProject?.requirements[0]?.id || null);
     setNoteDrafts({});
     setConfirmDeleteId(null);
+    setExpandedIds({});
+    setShowAddForm(false);
   }, [activeProject?.id]);
 
   // Smoothly scroll the matched verbatim quotation into view on requirement selection

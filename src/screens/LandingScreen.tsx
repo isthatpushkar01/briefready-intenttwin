@@ -16,6 +16,9 @@ import {
   Mic,
   Volume2,
   ClipboardCheck,
+  GitBranch,
+  Workflow,
+  FlaskConical,
 } from 'lucide-react';
 import { BrandLogo } from '../components/BrandLogo';
 import { BrandIntro } from '../components/BrandIntro';
@@ -85,9 +88,20 @@ const STORY_STEPS = [
 const HERO_WORDS = ['Turn', 'unclear', 'requests', 'into'];
 
 export function LandingScreen() {
-  const { navigate, requireAuthNavigate, isAuthenticated, showToast } = useApp();
+  const { navigate, requireAuthNavigate, enterDemoWorkspace, isAuthenticated, showToast } = useApp();
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const [scrolled, setScrolled] = useState(false);
+  const [demoLoading, setDemoLoading] = useState<'analyzer' | 'dashboard' | null>(null);
+
+  const handleEnterDemo = async (target: 'analyzer' | 'dashboard') => {
+    if (demoLoading) return;
+    setDemoLoading(target);
+    try {
+      await enterDemoWorkspace(target);
+    } finally {
+      setDemoLoading(null);
+    }
+  };
 
   // Interactive Bento states (clearly labeled illustrative previews — zero stored user data)
   const [highlightedQuote, setHighlightedQuote] = useState(true);
@@ -367,18 +381,41 @@ export function LandingScreen() {
                 className="mt-8 flex flex-col sm:flex-row sm:flex-wrap items-stretch sm:items-center gap-3"
               >
                 <MagneticButton
-                  onClick={() => requireAuthNavigate('analyzer')}
+                  onClick={() =>
+                    isAuthenticated
+                      ? navigate('analyzer')
+                      : void handleEnterDemo('analyzer')
+                  }
                   className="br-btn-liquid group w-full sm:w-auto inline-flex items-center justify-center gap-2 px-6 py-3.5 rounded-2xl bg-gradient-to-r from-navy via-primary-dark to-primary text-white text-sm font-semibold shadow-[var(--shadow-glow-teal)] whitespace-nowrap"
                 >
-                  <span>Analyze a Request</span>
+                  <span>
+                    {demoLoading === 'analyzer'
+                      ? 'Opening Workspace...'
+                      : isAuthenticated
+                        ? 'Analyze a Request'
+                        : 'Try BriefReady'}
+                  </span>
                   <ArrowRight className="w-4 h-4 shrink-0 transition-transform duration-200 group-hover:translate-x-1" />
                 </MagneticButton>
-                <a
-                  href="#how-it-works"
-                  className="w-full sm:w-auto inline-flex items-center justify-center gap-2 px-6 py-3.5 rounded-2xl bg-surface-card border border-outline text-navy text-sm font-semibold hover:border-primary/50 hover:bg-mint-tint/50 active:scale-[0.98] transition-all shadow-xs whitespace-nowrap"
-                >
-                  Explore How It Works
-                </a>
+                {isAuthenticated ? (
+                  <button
+                    type="button"
+                    onClick={() => navigate('dashboard')}
+                    className="w-full sm:w-auto inline-flex items-center justify-center gap-2 px-6 py-3.5 rounded-2xl bg-surface-card border border-outline text-navy text-sm font-semibold hover:border-primary/50 hover:bg-mint-tint/50 active:scale-[0.98] transition-all shadow-xs whitespace-nowrap cursor-pointer"
+                  >
+                    Open Workspace
+                  </button>
+                ) : (
+                  <button
+                    type="button"
+                    disabled={demoLoading !== null}
+                    onClick={() => void handleEnterDemo('dashboard')}
+                    className="w-full sm:w-auto inline-flex items-center justify-center gap-2 px-6 py-3.5 rounded-2xl bg-surface-card border border-outline text-navy text-sm font-semibold hover:border-primary/50 hover:bg-mint-tint/50 active:scale-[0.98] transition-all shadow-xs whitespace-nowrap cursor-pointer disabled:opacity-60"
+                  >
+                    <FlaskConical className="w-4 h-4 text-primary shrink-0" />
+                    {demoLoading === 'dashboard' ? 'Starting Demo...' : 'Open Demo Workspace'}
+                  </button>
+                )}
               </motion.div>
 
               <motion.p
@@ -387,7 +424,9 @@ export function LandingScreen() {
                 transition={{ duration: 0.5, delay: 0.72 }}
                 className="mt-4 text-xs text-on-surface-muted"
               >
-                Sign in to save evidence-backed briefs, talk with Clara, and run blind IntentTwin stakeholder reviews.
+                {isAuthenticated
+                  ? 'Your workspace is active. Jump right into analysis, scope diffs, acceptance tests, or dependency maps.'
+                  : 'Instant isolated judge demo via anonymous session — or sign in / create an account above to keep projects permanently.'}
               </motion.p>
             </div>
 
@@ -793,6 +832,53 @@ export function LandingScreen() {
           </StaggerGrid>
         </section>
 
+        {/* ROUND 3 PROJECT VALIDATION SHOWCASE */}
+        <section className="max-w-[1240px] mx-auto px-4 sm:px-6 pb-16">
+          <RevealOnScroll className="flex flex-col md:flex-row md:items-end justify-between gap-4 mb-8">
+            <div className="max-w-2xl">
+              <div className="text-xs font-display font-bold text-primary mb-2">
+                Round 3 · End-to-End Project Validation (Illustrative Overview)
+              </div>
+              <h2 className="font-display font-bold text-[clamp(1.6rem,2.8vw,2.2rem)] leading-tight tracking-tight text-navy">
+                From initial scope to change control, test readiness, and blocker maps.
+              </h2>
+            </div>
+            <span className="text-xs text-on-surface-muted">
+              Every module shares the same project and requirement IDs.
+            </span>
+          </RevealOnScroll>
+
+          <StaggerGrid className="grid md:grid-cols-3 gap-5">
+            <StaggerItem className="p-6 rounded-3xl bg-surface-card border border-outline shadow-[var(--shadow-soft)] hover:border-primary/40 transition-colors flex flex-col gap-3">
+              <div className="w-10 h-10 rounded-xl bg-mint-soft text-primary flex items-center justify-center">
+                <GitBranch className="w-5 h-5" />
+              </div>
+              <h3 className="font-display font-bold text-lg text-navy">Scope Intelligence &amp; Versions</h3>
+              <p className="text-sm text-on-surface-muted leading-relaxed">
+                Compare follow-up client messages in Additional or Replacement mode, spot contradictions like payment reversals, approve partial changes, and preserve immutable version snapshots.
+              </p>
+            </StaggerItem>
+            <StaggerItem className="p-6 rounded-3xl bg-surface-card border border-outline shadow-[var(--shadow-soft)] hover:border-primary/40 transition-colors flex flex-col gap-3">
+              <div className="w-10 h-10 rounded-xl bg-confirmed-bg text-confirmed flex items-center justify-center">
+                <ClipboardCheck className="w-5 h-5" />
+              </div>
+              <h3 className="font-display font-bold text-lg text-navy">Acceptance &amp; Testing</h3>
+              <p className="text-sm text-on-surface-muted leading-relaxed">
+                Generate Given–When–Then criteria from confirmed requirements, create traceable test cases starting at Not Run, track exact coverage/pass rates, and export CSV or print reports.
+              </p>
+            </StaggerItem>
+            <StaggerItem className="p-6 rounded-3xl bg-surface-card border border-outline shadow-[var(--shadow-soft)] hover:border-primary/40 transition-colors flex flex-col gap-3">
+              <div className="w-10 h-10 rounded-xl bg-sky-soft text-information flex items-center justify-center">
+                <Workflow className="w-5 h-5" />
+              </div>
+              <h3 className="font-display font-bold text-lg text-navy">Dependency Map &amp; Blockers</h3>
+              <p className="text-sm text-on-surface-muted leading-relaxed">
+                Visualize interactive requirement links with cycle detection, direct vs. indirect blockers, unconfirmed AI suggestions in dashed purple, and an accessible mobile list view.
+              </p>
+            </StaggerItem>
+          </StaggerGrid>
+        </section>
+
         {/* Bottom CTA */}
         <section className="max-w-[1240px] mx-auto px-4 sm:px-6 pb-20">
           <RevealOnScroll>
@@ -808,10 +894,14 @@ export function LandingScreen() {
               </div>
               <div className="flex flex-wrap gap-3 shrink-0">
                 <AnimatedButton
-                  onClick={() => requireAuthNavigate('analyzer')}
+                  onClick={() =>
+                    isAuthenticated
+                      ? navigate('analyzer')
+                      : void handleEnterDemo('analyzer')
+                  }
                   className="px-6 py-3.5 rounded-2xl text-sm"
                 >
-                  <span>Analyze a Request</span>
+                  <span>{isAuthenticated ? 'Analyze a Request' : 'Try BriefReady'}</span>
                   <ArrowRight className="w-4 h-4" />
                 </AnimatedButton>
               </div>

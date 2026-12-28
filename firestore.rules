@@ -121,7 +121,7 @@ service cloud.firestore {
 
     function isValidProject(data, projectId) {
       return data.keys().hasAll(['id', 'ownerId', 'name', 'type', 'senderName', 'clientEmail', 'clientMessage', 'status', 'memberUids', 'createdAt', 'updatedAt'])
-        && data.keys().hasOnly(['id', 'ownerId', 'name', 'type', 'senderName', 'clientEmail', 'clientMessage', 'status', 'analysisStatus', 'lastErrorCode', 'memberUids', 'createdAt', 'updatedAt'])
+        && data.keys().hasOnly(['id', 'ownerId', 'name', 'type', 'senderName', 'clientEmail', 'clientMessage', 'status', 'analysisStatus', 'lastErrorCode', 'memberUids', 'currentVersion', 'isDemo', 'createdAt', 'updatedAt'])
         && data.id == projectId
         && isValidId(data.ownerId)
         && isValidStr(data.name, 1, 180)
@@ -132,6 +132,8 @@ service cloud.firestore {
         && data.status in ['Conflict Detected', 'In Review', 'Brief Ready']
         && (!('analysisStatus' in data) || data.analysisStatus in ['draft', 'analyzing', 'completed', 'failed'])
         && (!('lastErrorCode' in data) || isValidStr(data.lastErrorCode, 0, 64))
+        && (!('currentVersion' in data) || (data.currentVersion is number && data.currentVersion >= 1))
+        && (!('isDemo' in data) || data.isDemo is bool)
         && isBoundedStringList(data.memberUids, 20)
         && data.memberUids.size() >= 1
         && data.ownerId in data.memberUids
@@ -172,7 +174,7 @@ service cloud.firestore {
 
     function isValidRequirement(data, projectId, reqId) {
       return data.keys().hasAll(['id', 'projectId', 'ownerId', 'title', 'classification', 'category', 'quote', 'evidenceContext', 'explanation', 'needsReview', 'sortOrder', 'createdAt', 'updatedAt'])
-        && data.keys().hasOnly(['id', 'projectId', 'ownerId', 'title', 'classification', 'category', 'quote', 'evidenceContext', 'explanation', 'needsReview', 'sortOrder', 'createdAt', 'updatedAt'])
+        && data.keys().hasOnly(['id', 'projectId', 'ownerId', 'title', 'classification', 'category', 'quote', 'evidenceContext', 'explanation', 'needsReview', 'sortOrder', 'sourceStart', 'sourceEnd', 'origin', 'domainCategory', 'createdAt', 'updatedAt'])
         && data.id == reqId
         && data.projectId == projectId
         && isValidId(data.ownerId)
@@ -184,6 +186,10 @@ service cloud.firestore {
         && isValidStr(data.explanation, 0, 1500)
         && data.needsReview is bool
         && data.sortOrder is number
+        && (!('sourceStart' in data) || (data.sourceStart is number && data.sourceStart >= 0))
+        && (!('sourceEnd' in data) || (data.sourceEnd is number && data.sourceEnd >= 0))
+        && (!('origin' in data) || data.origin in ['ai', 'user', 'clarification', 'scope-change'])
+        && (!('domainCategory' in data) || isValidStr(data.domainCategory, 0, 80))
         && data.createdAt is timestamp
         && data.updatedAt is timestamp;
     }
@@ -526,7 +532,7 @@ service cloud.firestore {
         && (
           // Action: Owner updates project details or members
           (existing().ownerId == request.auth.uid
-            && incoming().diff(existing()).affectedKeys().hasOnly(['name', 'type', 'senderName', 'clientEmail', 'clientMessage', 'status', 'analysisStatus', 'lastErrorCode', 'memberUids', 'updatedAt'])) ||
+            && incoming().diff(existing()).affectedKeys().hasOnly(['name', 'type', 'senderName', 'clientEmail', 'clientMessage', 'status', 'analysisStatus', 'lastErrorCode', 'memberUids', 'currentVersion', 'isDemo', 'updatedAt'])) ||
           // Action: Accepted stakeholder adds self to memberUids alongside member doc & consumed invite
           (incoming().diff(existing()).affectedKeys().hasOnly(['memberUids', 'updatedAt'])
             && request.auth.uid in incoming().memberUids
@@ -605,7 +611,7 @@ service cloud.firestore {
           && incoming().ownerId == existing().ownerId
           && incoming().createdAt == existing().createdAt
           && incoming().updatedAt == request.time
-          && incoming().diff(existing()).affectedKeys().hasOnly(['title', 'classification', 'category', 'quote', 'evidenceContext', 'explanation', 'needsReview', 'sortOrder', 'updatedAt']);
+          && incoming().diff(existing()).affectedKeys().hasOnly(['title', 'classification', 'category', 'quote', 'evidenceContext', 'explanation', 'needsReview', 'sortOrder', 'sourceStart', 'sourceEnd', 'origin', 'domainCategory', 'updatedAt']);
         allow delete: if isValidId(projectId) && isValidId(reqId) && isProjectOwner(projectId);
       }
 
@@ -863,6 +869,187 @@ service cloud.firestore {
           && incoming().updatedAt == request.time
           && incoming().diff(existing()).affectedKeys().hasOnly(['outdated', 'durationSec', 'cacheKey', 'narrationText', 'briefVersion', 'voiceId', 'voiceName', 'language', 'updatedAt']);
         allow delete: if isValidId(projectId) && isValidId(summaryId) && isProjectOwner(projectId);
+      }
+
+      // ─── Round 3: Scope Comparisons ────────────────────────────────────────
+      match /scope_comparisons/{compId} {
+        allow get: if isValidId(projectId) && isValidId(compId) && isProjectMember(projectId);
+        allow list: if isValidId(projectId) && isProjectMember(projectId);
+        allow create: if isValidId(projectId) && isValidId(compId)
+          && isProjectOwner(projectId)
+          && incoming().projectId == projectId
+          && incoming().ownerId == request.auth.uid
+          && incoming().id == compId
+          && incoming().mode in ['additional', 'replacement']
+          && incoming().status in ['draft', 'approved']
+          && isValidStr(incoming().newRequestText, 1, 10000)
+          && isValidStr(incoming().summary, 0, 1200)
+          && isBoundedMapList(incoming().changes, 60)
+          && incoming().createdAt == request.time
+          && incoming().updatedAt == request.time;
+        allow update: if isValidId(projectId) && isValidId(compId)
+          && isProjectOwner(projectId)
+          && incoming().id == existing().id
+          && incoming().projectId == existing().projectId
+          && incoming().ownerId == existing().ownerId
+          && incoming().createdAt == existing().createdAt
+          && incoming().mode in ['additional', 'replacement']
+          && incoming().status in ['draft', 'approved']
+          && isValidStr(incoming().newRequestText, 1, 10000)
+          && isValidStr(incoming().summary, 0, 1200)
+          && isBoundedMapList(incoming().changes, 60)
+          && incoming().updatedAt == request.time
+          && incoming().diff(existing()).affectedKeys().hasOnly(['mode', 'newRequestText', 'summary', 'changes', 'status', 'updatedAt']);
+        allow delete: if isValidId(projectId) && isValidId(compId) && isProjectOwner(projectId);
+      }
+
+      // ─── Round 3: Project Version History (Immutable Snapshots) ────────────
+      match /project_versions/{versionId} {
+        allow get: if isValidId(projectId) && isValidId(versionId) && isProjectMember(projectId);
+        allow list: if isValidId(projectId) && isProjectMember(projectId);
+        allow create: if isValidId(projectId) && isValidId(versionId)
+          && isProjectOwner(projectId)
+          && incoming().projectId == projectId
+          && incoming().ownerId == request.auth.uid
+          && incoming().id == versionId
+          && incoming().authorUid == request.auth.uid
+          && incoming().version is number
+          && incoming().version >= 1
+          && isValidStr(incoming().label, 1, 140)
+          && isValidStr(incoming().changeSummary, 0, 1200)
+          && isBoundedMapList(incoming().approvedRequirements, 120)
+          && isBoundedMapList(incoming().unresolvedDecisions, 100)
+          && isBoundedMapList(incoming().acceptedChanges, 60)
+          && isBoundedMapList(incoming().rejectedChanges, 60)
+          && incoming().createdAt == request.time;
+        allow update: if false;
+        allow delete: if isValidId(projectId) && isValidId(versionId) && isProjectOwner(projectId);
+      }
+
+      // ─── Round 3: Acceptance Criteria ──────────────────────────────────────
+      match /acceptance_criteria/{criterionId} {
+        allow get: if isValidId(projectId) && isValidId(criterionId) && isProjectMember(projectId);
+        allow list: if isValidId(projectId) && isProjectMember(projectId);
+        allow create: if isValidId(projectId) && isValidId(criterionId)
+          && isProjectOwner(projectId)
+          && incoming().id == criterionId
+          && incoming().projectId == projectId
+          && incoming().ownerId == request.auth.uid
+          && isValidStr(incoming().reqId, 1, 128)
+          && isValidStr(incoming().reqTitle, 1, 240)
+          && isValidStr(incoming().givenText, 1, 800)
+          && isValidStr(incoming().whenText, 1, 800)
+          && isValidStr(incoming().thenText, 1, 800)
+          && incoming().approvalStatus in ['proposed', 'approved', 'rejected', 'needs_review']
+          && incoming().verificationStatus in ['unverified', 'verified', 'failed']
+          && incoming().source in ['ai', 'user']
+          && incoming().createdAt == request.time
+          && incoming().updatedAt == request.time;
+        allow update: if isValidId(projectId) && isValidId(criterionId)
+          && isProjectOwner(projectId)
+          && incoming().id == existing().id
+          && incoming().projectId == existing().projectId
+          && incoming().ownerId == existing().ownerId
+          && incoming().createdAt == existing().createdAt
+          && isValidStr(incoming().reqTitle, 1, 240)
+          && isValidStr(incoming().givenText, 1, 800)
+          && isValidStr(incoming().whenText, 1, 800)
+          && isValidStr(incoming().thenText, 1, 800)
+          && incoming().approvalStatus in ['proposed', 'approved', 'rejected', 'needs_review']
+          && incoming().verificationStatus in ['unverified', 'verified', 'failed']
+          && incoming().updatedAt == request.time
+          && incoming().diff(existing()).affectedKeys().hasOnly(['reqId', 'reqTitle', 'givenText', 'whenText', 'thenText', 'evidenceQuote', 'approvalStatus', 'verificationStatus', 'assumptionsRequiringApproval', 'source', 'needsReview', 'updatedAt']);
+        allow delete: if isValidId(projectId) && isValidId(criterionId) && isProjectOwner(projectId);
+      }
+
+      // ─── Round 3: Test Cases ───────────────────────────────────────────────
+      match /test_cases/{testId} {
+        allow get: if isValidId(projectId) && isValidId(testId) && isProjectMember(projectId);
+        allow list: if isValidId(projectId) && isProjectMember(projectId);
+        allow create: if isValidId(projectId) && isValidId(testId)
+          && isProjectOwner(projectId)
+          && incoming().id == testId
+          && incoming().projectId == projectId
+          && incoming().ownerId == request.auth.uid
+          && isValidStr(incoming().reqId, 1, 128)
+          && isValidStr(incoming().title, 1, 240)
+          && incoming().priority in ['high', 'medium', 'low']
+          && incoming().status in ['Not Run', 'Passed', 'Failed', 'Blocked', 'Needs Review']
+          && incoming().source in ['ai', 'user']
+          && incoming().createdAt == request.time
+          && incoming().updatedAt == request.time;
+        allow update: if isValidId(projectId) && isValidId(testId)
+          && incoming().id == existing().id
+          && incoming().projectId == existing().projectId
+          && incoming().ownerId == existing().ownerId
+          && incoming().createdAt == existing().createdAt
+          && incoming().status in ['Not Run', 'Passed', 'Failed', 'Blocked', 'Needs Review']
+          && incoming().updatedAt == request.time
+          && (
+            (isProjectOwner(projectId)
+              && isValidStr(incoming().title, 1, 240)
+              && incoming().priority in ['high', 'medium', 'low']
+              && incoming().diff(existing()).affectedKeys().hasOnly(['reqId', 'reqTitle', 'criterionId', 'title', 'preconditions', 'steps', 'expectedResult', 'actualResult', 'priority', 'testType', 'status', 'testerNotes', 'needsReview', 'source', 'updatedAt'])) ||
+            (isProjectMember(projectId)
+              && isValidStr(incoming().actualResult, 0, 800)
+              && isValidStr(incoming().testerNotes, 0, 1000)
+              && incoming().diff(existing()).affectedKeys().hasOnly(['status', 'actualResult', 'testerNotes', 'needsReview', 'updatedAt']))
+          );
+        allow delete: if isValidId(projectId) && isValidId(testId) && isProjectOwner(projectId);
+      }
+
+      // ─── Round 3: Dependency Map Nodes & Edges ─────────────────────────────
+      match /dependency_nodes/{nodeId} {
+        allow get: if isValidId(projectId) && isValidId(nodeId) && isProjectMember(projectId);
+        allow list: if isValidId(projectId) && isProjectMember(projectId);
+        allow create, update: if isValidId(projectId) && isValidId(nodeId)
+          && isProjectOwner(projectId)
+          && incoming().id == nodeId
+          && incoming().projectId == projectId
+          && incoming().ownerId == request.auth.uid
+          && isValidStr(incoming().label, 1, 140)
+          && isValidStr(incoming().description, 0, 800)
+          && incoming().nodeType in ['project', 'requirement', 'deliverable', 'decision', 'missing_info', 'integration', 'test_case']
+          && incoming().status in ['confirmed', 'unclear', 'missing', 'blocked', 'proposed', 'excluded']
+          && incoming().x is number
+          && incoming().y is number
+          && incoming().updatedAt == request.time;
+        allow delete: if isValidId(projectId) && isValidId(nodeId) && isProjectOwner(projectId);
+      }
+
+      match /dependency_edges/{edgeId} {
+        allow get: if isValidId(projectId) && isValidId(edgeId) && isProjectMember(projectId);
+        allow list: if isValidId(projectId) && isProjectMember(projectId);
+        allow create, update: if isValidId(projectId) && isValidId(edgeId)
+          && isProjectOwner(projectId)
+          && incoming().id == edgeId
+          && incoming().projectId == projectId
+          && incoming().ownerId == request.auth.uid
+          && isValidStr(incoming().sourceId, 1, 128)
+          && isValidStr(incoming().targetId, 1, 128)
+          && incoming().sourceId != incoming().targetId
+          && incoming().edgeType in ['requires', 'depends_on', 'affects', 'conflicts_with', 'blocks']
+          && incoming().origin in ['deterministic', 'ai-suggested', 'user']
+          && incoming().confirmed is bool
+          && incoming().updatedAt == request.time;
+        allow delete: if isValidId(projectId) && isValidId(edgeId) && isProjectOwner(projectId);
+      }
+
+      // ─── Round 3: Activity History (Append-Only) ───────────────────────────
+      match /activity_history/{activityId} {
+        allow get: if isValidId(projectId) && isValidId(activityId) && isProjectMember(projectId);
+        allow list: if isValidId(projectId) && isProjectMember(projectId);
+        allow create: if isValidId(projectId) && isValidId(activityId)
+          && isProjectMember(projectId)
+          && incoming().id == activityId
+          && incoming().projectId == projectId
+          && incoming().actorUid == request.auth.uid
+          && isValidStr(incoming().action, 1, 160)
+          && isValidStr(incoming().details, 0, 600)
+          && incoming().module in ['analyzer', 'requirements', 'clarification', 'intenttwin', 'scope', 'testing', 'dependency', 'brief', 'demo']
+          && incoming().createdAt == request.time;
+        allow update: if false;
+        allow delete: if isValidId(projectId) && isValidId(activityId) && isProjectOwner(projectId);
       }
     }
 

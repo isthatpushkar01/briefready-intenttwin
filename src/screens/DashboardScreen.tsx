@@ -25,6 +25,9 @@ import {
   RefreshCw,
   Check,
   X,
+  GitBranch,
+  ClipboardCheck,
+  Workflow,
 } from 'lucide-react';
 import { WorkspaceLayout } from '../components/WorkspaceLayout';
 import {
@@ -50,6 +53,7 @@ export function DashboardScreen() {
     renameProject,
     deleteProject,
     showToast,
+    isDemoSession,
   } = useApp();
   const [statusFilter, setStatusFilter] = useState<'all' | ProjectStatus>('all');
   const [searchQuery, setSearchQuery] = useState('');
@@ -172,13 +176,13 @@ export function DashboardScreen() {
         <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4">
           <div>
             <div className="text-xs font-semibold text-primary mb-1">
-              Workspace Overview
+              Workspace Overview {isDemoSession ? '· Isolated Demo Session' : ''}
             </div>
             <h1 className="font-display font-extrabold text-[clamp(1.6rem,3vw,2.1rem)] text-navy tracking-tight">
               Good to see you, {firstName}
             </h1>
             <p className="mt-1 text-sm text-on-surface-muted">
-              Track requirement clarity, resolve IntentTwin decisions, and manage your saved project briefs.
+              Track requirement confirmation rates, open decisions, scope versions, test progress, and blockers.
             </p>
           </div>
           <ActionButton
@@ -262,12 +266,17 @@ export function DashboardScreen() {
               </div>
             </div>
             <div>
-              <div className="text-xs font-display font-bold text-navy">Avg. Readiness</div>
+              <div className="text-xs font-display font-bold text-navy">Confirmation Rate</div>
               <p className="text-[11px] text-on-surface-muted mt-1 leading-relaxed">
                 {metrics.avgReadiness !== null
-                  ? `Across ${metrics.assessedCount} assessed project${metrics.assessedCount === 1 ? '' : 's'}`
-                  : 'Not assessed yet'}
+                  ? `Confirmed / (Confirmed + Unclear + Missing) across ${metrics.assessedCount} project${metrics.assessedCount === 1 ? '' : 's'}.`
+                  : 'Not yet available — analyze a request first.'}
               </p>
+              {metrics.unresolved > 0 && (
+                <p className="text-[11px] text-unclear font-semibold mt-1">
+                  {metrics.unresolved} open decision{metrics.unresolved === 1 ? '' : 's'} remain
+                </p>
+              )}
             </div>
           </motion.div>
 
@@ -616,10 +625,43 @@ export function DashboardScreen() {
                 </button>
                 <button
                   type="button"
+                  onClick={() => navigate('scope-intelligence')}
+                  className="p-3.5 rounded-xl bg-surface border border-outline hover:border-primary/40 transition-colors text-left flex items-center gap-3 cursor-pointer"
+                >
+                  <GitBranch className="w-5 h-5 text-primary shrink-0" />
+                  <div>
+                    <div className="text-sm font-semibold text-navy">Scope Intelligence</div>
+                    <div className="text-xs text-on-surface-muted">Diff changes &amp; version history</div>
+                  </div>
+                </button>
+                <button
+                  type="button"
+                  onClick={() => navigate('acceptance-testing')}
+                  className="p-3.5 rounded-xl bg-surface border border-outline hover:border-primary/40 transition-colors text-left flex items-center gap-3 cursor-pointer"
+                >
+                  <ClipboardCheck className="w-5 h-5 text-confirmed shrink-0" />
+                  <div>
+                    <div className="text-sm font-semibold text-navy">Acceptance &amp; Testing</div>
+                    <div className="text-xs text-on-surface-muted">Given–When–Then &amp; test tracker</div>
+                  </div>
+                </button>
+                <button
+                  type="button"
+                  onClick={() => navigate('dependency-map')}
+                  className="p-3.5 rounded-xl bg-surface border border-outline hover:border-primary/40 transition-colors text-left flex items-center gap-3 cursor-pointer"
+                >
+                  <Workflow className="w-5 h-5 text-information shrink-0" />
+                  <div>
+                    <div className="text-sm font-semibold text-navy">Dependency Map</div>
+                    <div className="text-xs text-on-surface-muted">Blockers, cycles &amp; impact graph</div>
+                  </div>
+                </button>
+                <button
+                  type="button"
                   onClick={() => navigate('requirement-map')}
                   className="p-3.5 rounded-xl bg-surface border border-outline hover:border-primary/40 transition-colors text-left flex items-center gap-3 cursor-pointer"
                 >
-                  <Network className="w-5 h-5 text-information shrink-0" />
+                  <Network className="w-5 h-5 text-navy shrink-0" />
                   <div>
                     <div className="text-sm font-semibold text-navy">Requirement Map</div>
                     <div className="text-xs text-on-surface-muted">Explore connected project graph</div>

@@ -396,6 +396,14 @@ export async function hydrateProject(
         explanation: String(r.explanation || ''),
         needsReview: Boolean(r.needsReview),
         sortOrder: Number(r.sortOrder ?? 0),
+        ...(typeof r.sourceStart === 'number' ? { sourceStart: r.sourceStart } : {}),
+        ...(typeof r.sourceEnd === 'number' ? { sourceEnd: r.sourceEnd } : {}),
+        ...(r.origin === 'ai' || r.origin === 'user' || r.origin === 'clarification' || r.origin === 'scope-change'
+          ? { origin: r.origin }
+          : {}),
+        ...(typeof r.domainCategory === 'string' && r.domainCategory
+          ? { domainCategory: r.domainCategory }
+          : {}),
       };
     })
     .sort((a, b) => (a.sortOrder ?? 0) - (b.sortOrder ?? 0));
@@ -592,6 +600,8 @@ export async function hydrateProject(
     briefVersion: briefSnap.exists() ? Number(briefSnap.data().version || 1) : 1,
     briefUpdatedAt: briefSnap.exists() ? toMs(briefSnap.data().updatedAt) : updatedAt,
     deliverables,
+    currentVersion: Number(data.currentVersion || 1),
+    isDemo: Boolean(data.isDemo),
   };
 }
 
@@ -605,6 +615,7 @@ export async function createDraftProject(
     clientEmail?: string;
     clientMessage: string;
     analysisStatus?: AnalysisStatus;
+    isDemo?: boolean;
   }
 ): Promise<string> {
   const projectId = generateSafeId('proj');
@@ -622,6 +633,8 @@ export async function createDraftProject(
     analysisStatus: input.analysisStatus || 'analyzing',
     lastErrorCode: '',
     memberUids: [ownerUid],
+    currentVersion: 1,
+    isDemo: Boolean(input.isDemo),
     createdAt: serverTimestamp(),
     updatedAt: serverTimestamp(),
   });
@@ -733,7 +746,7 @@ export async function saveProjectAnalysisResults(
     targetReqIds.add(reqId);
     const classification = safeClassification(r.classification);
     const ref = doc(db, 'projects', projectId, 'requirements', reqId);
-    const mutable = {
+    const mutable: Record<string, unknown> = {
       title: clampStr(r.title, 240, `Requirement ${idx + 1}`),
       classification,
       category: safeCategory(r.category),
@@ -744,6 +757,18 @@ export async function saveProjectAnalysisResults(
       sortOrder: idx,
       updatedAt: serverTimestamp(),
     };
+    if (classification !== 'missing' && typeof r.sourceStart === 'number' && Number.isFinite(r.sourceStart) && r.sourceStart >= 0) {
+      mutable.sourceStart = Math.round(r.sourceStart);
+    }
+    if (classification !== 'missing' && typeof r.sourceEnd === 'number' && Number.isFinite(r.sourceEnd) && r.sourceEnd >= 0) {
+      mutable.sourceEnd = Math.round(r.sourceEnd);
+    }
+    if (r.origin === 'ai' || r.origin === 'user' || r.origin === 'clarification' || r.origin === 'scope-change') {
+      mutable.origin = r.origin;
+    }
+    if (typeof r.domainCategory === 'string' && r.domainCategory.trim()) {
+      mutable.domainCategory = clampStr(r.domainCategory, 80);
+    }
     if (existingReqIds.has(reqId)) {
       batch.update(ref, mutable);
     } else {
@@ -928,6 +953,7 @@ export async function createFullProject(
     clarifications: ClarificationQuestion[];
     scenarios: IntentScenario[];
     briefSections: BriefSection[];
+    isDemo?: boolean;
   }
 ): Promise<string> {
   const projectId = generateSafeId('proj');
@@ -945,6 +971,8 @@ export async function createFullProject(
     analysisStatus: 'completed',
     lastErrorCode: '',
     memberUids: [ownerUid],
+    currentVersion: 1,
+    isDemo: Boolean(draft.isDemo),
     createdAt: serverTimestamp(),
     updatedAt: serverTimestamp(),
   });
@@ -961,7 +989,7 @@ export async function createFullProject(
   draft.requirements.slice(0, 60).forEach((r, idx) => {
     const reqId = `req-${idx}`;
     const classification = safeClassification(r.classification);
-    batch.set(doc(db, 'projects', projectId, 'requirements', reqId), {
+    const payload: Record<string, unknown> = {
       id: reqId,
       projectId,
       ownerId: ownerUid,
@@ -975,7 +1003,20 @@ export async function createFullProject(
       sortOrder: idx,
       createdAt: serverTimestamp(),
       updatedAt: serverTimestamp(),
-    });
+    };
+    if (classification !== 'missing' && typeof r.sourceStart === 'number' && Number.isFinite(r.sourceStart) && r.sourceStart >= 0) {
+      payload.sourceStart = Math.round(r.sourceStart);
+    }
+    if (classification !== 'missing' && typeof r.sourceEnd === 'number' && Number.isFinite(r.sourceEnd) && r.sourceEnd >= 0) {
+      payload.sourceEnd = Math.round(r.sourceEnd);
+    }
+    if (r.origin === 'ai' || r.origin === 'user' || r.origin === 'clarification' || r.origin === 'scope-change') {
+      payload.origin = r.origin;
+    }
+    if (typeof r.domainCategory === 'string' && r.domainCategory.trim()) {
+      payload.domainCategory = clampStr(r.domainCategory, 80);
+    }
+    batch.set(doc(db, 'projects', projectId, 'requirements', reqId), payload);
   });
 
   draft.clarifications.slice(0, 60).forEach((q, idx) => {
@@ -1100,6 +1141,14 @@ export async function deleteProjectTree(projectId: string): Promise<void> {
       'briefs',
       'brief_versions',
       'deliverables',
+      'audio_summaries',
+      'scope_comparisons',
+      'project_versions',
+      'acceptance_criteria',
+      'test_cases',
+      'dependency_nodes',
+      'dependency_edges',
+      'activity_history',
       'members',
     ];
     for (const sub of subcollections) {
@@ -1138,6 +1187,19 @@ export async function upsertRequirement(
   isNew: boolean
 ): Promise<void> {
   const path = `projects/${projectId}/requirements/${req.id}`;
+  const optionalMeta: Record<string, unknown> = {};
+  if (req.classification !== 'missing' && typeof req.sourceStart === 'number' && Number.isFinite(req.sourceStart) && req.sourceStart >= 0) {
+    optionalMeta.sourceStart = Math.round(req.sourceStart);
+  }
+  if (req.classification !== 'missing' && typeof req.sourceEnd === 'number' && Number.isFinite(req.sourceEnd) && req.sourceEnd >= 0) {
+    optionalMeta.sourceEnd = Math.round(req.sourceEnd);
+  }
+  if (req.origin === 'ai' || req.origin === 'user' || req.origin === 'clarification' || req.origin === 'scope-change') {
+    optionalMeta.origin = req.origin;
+  }
+  if (typeof req.domainCategory === 'string' && req.domainCategory.trim()) {
+    optionalMeta.domainCategory = clampStr(req.domainCategory, 80);
+  }
   try {
     if (isNew) {
       await setDoc(doc(db, 'projects', projectId, 'requirements', req.id), {
@@ -1152,6 +1214,7 @@ export async function upsertRequirement(
         explanation: clampStr(req.explanation, 1500),
         needsReview: Boolean(req.needsReview),
         sortOrder: req.sortOrder ?? 99,
+        ...optionalMeta,
         createdAt: serverTimestamp(),
         updatedAt: serverTimestamp(),
       });
@@ -1164,6 +1227,7 @@ export async function upsertRequirement(
         evidenceContext: clampStr(req.evidenceContext, 600),
         explanation: clampStr(req.explanation, 1500),
         needsReview: Boolean(req.needsReview),
+        ...optionalMeta,
         updatedAt: serverTimestamp(),
       });
     }

@@ -71,6 +71,15 @@ const InviteAcceptScreen = lazy(() =>
 const SettingsScreen = lazy(() =>
   import('./screens/SettingsScreen').then((m) => ({ default: m.SettingsScreen }))
 );
+const ScopeIntelligenceScreen = lazy(() =>
+  import('./screens/ScopeIntelligenceScreen').then((m) => ({ default: m.ScopeIntelligenceScreen }))
+);
+const AcceptanceTestingScreen = lazy(() =>
+  import('./screens/AcceptanceTestingScreen').then((m) => ({ default: m.AcceptanceTestingScreen }))
+);
+const DependencyMapScreen = lazy(() =>
+  import('./screens/DependencyMapScreen').then((m) => ({ default: m.DependencyMapScreen }))
+);
 
 function ScreenFallback() {
   return (
@@ -144,6 +153,12 @@ function AppRouter() {
         return <InviteAcceptScreen />;
       case 'settings':
         return <SettingsScreen />;
+      case 'scope-intelligence':
+        return <ScopeIntelligenceScreen />;
+      case 'acceptance-testing':
+        return <AcceptanceTestingScreen />;
+      case 'dependency-map':
+        return <DependencyMapScreen />;
       default:
         return <LandingScreen />;
     }

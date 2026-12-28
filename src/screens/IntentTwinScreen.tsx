@@ -18,6 +18,8 @@ import {
   FilePlus2,
   Loader2,
   Volume2,
+  FlaskConical,
+  RotateCcw,
 } from 'lucide-react';
 import { WorkspaceLayout } from '../components/WorkspaceLayout';
 import { ActionButton, EASE_OUT_EXPO, EmptyStateIllustration } from '../components/MotionPrimitives';
@@ -82,6 +84,12 @@ export function IntentTwinScreen() {
   const [inviteRole, setInviteRole] = useState<'client' | 'developer'>('client');
   const [inviteEmail, setInviteEmail] = useState('');
   const [creatingInvite, setCreatingInvite] = useState(false);
+
+  // Clearly labelled single-user Guided Judge Role Simulation (local only — never writes fake stakeholder submissions)
+  const [simulationMode, setSimulationMode] = useState(false);
+  const [simClientChoice, setSimClientChoice] = useState<string | null>(null);
+  const [simDevChoice, setSimDevChoice] = useState<string | null>(null);
+  const [simResolved, setSimResolved] = useState(false);
 
   useEffect(() => {
     if (!activeProject) return;
@@ -244,6 +252,23 @@ export function IntentTwinScreen() {
       breadcrumb="IntentTwin Alignment"
       headerRight={
         <div className="flex items-center gap-2">
+          <button
+            type="button"
+            onClick={() => {
+              setSimulationMode((v) => !v);
+              setSimClientChoice(null);
+              setSimDevChoice(null);
+              setSimResolved(false);
+            }}
+            className={`inline-flex items-center gap-1.5 px-3 py-2 rounded-xl border text-xs font-semibold transition-colors cursor-pointer whitespace-nowrap ${
+              simulationMode
+                ? 'border-sky-accent bg-sky-soft text-navy'
+                : 'border-outline bg-surface-card text-navy hover:border-primary/40'
+            }`}
+          >
+            <FlaskConical className="w-3.5 h-3.5 text-primary" />
+            {simulationMode ? 'Exit Simulation' : 'Judge Simulation'}
+          </button>
           {isOwner && (
             <button
               type="button"
@@ -562,6 +587,114 @@ export function IntentTwinScreen() {
               {scenario.quote && <p className="text-sm text-on-surface-muted italic mb-3">“{scenario.quote}”</p>}
               <h2 className="font-display font-bold text-lg sm:text-xl text-navy">{scenario.question}</h2>
             </div>
+
+            {simulationMode && (
+              <div className="p-6 rounded-3xl bg-sky-soft/45 border-2 border-sky-accent/50 shadow-[var(--shadow-soft)] flex flex-col gap-4">
+                <div className="flex flex-wrap items-start justify-between gap-3">
+                  <div>
+                    <div className="inline-flex items-center gap-1.5 text-[11px] font-bold uppercase tracking-wider text-primary mb-1">
+                      <FlaskConical className="w-3.5 h-3.5" />
+                      Simulated Judge Demo — not independent stakeholder submissions
+                    </div>
+                    <h3 className="font-display font-bold text-base text-navy">
+                      Guided Dual-Role Walkthrough (Local Preview)
+                    </h3>
+                    <p className="text-xs text-on-surface-muted mt-0.5">
+                      Pick a Client expectation and a Developer expectation below to preview IntentTwin conflict detection without bypassing sealed Firestore rules.
+                    </p>
+                  </div>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setSimClientChoice(null);
+                      setSimDevChoice(null);
+                      setSimResolved(false);
+                    }}
+                    className="inline-flex items-center gap-1 px-3 py-1.5 rounded-lg border border-outline bg-surface-card text-xs font-semibold text-navy hover:bg-surface-subtle cursor-pointer"
+                  >
+                    <RotateCcw className="w-3.5 h-3.5" />
+                    Reset Preview
+                  </button>
+                </div>
+
+                <div className="grid md:grid-cols-2 gap-4">
+                  <div className="p-4 rounded-2xl bg-surface-card border border-outline flex flex-col gap-2">
+                    <div className="text-xs font-bold text-primary">Step 1 · Simulated Client Choice</div>
+                    {scenario.options.map((opt) => (
+                      <button
+                        key={`sim-c-${opt.id}`}
+                        type="button"
+                        onClick={() => {
+                          setSimClientChoice(opt.id);
+                          setSimResolved(false);
+                        }}
+                        className={`p-3 rounded-xl border text-left text-xs transition-all cursor-pointer ${
+                          simClientChoice === opt.id
+                            ? 'bg-mint-soft border-primary font-semibold text-navy'
+                            : 'bg-surface border-outline hover:border-primary/40 text-on-surface'
+                        }`}
+                      >
+                        {opt.label}
+                      </button>
+                    ))}
+                  </div>
+                  <div className="p-4 rounded-2xl bg-surface-card border border-outline flex flex-col gap-2">
+                    <div className="text-xs font-bold text-information">Step 2 · Simulated Developer Choice</div>
+                    {scenario.options.map((opt) => (
+                      <button
+                        key={`sim-d-${opt.id}`}
+                        type="button"
+                        onClick={() => {
+                          setSimDevChoice(opt.id);
+                          setSimResolved(false);
+                        }}
+                        className={`p-3 rounded-xl border text-left text-xs transition-all cursor-pointer ${
+                          simDevChoice === opt.id
+                            ? 'bg-sky-soft border-information font-semibold text-navy'
+                            : 'bg-surface border-outline hover:border-information/40 text-on-surface'
+                        }`}
+                      >
+                        {opt.label}
+                      </button>
+                    ))}
+                  </div>
+                </div>
+
+                {simClientChoice && simDevChoice && (
+                  <div
+                    className={`p-4 rounded-2xl border flex flex-wrap items-center justify-between gap-3 ${
+                      simResolved || simClientChoice === simDevChoice
+                        ? 'bg-confirmed-bg/60 border-confirmed/40'
+                        : 'bg-unclear-bg/60 border-unclear/40'
+                    }`}
+                  >
+                    <div className="text-xs text-navy">
+                      {simResolved ? (
+                        <strong className="text-confirmed">Simulated Conflict Marked Resolved</strong>
+                      ) : simClientChoice === simDevChoice ? (
+                        <strong className="text-confirmed">Simulated Perspectives Aligned</strong>
+                      ) : (
+                        <strong className="text-unclear">
+                          Simulated Conflict Detected — Client and Developer selected different scope options.
+                        </strong>
+                      )}
+                      <div className="text-[11px] text-on-surface-muted mt-0.5">
+                        Scope implication: {scenario.scopeImplications}
+                      </div>
+                    </div>
+                    {simClientChoice !== simDevChoice && !simResolved && (
+                      <button
+                        type="button"
+                        onClick={() => setSimResolved(true)}
+                        className="px-3.5 py-1.5 rounded-xl bg-navy text-white text-xs font-semibold hover:bg-primary cursor-pointer"
+                      >
+                        Preview Resolution
+                      </button>
+                    )}
+                  </div>
+                )}
+              </div>
+            )}
 
             {scenario.revealed ? (
               /* Revealed Comparison Stage */

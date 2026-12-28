@@ -20,7 +20,10 @@ export type RouteId =
   | 'notifications'
   | 'help'
   | 'invite'
-  | 'settings';
+  | 'settings'
+  | 'scope-intelligence'
+  | 'acceptance-testing'
+  | 'dependency-map';
 
 export type ProjectType =
   | 'Website Development'
@@ -54,6 +57,10 @@ export interface RequirementItem {
   explanation: string;
   needsReview?: boolean;
   sortOrder?: number;
+  sourceStart?: number;
+  sourceEnd?: number;
+  origin?: 'ai' | 'user' | 'clarification' | 'scope-change';
+  domainCategory?: string;
 }
 
 export type ClarificationPriority = 'high' | 'medium' | 'low';
@@ -262,6 +269,8 @@ export interface ProjectRecord {
   briefVersion: number;
   briefUpdatedAt?: number;
   deliverables: BriefChecklistItem[];
+  currentVersion?: number;
+  isDemo?: boolean;
 }
 
 export type UserRole =
@@ -282,6 +291,7 @@ export interface UserProfile {
   emailVerified: boolean;
   providerIds: string[];
   onboardingCompleted: boolean;
+  isAnonymous?: boolean;
   notifications: {
     conflictAlerts: boolean;
     clarificationResponses: boolean;
@@ -452,5 +462,232 @@ export interface VoiceHealthStatus {
   sttProvider: 'gemini' | 'elevenlabs' | 'browser-only' | 'none';
   ttsDefaultProvider: 'browser' | 'elevenlabs';
 }
+
+// ─── Round 3: Scope Intelligence & Version History ───────────────────────────
+
+export type ScopeComparisonMode = 'additional' | 'replacement';
+
+export type ScopeChangeType =
+  | 'added'
+  | 'modified'
+  | 'removed'
+  | 'unchanged'
+  | 'conflict'
+  | 'needs_clarification';
+
+export type ScopeImpactLevel = 'Low' | 'Medium' | 'High' | 'Requires assessment';
+
+export type ScopeDecisionStatus = 'pending' | 'accepted' | 'rejected' | 'clarification_requested';
+
+export interface ScopeChangeItem {
+  id: string;
+  originalReqId?: string;
+  originalTitle: string;
+  updatedTitle: string;
+  originalClassification?: RequirementClassification;
+  proposedClassification: RequirementClassification;
+  category: RequirementCategory;
+  changeType: ScopeChangeType;
+  evidenceQuote: string;
+  affectedDeliverables: string[];
+  relatedRequirements: string[];
+  implementationImpact: string;
+  dependencies: string[];
+  risks: string[];
+  suggestedQuestion: string;
+  impactLevel: ScopeImpactLevel;
+  impactReasoning: string;
+  userEstimate?: string;
+  decision: ScopeDecisionStatus;
+  source: 'deterministic' | 'ai-semantic' | 'user';
+}
+
+export interface ScopeComparisonRecord {
+  id: string;
+  projectId: string;
+  ownerId: string;
+  baseVersion: number;
+  mode: ScopeComparisonMode;
+  newRequestText: string;
+  summary: string;
+  changes: ScopeChangeItem[];
+  status: 'draft' | 'approved';
+  createdAt: number;
+  updatedAt: number;
+}
+
+export interface ProjectVersionRecord {
+  id: string;
+  projectId: string;
+  ownerId: string;
+  version: number;
+  previousVersionId: string;
+  label: string;
+  changeSummary: string;
+  authorUid: string;
+  authorName: string;
+  approvedRequirements: RequirementItem[];
+  unresolvedDecisions: ClarificationQuestion[];
+  acceptedChanges: ScopeChangeItem[];
+  rejectedChanges: ScopeChangeItem[];
+  comparisonMode?: ScopeComparisonMode;
+  restoredFromVersion?: number;
+  createdAt: number;
+}
+
+// ─── Round 3: Acceptance Criteria & Test Cases ───────────────────────────────
+
+export type CriterionApprovalStatus = 'proposed' | 'approved' | 'rejected' | 'needs_review';
+
+export interface AcceptanceCriterionRecord {
+  id: string;
+  projectId: string;
+  ownerId: string;
+  reqId: string;
+  reqTitle: string;
+  givenText: string;
+  whenText: string;
+  thenText: string;
+  evidenceQuote: string;
+  approvalStatus: CriterionApprovalStatus;
+  verificationStatus: 'unverified' | 'verified' | 'failed';
+  assumptionsRequiringApproval: string;
+  source: 'ai' | 'user';
+  needsReview: boolean;
+  createdAt: number;
+  updatedAt: number;
+}
+
+export type TestCaseType =
+  | 'functional'
+  | 'negative'
+  | 'boundary'
+  | 'validation'
+  | 'error_handling'
+  | 'duplicate_action'
+  | 'accessibility';
+
+export type TestExecutionStatus = 'Not Run' | 'Passed' | 'Failed' | 'Blocked' | 'Needs Review';
+
+export type TestPriority = 'high' | 'medium' | 'low';
+
+export interface TestCaseRecord {
+  id: string;
+  projectId: string;
+  ownerId: string;
+  reqId: string;
+  reqTitle: string;
+  criterionId: string;
+  title: string;
+  preconditions: string;
+  steps: string[];
+  expectedResult: string;
+  actualResult: string;
+  priority: TestPriority;
+  testType: TestCaseType;
+  status: TestExecutionStatus;
+  testerNotes: string;
+  needsReview: boolean;
+  source: 'ai' | 'user';
+  createdAt: number;
+  updatedAt: number;
+}
+
+export interface TestingProgressMetrics {
+  totalConfirmedRequirements: number;
+  approvedCriteriaCount: number;
+  requirementsWithApprovedCriteria: number;
+  totalTestCases: number;
+  passedCount: number;
+  failedCount: number;
+  blockedCount: number;
+  needsReviewCount: number;
+  notRunCount: number;
+  requirementCoveragePct: number | null;
+  testExecutionProgressPct: number | null;
+  testPassRatePct: number | null;
+}
+
+// ─── Round 3: Requirement Dependency Map & Blockers ──────────────────────────
+
+export type DependencyNodeType =
+  | 'project'
+  | 'requirement'
+  | 'deliverable'
+  | 'decision'
+  | 'technical'
+  | 'missing_info'
+  | 'integration';
+
+export type DependencyNodeStatus =
+  | 'confirmed'
+  | 'unclear'
+  | 'missing'
+  | 'blocked'
+  | 'proposed'
+  | 'excluded';
+
+export type DependencyEdgeType =
+  | 'requires'
+  | 'depends_on'
+  | 'affects'
+  | 'conflicts_with'
+  | 'blocks';
+
+export interface DependencyNodeRecord {
+  id: string;
+  projectId: string;
+  ownerId: string;
+  refId: string;
+  label: string;
+  description: string;
+  nodeType: DependencyNodeType;
+  status: DependencyNodeStatus;
+  quote: string;
+  clarificationQuestion: string;
+  x: number;
+  y: number;
+  source: 'project' | 'deterministic' | 'ai-suggested' | 'user';
+  updatedAt: number;
+}
+
+export interface DependencyEdgeRecord {
+  id: string;
+  projectId: string;
+  ownerId: string;
+  sourceId: string;
+  targetId: string;
+  edgeType: DependencyEdgeType;
+  label: string;
+  origin: 'deterministic' | 'ai-suggested' | 'user';
+  confirmed: boolean;
+  updatedAt: number;
+}
+
+export interface DependencyAnalysisResult {
+  directBlockers: Record<string, string[]>;
+  indirectBlockers: Record<string, string[]>;
+  affectedBy: Record<string, string[]>;
+  possibleBlockers: Record<string, string[]>;
+  cycles: string[][];
+  blockedNodeIds: string[];
+  unresolvedDecisionIds: string[];
+  missingPrerequisiteIds: string[];
+}
+
+// ─── Round 3: Activity History ───────────────────────────────────────────────
+
+export interface ActivityHistoryRecord {
+  id: string;
+  projectId: string;
+  ownerId: string;
+  actorUid: string;
+  actorName: string;
+  action: string;
+  details: string;
+  module: 'analyzer' | 'clarification' | 'intenttwin' | 'scope' | 'acceptance' | 'dependency' | 'brief';
+  createdAt: number;
+}
+
 
 

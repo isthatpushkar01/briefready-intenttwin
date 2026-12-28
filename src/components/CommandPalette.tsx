@@ -17,6 +17,9 @@ import {
   CornerDownLeft,
   Bell,
   HelpCircle,
+  GitBranch,
+  ClipboardCheck,
+  Workflow,
 } from 'lucide-react';
 import { useApp } from '../context/AppContext';
 import type { RouteId } from '../types';
@@ -87,6 +90,9 @@ export function CommandPalette() {
         { id: 'cur-clarify', group: 'Active Project', label: 'Smart Clarification Questions', subtitle: activeProject.name, icon: MessageCircleQuestion, action: navAction('clarification') },
         { id: 'cur-twin', group: 'Active Project', label: 'IntentTwin Dual-Perspective Review', subtitle: activeProject.name, icon: GitCompareArrows, action: navAction('intenttwin') },
         { id: 'cur-conflict', group: 'Active Project', label: 'Conflict Resolution Center', subtitle: activeProject.name, icon: Scale, action: navAction('conflicts') },
+        { id: 'cur-scope', group: 'Active Project', label: 'Scope Intelligence & Version History', subtitle: activeProject.name, icon: GitBranch, action: navAction('scope-intelligence') },
+        { id: 'cur-tests', group: 'Active Project', label: 'Acceptance Criteria & Test Cases', subtitle: activeProject.name, icon: ClipboardCheck, action: navAction('acceptance-testing') },
+        { id: 'cur-deps', group: 'Active Project', label: 'Dependency Map & Blockers', subtitle: activeProject.name, icon: Workflow, action: navAction('dependency-map') },
         { id: 'cur-brief', group: 'Active Project', label: 'Editable Project Brief', subtitle: activeProject.name, icon: FileText, action: navAction('brief') },
         { id: 'cur-ready', group: 'Active Project', label: 'Brief Readiness Overview', subtitle: activeProject.name, icon: Gauge, action: navAction('readiness') }
       );

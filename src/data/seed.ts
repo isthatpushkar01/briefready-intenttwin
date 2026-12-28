@@ -8,12 +8,9 @@ export { computeReadiness, deriveProjectStatus } from '../lib/readiness';
  */
 export const EXAMPLE_REQUESTS: Record<ProjectType, { title: string; message: string }> = {
   'Appointment Booking': {
-    title: 'Sample Clinic Booking Request',
+    title: 'Glow Salon Booking Website (Sample)',
     message:
-      'We need to replace our outdated clinic website with a patient appointment booking portal with a 3-step booking flow (specialty, clinician, time slot) and automated confirmation emails.\n\n' +
-      'Patients should be able to view upcoming appointments and reschedule up to 24 hours before their visit. For the visual style, we want it to feel clean, trustworthy, and modern using our existing teal and white clinic branding.\n\n' +
-      'Our internal team will provide all clinic photos, doctor bios, and service descriptions before development starts. We do not need online insurance claims processing or telehealth video calls in this phase.\n\n' +
-      'We are hoping to launch sometime before our spring campaign kicks off, and the site needs to work smoothly on phones and pass basic healthcare privacy checks.',
+      'I need a modern salon website with appointment booking, a services page, a photo gallery and a contact form. I will provide the photographs. Customers should be able to select their preferred time slot. Please launch it quickly. We do not need online payments at this stage.',
   },
   'Website Development': {
     title: 'Sample Studio Portfolio Request',

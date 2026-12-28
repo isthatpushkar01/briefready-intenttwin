@@ -26,6 +26,11 @@ import {
   MailWarning,
   FolderInput,
   RefreshCw,
+  GitBranch,
+  ClipboardCheck,
+  Workflow,
+  FlaskConical,
+  Sparkles,
 } from 'lucide-react';
 import { BrandLogo } from './BrandLogo';
 import { DayNightSwitch } from './DayNightSwitch';
@@ -44,19 +49,31 @@ const PRIMARY_NAV: Array<{ id: RouteId; label: string; icon: typeof LayoutDashbo
   { id: 'dashboard', label: 'Overview', icon: LayoutDashboard },
   { id: 'analyzer', label: 'New Project', icon: FilePlus2 },
   { id: 'history', label: 'Project History', icon: History },
-  { id: 'intenttwin', label: 'IntentTwin', icon: GitCompareArrows },
-  { id: 'notifications', label: 'Notifications', icon: Bell },
-  { id: 'help', label: 'Help', icon: HelpCircle },
-  { id: 'settings', label: 'Settings', icon: Settings },
 ];
 
-const WORKFLOW_SUBNAV: Array<{ id: RouteId; label: string; icon: typeof FileCheck2 }> = [
+const REQUIREMENTS_NAV: Array<{ id: RouteId; label: string; icon: typeof FileCheck2 }> = [
   { id: 'analysis', label: 'Analysis & Evidence', icon: FileCheck2 },
   { id: 'requirement-map', label: 'Requirement Map', icon: Network },
   { id: 'clarification', label: 'Clarifications', icon: MessageCircleQuestion },
+  { id: 'intenttwin', label: 'IntentTwin', icon: GitCompareArrows },
   { id: 'conflicts', label: 'Conflicts', icon: Scale },
+];
+
+const VALIDATION_NAV: Array<{ id: RouteId; label: string; icon: typeof GitBranch }> = [
+  { id: 'scope-intelligence', label: 'Scope Intelligence', icon: GitBranch },
+  { id: 'acceptance-testing', label: 'Acceptance & Tests', icon: ClipboardCheck },
+  { id: 'dependency-map', label: 'Dependency Map', icon: Workflow },
+];
+
+const OUTPUT_NAV: Array<{ id: RouteId; label: string; icon: typeof CheckCircle2 }> = [
   { id: 'brief', label: 'Project Brief', icon: CheckCircle2 },
   { id: 'readiness', label: 'Readiness', icon: Gauge },
+];
+
+const ACCOUNT_NAV: Array<{ id: RouteId; label: string; icon: typeof Bell }> = [
+  { id: 'notifications', label: 'Notifications', icon: Bell },
+  { id: 'help', label: 'Help', icon: HelpCircle },
+  { id: 'settings', label: 'Settings', icon: Settings },
 ];
 
 export function WorkspaceLayout({ breadcrumb, headerRight, children }: WorkspaceLayoutProps) {
@@ -64,7 +81,9 @@ export function WorkspaceLayout({ breadcrumb, headerRight, children }: Workspace
     route,
     navigate,
     user,
+    projects,
     activeProject,
+    openProject,
     logoutUser,
     unreadCount,
     resendVerificationEmail,
@@ -72,12 +91,16 @@ export function WorkspaceLayout({ breadcrumb, headerRight, children }: Workspace
     legacyDraftCount,
     importLegacyDrafts,
     dismissLegacyDrafts,
+    isDemoSession,
+    startNewDemoSession,
+    upgradeDemoWithGoogle,
   } = useApp();
   const [collapsed, setCollapsed] = useState(false);
   const [mobileOpen, setMobileOpen] = useState(false);
   const [profileOpen, setProfileOpen] = useState(false);
   const [importingDrafts, setImportingDrafts] = useState(false);
   const [verifyingRefresh, setVerifyingRefresh] = useState(false);
+  const [demoBusy, setDemoBusy] = useState<'new' | 'upgrade' | null>(null);
   const dropdownRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
@@ -102,20 +125,29 @@ export function WorkspaceLayout({ breadcrumb, headerRight, children }: Workspace
     .slice(0, 2)
     .toUpperCase() || 'BR';
 
-  const isWorkflowRoute = [
-    'analysis',
-    'requirement-map',
-    'clarification',
-    'intenttwin',
-    'conflicts',
-    'brief',
-    'readiness',
-    'project-details',
-  ].includes(route);
-
   const needsEmailVerification = Boolean(
-    user && !user.emailVerified && user.providerIds.includes('password')
+    user && !isDemoSession && !user.emailVerified && user.providerIds.includes('password')
   );
+
+  const handleStartNewDemo = async () => {
+    if (demoBusy) return;
+    setDemoBusy('new');
+    try {
+      await startNewDemoSession();
+    } finally {
+      setDemoBusy(null);
+    }
+  };
+
+  const handleUpgradeDemo = async () => {
+    if (demoBusy) return;
+    setDemoBusy('upgrade');
+    try {
+      await upgradeDemoWithGoogle();
+    } finally {
+      setDemoBusy(null);
+    }
+  };
 
   const handleNav = (id: RouteId) => {
     navigate(id);
@@ -223,92 +255,223 @@ export function WorkspaceLayout({ breadcrumb, headerRight, children }: Workspace
             </button>
           )}
 
-          {/* Primary Nav */}
-          <nav className="flex flex-col gap-1">
-            {PRIMARY_NAV.map((item) => {
-              const Icon = item.icon;
-              const active =
-                route === item.id ||
-                (item.id === 'analyzer' && route === 'processing') ||
-                (item.id === 'history' && route === 'project-details');
-              const showBadge = item.id === 'notifications' && unreadCount > 0;
-              return (
-                <button
-                  key={item.id}
-                  type="button"
-                  onClick={() => handleNav(item.id)}
-                  title={collapsed ? item.label : undefined}
-                  className={`relative flex items-center gap-3 px-3 py-2.5 rounded-xl text-sm font-medium transition-colors cursor-pointer whitespace-nowrap ${
-                    active ? 'text-navy font-semibold' : 'text-on-surface-muted hover:text-navy hover:bg-surface-subtle/70'
-                  } ${collapsed ? 'justify-center px-2' : ''}`}
-                >
-                  {active && (
-                    <motion.span
-                      layoutId="sidebar-active-pill"
-                      transition={{ type: 'spring', stiffness: 420, damping: 32 }}
-                      className="absolute inset-0 rounded-xl bg-mint-soft border border-mint-accent/60 -z-10"
-                    />
-                  )}
-                  <span className="relative shrink-0">
-                    <Icon className={`w-[18px] h-[18px] ${active ? 'text-primary' : ''}`} />
-                    {collapsed && showBadge && (
-                      <span className="absolute -top-1 -right-1 w-2.5 h-2.5 rounded-full bg-missing border-2 border-surface-card" />
-                    )}
-                  </span>
-                  {!collapsed && (
-                    <span className="flex-1 flex items-center justify-between gap-2 min-w-0">
-                      <span className="truncate">{item.label}</span>
-                      {showBadge && (
-                        <span className="px-1.5 py-0.5 rounded-md bg-missing text-white text-[10px] font-bold tabular-nums leading-none">
-                          {unreadCount > 99 ? '99+' : unreadCount}
-                        </span>
-                      )}
-                    </span>
-                  )}
-                </button>
-              );
-            })}
-          </nav>
-
-          {/* Active Project Quick Jump */}
-          {!collapsed && activeProject && (
-            <div className="pt-4 border-t border-outline flex flex-col gap-1">
-              <div className="px-3 pb-1 text-[11px] font-semibold text-on-surface-muted">
-                Active Project
-              </div>
-              <button
-                type="button"
-                onClick={() => handleNav('project-details')}
-                className="px-3 py-2 rounded-xl text-left hover:bg-surface-subtle/80 transition-colors cursor-pointer border border-transparent hover:border-outline"
-              >
-                <div className="text-xs font-semibold text-navy truncate">{activeProject.name}</div>
-                <div className="text-[11px] text-on-surface-muted mt-0.5 truncate">{activeProject.type}</div>
-              </button>
-              {isWorkflowRoute && (
-                <div className="mt-1 flex flex-col gap-0.5">
-                  {WORKFLOW_SUBNAV.map((sub) => {
-                    const SubIcon = sub.icon;
-                    const active = route === sub.id;
-                    return (
-                      <button
-                        key={sub.id}
-                        type="button"
-                        onClick={() => handleNav(sub.id)}
-                        className={`relative flex items-center gap-2.5 px-3 py-2 rounded-lg text-xs font-medium transition-colors cursor-pointer whitespace-nowrap ${
-                          active
-                            ? 'text-primary font-semibold bg-primary/8'
-                            : 'text-on-surface-muted hover:text-navy hover:bg-surface-subtle/60'
-                        }`}
-                      >
-                        <SubIcon className="w-3.5 h-3.5 shrink-0" />
-                        <span>{sub.label}</span>
-                      </button>
-                    );
-                  })}
+          {/* Organized Sidebar Navigation */}
+          <nav className="flex flex-col gap-4">
+            {/* WORKSPACE */}
+            <div className="flex flex-col gap-0.5">
+              {!collapsed && (
+                <div className="px-3 pb-1 text-[10px] font-display font-bold tracking-wider uppercase text-on-surface-muted/80">
+                  Workspace
                 </div>
               )}
+              {PRIMARY_NAV.map((item) => {
+                const Icon = item.icon;
+                const active =
+                  route === item.id ||
+                  (item.id === 'analyzer' && route === 'processing') ||
+                  (item.id === 'history' && route === 'project-details');
+                return (
+                  <button
+                    key={item.id}
+                    type="button"
+                    onClick={() => handleNav(item.id)}
+                    title={collapsed ? item.label : undefined}
+                    className={`relative flex items-center gap-3 px-3 py-2 rounded-xl text-sm font-medium transition-colors cursor-pointer whitespace-nowrap ${
+                      active ? 'text-navy font-semibold' : 'text-on-surface-muted hover:text-navy hover:bg-surface-subtle/70'
+                    } ${collapsed ? 'justify-center px-2' : ''}`}
+                  >
+                    {active && (
+                      <motion.span
+                        layoutId="sidebar-active-pill"
+                        transition={{ type: 'spring', stiffness: 420, damping: 32 }}
+                        className="absolute inset-0 rounded-xl bg-mint-soft border border-mint-accent/60 -z-10"
+                      />
+                    )}
+                    <Icon className={`w-[17px] h-[17px] shrink-0 ${active ? 'text-primary' : ''}`} />
+                    {!collapsed && <span className="truncate">{item.label}</span>}
+                  </button>
+                );
+              })}
             </div>
-          )}
+
+            {/* Active Project Switcher */}
+            {!collapsed && projects.length > 0 && (
+              <div className="px-1">
+                <label htmlFor="sidebar-project-switcher" className="block px-2 pb-1 text-[10px] font-display font-bold tracking-wider uppercase text-on-surface-muted/80">
+                  Active Project
+                </label>
+                <select
+                  id="sidebar-project-switcher"
+                  value={activeProject?.id || ''}
+                  onChange={(e) => {
+                    const nextId = e.target.value;
+                    if (nextId) {
+                      openProject(nextId, route === 'history' || route === 'dashboard' ? 'project-details' : route);
+                      setMobileOpen(false);
+                    }
+                  }}
+                  className="w-full rounded-xl border border-outline bg-surface px-2.5 py-2 text-xs font-semibold text-navy focus:outline-none focus:ring-2 focus:ring-primary/35 truncate"
+                >
+                  {projects.map((p) => (
+                    <option key={p.id} value={p.id}>
+                      {p.name}
+                    </option>
+                  ))}
+                </select>
+              </div>
+            )}
+
+            {/* REQUIREMENTS */}
+            <div className="flex flex-col gap-0.5 pt-2 border-t border-outline/70">
+              {!collapsed && (
+                <div className="px-3 pb-1 text-[10px] font-display font-bold tracking-wider uppercase text-on-surface-muted/80">
+                  Requirements
+                </div>
+              )}
+              {REQUIREMENTS_NAV.map((item) => {
+                const Icon = item.icon;
+                const active = route === item.id;
+                return (
+                  <button
+                    key={item.id}
+                    type="button"
+                    onClick={() => handleNav(item.id)}
+                    title={collapsed ? item.label : undefined}
+                    className={`relative flex items-center gap-3 px-3 py-1.5 rounded-xl text-[13px] font-medium transition-colors cursor-pointer whitespace-nowrap ${
+                      active ? 'text-navy font-semibold' : 'text-on-surface-muted hover:text-navy hover:bg-surface-subtle/70'
+                    } ${collapsed ? 'justify-center px-2 py-2' : ''}`}
+                  >
+                    {active && (
+                      <motion.span
+                        layoutId="sidebar-active-pill"
+                        transition={{ type: 'spring', stiffness: 420, damping: 32 }}
+                        className="absolute inset-0 rounded-xl bg-mint-soft border border-mint-accent/60 -z-10"
+                      />
+                    )}
+                    <Icon className={`w-4 h-4 shrink-0 ${active ? 'text-primary' : ''}`} />
+                    {!collapsed && <span className="truncate">{item.label}</span>}
+                  </button>
+                );
+              })}
+            </div>
+
+            {/* PROJECT VALIDATION (Round 3) */}
+            <div className="flex flex-col gap-0.5 pt-2 border-t border-outline/70">
+              {!collapsed && (
+                <div className="px-3 pb-1 text-[10px] font-display font-bold tracking-wider uppercase text-primary">
+                  Project Validation
+                </div>
+              )}
+              {VALIDATION_NAV.map((item) => {
+                const Icon = item.icon;
+                const active = route === item.id;
+                return (
+                  <button
+                    key={item.id}
+                    type="button"
+                    onClick={() => handleNav(item.id)}
+                    title={collapsed ? item.label : undefined}
+                    className={`relative flex items-center gap-3 px-3 py-1.5 rounded-xl text-[13px] font-medium transition-colors cursor-pointer whitespace-nowrap ${
+                      active ? 'text-navy font-semibold' : 'text-on-surface-muted hover:text-navy hover:bg-surface-subtle/70'
+                    } ${collapsed ? 'justify-center px-2 py-2' : ''}`}
+                  >
+                    {active && (
+                      <motion.span
+                        layoutId="sidebar-active-pill"
+                        transition={{ type: 'spring', stiffness: 420, damping: 32 }}
+                        className="absolute inset-0 rounded-xl bg-mint-soft border border-mint-accent/60 -z-10"
+                      />
+                    )}
+                    <Icon className={`w-4 h-4 shrink-0 ${active ? 'text-primary' : ''}`} />
+                    {!collapsed && <span className="truncate">{item.label}</span>}
+                  </button>
+                );
+              })}
+            </div>
+
+            {/* OUTPUT */}
+            <div className="flex flex-col gap-0.5 pt-2 border-t border-outline/70">
+              {!collapsed && (
+                <div className="px-3 pb-1 text-[10px] font-display font-bold tracking-wider uppercase text-on-surface-muted/80">
+                  Output
+                </div>
+              )}
+              {OUTPUT_NAV.map((item) => {
+                const Icon = item.icon;
+                const active = route === item.id;
+                return (
+                  <button
+                    key={item.id}
+                    type="button"
+                    onClick={() => handleNav(item.id)}
+                    title={collapsed ? item.label : undefined}
+                    className={`relative flex items-center gap-3 px-3 py-1.5 rounded-xl text-[13px] font-medium transition-colors cursor-pointer whitespace-nowrap ${
+                      active ? 'text-navy font-semibold' : 'text-on-surface-muted hover:text-navy hover:bg-surface-subtle/70'
+                    } ${collapsed ? 'justify-center px-2 py-2' : ''}`}
+                  >
+                    {active && (
+                      <motion.span
+                        layoutId="sidebar-active-pill"
+                        transition={{ type: 'spring', stiffness: 420, damping: 32 }}
+                        className="absolute inset-0 rounded-xl bg-mint-soft border border-mint-accent/60 -z-10"
+                      />
+                    )}
+                    <Icon className={`w-4 h-4 shrink-0 ${active ? 'text-primary' : ''}`} />
+                    {!collapsed && <span className="truncate">{item.label}</span>}
+                  </button>
+                );
+              })}
+            </div>
+
+            {/* ACCOUNT */}
+            <div className="flex flex-col gap-0.5 pt-2 border-t border-outline/70">
+              {!collapsed && (
+                <div className="px-3 pb-1 text-[10px] font-display font-bold tracking-wider uppercase text-on-surface-muted/80">
+                  Account
+                </div>
+              )}
+              {ACCOUNT_NAV.map((item) => {
+                const Icon = item.icon;
+                const active = route === item.id;
+                const showBadge = item.id === 'notifications' && unreadCount > 0;
+                return (
+                  <button
+                    key={item.id}
+                    type="button"
+                    onClick={() => handleNav(item.id)}
+                    title={collapsed ? item.label : undefined}
+                    className={`relative flex items-center gap-3 px-3 py-1.5 rounded-xl text-[13px] font-medium transition-colors cursor-pointer whitespace-nowrap ${
+                      active ? 'text-navy font-semibold' : 'text-on-surface-muted hover:text-navy hover:bg-surface-subtle/70'
+                    } ${collapsed ? 'justify-center px-2 py-2' : ''}`}
+                  >
+                    {active && (
+                      <motion.span
+                        layoutId="sidebar-active-pill"
+                        transition={{ type: 'spring', stiffness: 420, damping: 32 }}
+                        className="absolute inset-0 rounded-xl bg-mint-soft border border-mint-accent/60 -z-10"
+                      />
+                    )}
+                    <span className="relative shrink-0">
+                      <Icon className={`w-4 h-4 ${active ? 'text-primary' : ''}`} />
+                      {collapsed && showBadge && (
+                        <span className="absolute -top-1 -right-1 w-2.5 h-2.5 rounded-full bg-missing border-2 border-surface-card" />
+                      )}
+                    </span>
+                    {!collapsed && (
+                      <span className="flex-1 flex items-center justify-between gap-2 min-w-0">
+                        <span className="truncate">{item.label}</span>
+                        {showBadge && (
+                          <span className="px-1.5 py-0.5 rounded-md bg-missing text-white text-[10px] font-bold tabular-nums leading-none">
+                            {unreadCount > 99 ? '99+' : unreadCount}
+                          </span>
+                        )}
+                      </span>
+                    )}
+                  </button>
+                );
+              })}
+            </div>
+          </nav>
         </div>
 
         {/* Footer branding + profile */}
@@ -480,9 +643,40 @@ export function WorkspaceLayout({ breadcrumb, headerRight, children }: Workspace
           </div>
         </header>
 
-        {/* Persistent Verification / Legacy Drafts Banners */}
-        {(needsEmailVerification || legacyDraftCount > 0) && (
+        {/* Persistent Demo Session / Verification / Legacy Drafts Banners */}
+        {(isDemoSession || needsEmailVerification || legacyDraftCount > 0) && (
           <div className="no-print px-4 sm:px-6 lg:px-8 pt-4 max-w-[1380px] w-full mx-auto flex flex-col gap-2.5">
+            {isDemoSession && (
+              <div className="p-3.5 rounded-2xl bg-sky-soft/75 border border-sky-accent/45 flex flex-wrap items-center justify-between gap-3 text-xs text-navy">
+                <div className="flex items-center gap-2.5 min-w-0">
+                  <FlaskConical className="w-4 h-4 text-primary shrink-0" />
+                  <span>
+                    <strong>Demo Judge Session</strong> — isolated temporary workspace with real AI &amp; database features. Upgrade to keep projects permanently.
+                  </span>
+                </div>
+                <div className="flex items-center gap-2 shrink-0">
+                  <button
+                    type="button"
+                    disabled={demoBusy !== null}
+                    onClick={() => void handleStartNewDemo()}
+                    className="inline-flex items-center gap-1 px-3 py-1.5 rounded-lg bg-surface-card border border-outline font-semibold text-navy hover:bg-surface-subtle cursor-pointer disabled:opacity-60"
+                  >
+                    <RefreshCw className={`w-3 h-3 ${demoBusy === 'new' ? 'animate-spin' : ''}`} />
+                    {demoBusy === 'new' ? 'Resetting...' : 'Start New Demo'}
+                  </button>
+                  <button
+                    type="button"
+                    disabled={demoBusy !== null}
+                    onClick={() => void handleUpgradeDemo()}
+                    className="inline-flex items-center gap-1 px-3 py-1.5 rounded-lg bg-navy text-white font-semibold hover:bg-primary cursor-pointer disabled:opacity-60"
+                  >
+                    <Sparkles className="w-3 h-3" />
+                    {demoBusy === 'upgrade' ? 'Upgrading...' : 'Upgrade with Google'}
+                  </button>
+                </div>
+              </div>
+            )}
+
             {needsEmailVerification && (
               <div className="p-3.5 rounded-2xl bg-unclear-bg/60 border border-unclear/30 flex flex-wrap items-center justify-between gap-3 text-xs text-on-unclear-bg">
                 <div className="flex items-center gap-2.5 min-w-0">

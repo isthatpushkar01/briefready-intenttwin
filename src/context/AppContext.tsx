@@ -13,10 +13,12 @@ import {
   createUserWithEmailAndPassword,
   deleteUser,
   EmailAuthProvider,
+  linkWithPopup,
   onAuthStateChanged,
   reauthenticateWithCredential,
   sendEmailVerification,
   sendPasswordResetEmail,
+  signInAnonymously,
   signInWithEmailAndPassword,
   signInWithPopup,
   signOut,
@@ -191,6 +193,9 @@ const VALID_ROUTES: RouteId[] = [
   'help',
   'invite',
   'settings',
+  'scope-intelligence',
+  'acceptance-testing',
+  'dependency-map',
 ];
 
 function parseHashRoute(): { route: RouteId; params: URLSearchParams } {
@@ -242,6 +247,10 @@ interface AppContextValue {
   firebaseUser: User | null;
   user: UserProfile | null;
   isAuthenticated: boolean;
+  isDemoSession: boolean;
+  enterDemoWorkspace: (targetRoute?: RouteId) => Promise<void>;
+  startNewDemoSession: () => Promise<void>;
+  upgradeDemoWithGoogle: () => Promise<void>;
   loginWithEmail: (email: string, password: string) => Promise<void>;
   signupWithEmail: (name: string, email: string, password: string) => Promise<void>;
   loginWithGoogle: () => Promise<void>;
@@ -493,10 +502,14 @@ export function AppProvider({ children }: { children: ReactNode }) {
 
   const hydrateUserProfile = useCallback(
     async (fbUser: User) => {
+      const demoFallbackEmail = `demo-${fbUser.uid.slice(0, 8)}@demo.local`;
       const stored = await createOrEnsureProfile({
         uid: fbUser.uid,
-        name: fbUser.displayName || fbUser.email?.split('@')[0] || 'BriefReady User',
-        email: fbUser.email || '',
+        name: fbUser.isAnonymous
+          ? `Demo Judge (${fbUser.uid.slice(0, 4).toUpperCase()})`
+          : fbUser.displayName || fbUser.email?.split('@')[0] || 'BriefReady User',
+        email: fbUser.email || demoFallbackEmail,
+        role: fbUser.isAnonymous ? 'Freelancer' : undefined,
       });
       if (stored.themePreference === 'dark' || stored.themePreference === 'light') {
         setTheme(stored.themePreference);
@@ -504,13 +517,14 @@ export function AppProvider({ children }: { children: ReactNode }) {
       setUser({
         uid: fbUser.uid,
         name: stored.name,
-        email: fbUser.email || stored.email,
+        email: fbUser.isAnonymous ? 'Isolated temporary demo session' : fbUser.email || stored.email,
         role: stored.role,
         avatarDataUrl: stored.avatarDataUrl,
         themePreference: stored.themePreference,
         emailVerified: fbUser.emailVerified,
         providerIds: fbUser.providerData.map((p) => p.providerId),
-        onboardingCompleted: stored.onboardingCompleted,
+        onboardingCompleted: fbUser.isAnonymous ? true : stored.onboardingCompleted,
+        isAnonymous: fbUser.isAnonymous,
         notifications: {
           conflictAlerts: stored.conflictAlerts,
           clarificationResponses: stored.clarificationResponses,
@@ -635,6 +649,79 @@ export function AppProvider({ children }: { children: ReactNode }) {
     }
   }, [hydrateUserProfile, reloadProjects, reloadNotifications, showToast, redirectAfterAuth]);
 
+  const enterDemoWorkspace = useCallback(
+    async (targetRoute: RouteId = 'analyzer') => {
+      if (auth.currentUser) {
+        navigate(targetRoute);
+        return;
+      }
+      try {
+        const cred = await signInAnonymously(auth);
+        await hydrateUserProfile(cred.user);
+        await Promise.all([reloadProjects(), reloadNotifications()]);
+        showToast('Isolated demo workspace ready. Your projects stay private to this session.');
+        navigate(targetRoute);
+      } catch (err: unknown) {
+        const rawCode =
+          typeof err === 'object' && err !== null && 'code' in err
+            ? String((err as { code?: unknown }).code || '')
+            : '';
+        if (rawCode === 'auth/admin-restricted-operation' || rawCode === 'auth/operation-not-allowed') {
+          showToast(
+            'Anonymous demo sign-in is disabled in Firebase Console. Enable Authentication → Sign-in method → Anonymous, or sign in with Google/Email.',
+            'error'
+          );
+          navigate('login');
+          return;
+        }
+        showToast(mapFirebaseAuthError(err), 'error');
+      }
+    },
+    [hydrateUserProfile, reloadProjects, reloadNotifications, showToast, navigate]
+  );
+
+  const startNewDemoSession = useCallback(async () => {
+    abortInFlightAnalysis();
+    try {
+      await signOut(auth);
+      setUser(null);
+      setProjects([]);
+      setNotifications([]);
+      setActiveProjectId(null);
+      pendingProjectIdRef.current = null;
+      cachedResultRef.current = null;
+      persistPendingDraft(null, null);
+      setAnalysisState({
+        status: 'idle',
+        stage: null,
+        errorMessage: null,
+        errorCode: null,
+        pendingInput: null,
+        pendingProjectId: null,
+        saveStatus: 'unsaved',
+        cachedResult: null,
+      });
+      const cred = await signInAnonymously(auth);
+      await hydrateUserProfile(cred.user);
+      showToast('Started a fresh isolated demo workspace.', 'info');
+      navigate('analyzer');
+    } catch (err) {
+      showToast(mapFirebaseAuthError(err), 'error');
+    }
+  }, [abortInFlightAnalysis, hydrateUserProfile, showToast, navigate]);
+
+  const upgradeDemoWithGoogle = useCallback(async () => {
+    const current = auth.currentUser;
+    if (!current || !current.isAnonymous) return;
+    try {
+      const cred = await linkWithPopup(current, googleProvider);
+      await hydrateUserProfile(cred.user);
+      showToast('Demo workspace upgraded to your permanent Google account!');
+    } catch (err) {
+      showToast(mapFirebaseAuthError(err), 'error');
+    }
+  }, [hydrateUserProfile, showToast]);
+
   const logoutUser = useCallback(async () => {
     abortInFlightAnalysis();
     await signOut(auth);
@@ -643,6 +730,19 @@ export function AppProvider({ children }: { children: ReactNode }) {
     setNotifications([]);
     setActiveProjectId(null);
     setIntendedRoute(null);
+    pendingProjectIdRef.current = null;
+    cachedResultRef.current = null;
+    persistPendingDraft(null, null);
+    setAnalysisState({
+      status: 'idle',
+      stage: null,
+      errorMessage: null,
+      errorCode: null,
+      pendingInput: null,
+      pendingProjectId: null,
+      saveStatus: 'unsaved',
+      cachedResult: null,
+    });
     navigate('landing');
     showToast('You have been signed out securely.', 'info');
   }, [abortInFlightAnalysis, navigate, showToast]);
@@ -807,6 +907,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
           clarifications: Array.isArray(d.clarifications) ? (d.clarifications as ClarificationQuestion[]) : [],
           scenarios: Array.isArray(d.scenarios) ? (d.scenarios as IntentScenario[]) : [],
           briefSections: Array.isArray(d.briefSections) ? (d.briefSections as BriefSection[]) : [],
+          isDemo: Boolean(fbUser.isAnonymous),
         });
         imported += 1;
       } catch {
@@ -955,6 +1056,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
               type: defaultType,
               clientMessage: input.message.trim(),
               analysisStatus: 'analyzing',
+              isDemo: Boolean(fbUser.isAnonymous),
             }
           );
           pendingProjectIdRef.current = activeDraftId;
@@ -1038,6 +1140,12 @@ export function AppProvider({ children }: { children: ReactNode }) {
             explanation: req.explanation || '',
             needsReview: Boolean(req.needsReview),
             sortOrder: idx,
+            ...(typeof req.sourceStart === 'number' ? { sourceStart: req.sourceStart } : {}),
+            ...(typeof req.sourceEnd === 'number' ? { sourceEnd: req.sourceEnd } : {}),
+            origin: 'ai',
+            ...(typeof req.domainCategory === 'string' && req.domainCategory
+              ? { domainCategory: req.domainCategory }
+              : {}),
           })
         );
 
@@ -1297,6 +1405,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
           devAnswer: null,
         })),
         briefSections: source.briefSections,
+        isDemo: Boolean(fbUser.isAnonymous),
       });
       await reloadProjects();
       setActiveProjectId(newId);
@@ -1866,6 +1975,10 @@ export function AppProvider({ children }: { children: ReactNode }) {
     firebaseUser,
     user,
     isAuthenticated: Boolean(firebaseUser),
+    isDemoSession: Boolean(firebaseUser?.isAnonymous),
+    enterDemoWorkspace,
+    startNewDemoSession,
+    upgradeDemoWithGoogle,
     loginWithEmail,
     signupWithEmail,
     loginWithGoogle,

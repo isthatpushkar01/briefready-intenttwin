@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import {
   ArrowLeft,
   ArrowRight,
@@ -71,6 +71,17 @@ export function ClarificationCenterScreen() {
   const [newPriority, setNewPriority] = useState<ClarificationPriority>('high');
   const [newReason, setNewReason] = useState('');
   const [busyId, setBusyId] = useState<string | null>(null);
+
+  useEffect(() => {
+    setDrafts({});
+    setEditingId(null);
+    setEditingTextId(null);
+    setEditingTextDraft('');
+    setConfirmDeleteId(null);
+    setShowModal(false);
+    setShowMessagePreview(false);
+    setBusyId(null);
+  }, [activeProject?.id]);
 
   const clarifications = activeProject?.clarifications || [];
   const isOwner = Boolean(activeProject && user && user.uid === activeProject.ownerId);

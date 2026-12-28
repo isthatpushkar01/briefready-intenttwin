@@ -9,6 +9,8 @@ import { GoogleGenAI } from '@google/genai';
 import { getApp, getApps, initializeApp } from 'firebase-admin/app';
 import { getAuth } from 'firebase-admin/auth';
 import { createVoiceRouter } from './voiceRoutes.ts';
+import { createRound3Router } from './round3Routes.ts';
+import { validateExtractedRequirements } from './evidenceValidator.ts';
 
 // Load local env files before reading Firebase, Gemini, or APP_URL settings.
 // Existing runtime environment variables always take precedence (override: false).
@@ -495,30 +497,18 @@ async function handleAnalyzeRequest(req: AuthenticatedRequest, res: Response) {
 
     const parsed = JSON.parse(raw);
 
-    // Verify every evidence quote verbatim against the original client message.
-    const originalLower = message.toLowerCase();
+    // Deterministic evidence validation: offsets, negation-to-exclusion, deduplication, contradictions
+    let validationStats = {
+      verifiedQuotes: 0,
+      rejectedQuotes: 0,
+      negationsCorrected: 0,
+      duplicatesRemoved: 0,
+      contradictionsDetected: 0,
+    };
     if (Array.isArray(parsed.requirements)) {
-      parsed.requirements = parsed.requirements.map((item: Record<string, unknown>) => {
-        const classification = String(item.classification || 'unclear');
-        const rawQuote = typeof item.quote === 'string' ? item.quote.trim() : '';
-        const isMissing = classification === 'missing';
-        const verifiedQuote =
-          !isMissing && rawQuote.length > 2 && originalLower.includes(rawQuote.toLowerCase())
-            ? rawQuote
-            : '';
-        const quoteFailedVerification = !isMissing && !verifiedQuote;
-        return {
-          ...item,
-          quote: verifiedQuote,
-          needsReview: Boolean(item.needsReview || quoteFailedVerification),
-          evidenceContext:
-            isMissing || quoteFailedVerification
-              ? isMissing
-                ? 'Not explicitly mentioned in the original client message.'
-                : 'No exact verbatim substring matched — flagged for human review.'
-              : item.evidenceContext || 'Verified verbatim excerpt from client request.',
-        };
-      });
+      const validated = validateExtractedRequirements(message, parsed.requirements);
+      parsed.requirements = validated.requirements;
+      validationStats = validated.stats;
     }
 
     logSafeServerEvent('analyze-request-ok', {
@@ -533,6 +523,7 @@ async function handleAnalyzeRequest(req: AuthenticatedRequest, res: Response) {
       meta: {
         verifiedAt: new Date().toISOString(),
         quoteVerification: 'strict',
+        validationStats,
         requestId,
         model: 'gemini-helium',
       },
@@ -612,6 +603,11 @@ export function createApp(): Express {
   app.use(
     '/api/voice',
     createVoiceRouter({ verifyAuthMiddleware, getGeminiClient, getAudioGeminiClient })
+  );
+
+  app.use(
+    '/api',
+    createRound3Router({ verifyAuthMiddleware, getGeminiClient })
   );
 
   app.post('/api/analyze', verifyAuthMiddleware, handleAnalyzeRequest);
