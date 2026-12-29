@@ -6,14 +6,22 @@ import { AppProvider, useApp } from './context/AppContext';
 import { VoiceProvider } from './context/VoiceContext';
 import { ErrorBoundary } from './components/ErrorBoundary';
 import { Toast } from './components/Toast';
-import { CommandPalette } from './components/CommandPalette';
-import { ClaraAssistant } from './components/ClaraAssistant';
 import { BrandLogo } from './components/BrandLogo';
 import { LandingScreen } from './screens/LandingScreen';
-import { LoginScreen } from './screens/LoginScreen';
-import { SignUpScreen } from './screens/SignUpScreen';
 
 // Lazy-load secondary & heavy workspace screens (Recharts, editors, etc.) for faster initial load
+const CommandPalette = lazy(() =>
+  import('./components/CommandPalette').then((m) => ({ default: m.CommandPalette }))
+);
+const ClaraAssistant = lazy(() =>
+  import('./components/ClaraAssistant').then((m) => ({ default: m.ClaraAssistant }))
+);
+const LoginScreen = lazy(() =>
+  import('./screens/LoginScreen').then((m) => ({ default: m.LoginScreen }))
+);
+const SignUpScreen = lazy(() =>
+  import('./screens/SignUpScreen').then((m) => ({ default: m.SignUpScreen }))
+);
 const ForgotPasswordScreen = lazy(() =>
   import('./screens/ForgotPasswordScreen').then((m) => ({ default: m.ForgotPasswordScreen }))
 );
@@ -171,8 +179,8 @@ function AppRouter() {
   return (
     <>
       <Suspense fallback={<ScreenFallback />}>{screen}</Suspense>
-      {showClara && <ClaraAssistant />}
-      <CommandPalette />
+      {showClara && <Suspense fallback={null}><ClaraAssistant /></Suspense>}
+      {isAuthenticated && <Suspense fallback={null}><CommandPalette /></Suspense>}
       <Toast toast={toast} onClose={clearToast} />
     </>
   );

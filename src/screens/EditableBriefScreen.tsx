@@ -582,13 +582,22 @@ export function EditableBriefScreen() {
               </div>
               <div className="flex flex-col gap-0.5 max-h-[60vh] overflow-y-auto">
                 {draftSections.map((sec, idx) => (
-                  <a
+                  <button
+                    type="button"
                     key={sec.id}
-                    href={`#${sec.id}`}
-                    className="px-2 py-1.5 rounded-lg text-xs text-on-surface-muted hover:text-primary hover:bg-surface-subtle transition-colors truncate"
+                    aria-controls={`brief-section-${sec.id}`}
+                    onClick={() => {
+                      const section = document.getElementById(`brief-section-${sec.id}`);
+                      section?.focus({ preventScroll: true });
+                      section?.scrollIntoView({
+                        block: 'start',
+                        behavior: window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 'instant' : 'smooth',
+                      });
+                    }}
+                    className="text-left cursor-pointer px-2 py-1.5 rounded-lg text-xs text-on-surface-muted hover:text-primary hover:bg-surface-subtle transition-colors truncate"
                   >
                     {idx + 1}. {sec.title}
-                  </a>
+                  </button>
                 ))}
               </div>
             </nav>
@@ -655,7 +664,9 @@ export function EditableBriefScreen() {
                 return (
                   <motion.section
                     key={sec.id}
-                    id={sec.id}
+                    id={`brief-section-${sec.id}`}
+                    tabIndex={-1}
+                    aria-label={sec.title}
                     initial={{ opacity: 0, y: 10 }}
                     animate={{ opacity: 1, y: 0 }}
                     transition={{ duration: 0.28, delay: Math.min(idx * 0.04, 0.28), ease: EASE_OUT_EXPO }}

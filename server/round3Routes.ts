@@ -1,3 +1,4 @@
+import { testLink } from '../src/lib/generatedRows.ts';
 import express from 'express';
 import type { NextFunction, Request, Response } from 'express';
 import type { GoogleGenAI } from '@google/genai';
@@ -691,12 +692,10 @@ export function createRound3Router(deps: Round3RouterDeps) {
 
         const testCases = Array.isArray(parsed.testCases)
           ? parsed.testCases.slice(0, 30).map((t: Record<string, unknown>) => {
-              const reqId = typeof t.reqId === 'string' && reqMap.has(t.reqId) ? t.reqId : confirmedReqs[0]?.id || '';
-              const reqTitle = reqMap.get(reqId)?.title || String(t.reqTitle || 'Requirement');
+              const link = testLink(t, reqMap, criteria);
+              if (!link) return null;
               return {
-                reqId,
-                reqTitle,
-                criterionId: typeof t.criterionId === 'string' ? t.criterionId.slice(0, 120) : '',
+                ...link,
                 title: String(t.title || 'Verification scenario').trim().slice(0, 200),
                 preconditions: String(t.preconditions || '').trim().slice(0, 500),
                 steps: Array.isArray(t.steps) ? t.steps.map((s) => String(s).slice(0, 300)).slice(0, 8) : [],
@@ -709,7 +708,7 @@ export function createRound3Router(deps: Round3RouterDeps) {
             })
           : [];
 
-        res.json({ testCases, engine: 'gemini' });
+        res.json({ testCases: testCases.filter(Boolean), engine: 'gemini' });
       } catch (err: unknown) {
         const msg = err instanceof Error ? err.message : '';
         if (msg.includes('429') || msg.includes('RESOURCE_EXHAUSTED')) {

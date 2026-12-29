@@ -93,6 +93,20 @@ export function LandingScreen() {
   const [scrolled, setScrolled] = useState(false);
   const [demoLoading, setDemoLoading] = useState<'analyzer' | 'dashboard' | null>(null);
 
+  // Section links must not change the hash used by the workspace router.
+  const jumpToPreview = (event: React.MouseEvent<HTMLAnchorElement>) => {
+    if (event.ctrlKey || event.metaKey || event.altKey || event.shiftKey) return;
+    const target = document.getElementById(event.currentTarget.hash.slice(1));
+    if (!target) return;
+    event.preventDefault();
+    setMobileMenuOpen(false);
+    target.tabIndex = -1;
+    target.focus({ preventScroll: true });
+    target.scrollIntoView({
+      behavior: window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 'instant' : 'smooth',
+    });
+  };
+
   const handleEnterDemo = async (target: 'analyzer' | 'dashboard') => {
     if (demoLoading) return;
     setDemoLoading(target);
@@ -163,18 +177,21 @@ export function LandingScreen() {
           <nav className="hidden lg:flex items-center gap-2 text-sm font-medium text-on-surface-muted">
             <a
               href="#how-it-works"
+              onClick={jumpToPreview}
               className="br-nav-link px-3 py-1.5 hover:text-navy transition-colors whitespace-nowrap"
             >
               How It Works
             </a>
             <a
               href="#features"
+              onClick={jumpToPreview}
               className="br-nav-link px-3 py-1.5 hover:text-navy transition-colors whitespace-nowrap"
             >
               Features
             </a>
             <a
-              href="#intenttwin"
+              href="#intenttwin-preview"
+              onClick={jumpToPreview}
               className="br-nav-link px-3 py-1.5 hover:text-navy transition-colors whitespace-nowrap"
             >
               IntentTwin
@@ -242,21 +259,21 @@ export function LandingScreen() {
             >
               <a
                 href="#how-it-works"
-                onClick={() => setMobileMenuOpen(false)}
+                onClick={jumpToPreview}
                 className="px-3 py-2.5 text-sm font-medium rounded-xl hover:bg-surface-subtle"
               >
                 How It Works
               </a>
               <a
                 href="#features"
-                onClick={() => setMobileMenuOpen(false)}
+                onClick={jumpToPreview}
                 className="px-3 py-2.5 text-sm font-medium rounded-xl hover:bg-surface-subtle"
               >
                 Features
               </a>
               <a
-                href="#intenttwin"
-                onClick={() => setMobileMenuOpen(false)}
+                href="#intenttwin-preview"
+                onClick={jumpToPreview}
                 className="px-3 py-2.5 text-sm font-medium rounded-xl hover:bg-surface-subtle"
               >
                 IntentTwin
@@ -427,7 +444,7 @@ export function LandingScreen() {
               >
                 {isAuthenticated
                   ? 'Your workspace is active. Jump right into analysis, scope diffs, acceptance tests, or dependency maps.'
-                  : 'Instant isolated judge demo via anonymous session — or sign in / create an account above to keep projects permanently.'}
+                  : 'No signup needed. Choose Appointment booking, then Analyze Request to try the demo.'}
               </motion.p>
             </div>
 
@@ -655,7 +672,7 @@ export function LandingScreen() {
                 className="h-full p-6 sm:p-7 rounded-3xl bg-gradient-to-br from-navy-deep via-navy to-primary-dark text-white shadow-[var(--shadow-elevated)] border border-white/10"
               >
                 <div className="h-full flex flex-col justify-between gap-5">
-                  <div id="intenttwin" className="scroll-mt-24 flex flex-col sm:flex-row sm:items-start justify-between gap-3">
+                  <div id="intenttwin-preview" className="scroll-mt-24 flex flex-col sm:flex-row sm:items-start justify-between gap-3">
                     <div>
                       <div className="inline-flex items-center gap-1.5 text-xs font-semibold text-teal-200 mb-1">
                         <GitCompareArrows className="w-4 h-4" />

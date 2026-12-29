@@ -14,6 +14,21 @@ def click(t):p.get_by_text(t,exact=True).first.click()
 url='http://127.0.0.1:3000/'
 p.goto(url)
 assert p.evaluate("(async()=> (await import('/src/lib/firebase.ts')).auth.app.options.projectId)()")=='demo-briefready'
+# Marketing anchors and the protected workspace once shared the same hash.
+for width in [1280,390]:
+ p.set_viewport_size({"width":width,"height":840})
+ if width==390: p.get_by_role("button",name="Open menu").click()
+ p.get_by_role("link",name="IntentTwin",exact=True).click()
+ p.wait_for_timeout(900)
+ assert p.url==url and p.evaluate("document.activeElement.id==='intenttwin-preview' && scrollY>0")
+ assert p.evaluate("document.documentElement.scrollWidth <= innerWidth")
+ p.evaluate("window.scrollTo({top:0,behavior:'instant'})")
+p.goto(url+'#/login')
+p.get_by_role('button',name='Try Demo Workspace').wait_for()
+assert p.get_by_text('No email or password required.',exact=False).is_visible()
+p.set_viewport_size({"width":1280,"height":720})
+p.goto(url)
+print("PUBLIC PREVIEW / PHONE WIDTH / LOGIN DEMO OK")
 import time
 def slow(route):
  if route.request.method=='POST':time.sleep(1)
@@ -135,6 +150,13 @@ p.locator('textarea[aria-label="Edit Booking"]').fill('QA booking verified')
 p.wait_for_timeout(2500);p.reload()
 p.locator('textarea[aria-label="Edit Booking"]').wait_for()
 assert p.locator('textarea[aria-label="Edit Booking"]').input_value()=='QA booking verified'
+brief_url=p.url
+p.emulate_media(reduced_motion='reduce')
+p.get_by_role('navigation',name='Document Outline').get_by_role('button').first.press('Enter')
+p.wait_for_timeout(250)
+assert p.url==brief_url and p.evaluate("document.activeElement.id.startsWith('brief-section-')")
+assert p.locator('article').is_visible()
+print('OUTLINE KEYBOARD / ROUTE OK')
 click('Copy All');p.wait_for_timeout(400)
 assert 'QA booking verified' in p.evaluate('navigator.clipboard.readText()')
 with p.expect_download() as dl: click('Export .txt')
@@ -160,4 +182,34 @@ assert 'contact form' in p.locator('article').inner_text().lower()
 p.goto(url+'#dependency-map')
 p.get_by_text('This saved map differs',exact=False).wait_for()
 print('UPDATED SCOPE / EXPORT / STALE MAP OK')
+print(p.evaluate("""async()=>{
+ const {auth}=await import('/src/lib/firebase.ts');
+ const f=await import('/src/lib/firestoreRepo.ts'),r=await import('/src/lib/round3Repo.ts');
+ const project=(await f.fetchUserProjects(auth.currentUser.uid))[0];
+ const pid=project.id, version=project.currentVersion;
+ const [original]=await r.fetchAcceptanceCriteria(pid);
+ const [tc]=await r.fetchTestCases(pid);
+ const make=(row,patch)=>{
+   const {id,createdAt,updatedAt,...data}=row;
+   return {...data,...patch,source:'ai',needsReview:false};
+ };
+ const rows=Array.from({length:40},(_,i)=>make(original,{thenText:'Outcome '+i}));
+ const before=(await r.fetchAcceptanceCriteria(pid)).length;
+ const invalid=await Promise.allSettled([
+   r.saveProposals([],rows,version-1),
+   r.saveProposals([],[rows[0],{...rows[1],givenText:''}],version)
+ ]);
+ if(!invalid.every(x=>x.status==='rejected')||(await r.fetchAcceptanceCriteria(pid)).length!==before)
+   throw Error('Scope or atomicity check failed');
+ const n=await r.saveProposals([],rows,version);
+ const saved=await r.fetchAcceptanceCriteria(pid);
+ if(n!==40||saved.length!==before+40||saved.some(c=>c.thenText.startsWith('Outcome ')&&c.approvalStatus!=='proposed'))
+   throw Error('Generated criteria not saved');
+ const tests=Array.from({length:30},(_,i)=>make(tc,{title:'Scenario '+i}));
+ const sizes=await Promise.all([r.saveProposals([],tests,version),r.saveProposals([],[tests[0],tests[0]],version)]);
+ const after=(await r.fetchTestCases(pid)).filter(t=>t.title.startsWith('Scenario '));
+ if(sizes[0]+sizes[1]!==30||after.length!==30||after.some(t=>t.status!=='Not Run'||t.actualResult||t.testerNotes))
+   throw Error('Concurrent generation check failed');
+ return 'ATOMIC SAVE / VERSION / 40 CRITERIA / 30 TESTS / CONCURRENT RETRY OK';
+}"""))
 b.close();w.stop()

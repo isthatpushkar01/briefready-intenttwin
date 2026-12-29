@@ -1,3 +1,4 @@
+import { newProposals, rowKey, type GeneratedRow } from './generatedRows';
 import { assertGraph, checkVersion, proposal } from './releaseChecks';
 import {
   collection,
@@ -457,6 +458,46 @@ export async function fetchAcceptanceCriteria(projectId: string): Promise<Accept
   } catch (err) {
     handleFirestoreError(err, OperationType.LIST, `projects/${projectId}/acceptance_criteria`);
   }
+}
+
+// One version-checked commit for the entire response. Stable document IDs let
+// concurrent requests retry without replacing reviewed or executed records.
+export async function saveProposals<T extends GeneratedRow>(
+  existing: T[], proposed: T[], version: number,
+): Promise<number> {
+  if (!proposed.length) throw Error('No usable suggestions returned. Review confirmed requirements and retry.');
+  const { projectId, ownerId } = proposed[0];
+  const isCriterion = 'thenText' in proposed[0];
+  if (proposed.length > (isCriterion ? 40 : 30)) throw Error('Too many suggestions. Nothing saved.');
+  const rows = newProposals(existing, proposed);
+  if (!rows.length) return 0;
+  const parent = doc(db, 'projects', projectId);
+  const entries = await Promise.all(rows.map(async row => {
+    if (row.projectId !== projectId || row.ownerId !== ownerId || row.source !== 'ai' ||
+        isCriterion !== ('thenText' in row)) throw Error('Unexpected proposal. Nothing saved.');
+    const digest = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(rowKey(row)));
+    const id = 'gen-' + Array.from(new Uint8Array(digest), b => b.toString(16).padStart(2, '0')).join('');
+    const ref = doc(parent, isCriterion ? 'acceptance_criteria' : 'test_cases', id);
+    const reqTitle = row.reqTitle.slice(0, 240);
+    const payload = 'thenText' in row
+      ? { ...row, title: reqTitle, evidenceQuote: row.evidenceQuote.slice(0, 1000),
+          approvalStatus: 'proposed', verificationStatus: 'unverified' }
+      : { ...row, status: 'Not Run', actualResult: '', testerNotes: '' };
+    return { ref, data: { ...payload, id, reqTitle, createdAt: serverTimestamp(), updatedAt: serverTimestamp() } };
+  }));
+  return runTransaction(db, async tx => {
+    const [project, ...prior] = await Promise.all([tx.get(parent), ...entries.map(e => tx.get(e.ref))]);
+    if (!project.exists() || (project.data().currentVersion || 1) !== version)
+      throw Error('Scope changed during generation. Refresh and try again.');
+    let added = 0;
+    entries.forEach(({ ref, data }, i) => {
+      if (!prior[i].exists()) {
+        tx.set(ref, data);
+        added++;
+      }
+    });
+    return added;
+  });
 }
 
 export async function saveAcceptanceCriterion(

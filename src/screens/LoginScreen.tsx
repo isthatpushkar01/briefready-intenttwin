@@ -160,11 +160,24 @@ export function LoginScreen() {
             </div>
           )}
 
+          <div className="mt-5 text-center">
+            <button
+              type="button"
+              disabled={demoBusy || googleLoading || loading}
+              onClick={() => void enterDemoWorkspace('analyzer')}
+              className="w-full py-3 rounded-xl bg-mint-tint border border-primary/30 text-navy font-semibold text-sm cursor-pointer disabled:opacity-50"
+            >
+              {demoBusy ? 'Opening workspace…' : 'Try Demo Workspace'}
+            </button>
+            <p className="mt-1.5 text-xs text-on-surface-muted">Private demo session. No email or password required.</p>
+            {demoError && <span role="alert" className="block text-sm text-red-600 py-2">{demoError}</span>}
+          </div>
+
           {/* Google Sign-In */}
           <div className="mt-6">
             <button
               type="button"
-              disabled={googleLoading || loading}
+              disabled={demoBusy || googleLoading || loading}
               onClick={() => void handleGoogleSignIn()}
               className="w-full inline-flex items-center justify-center gap-2.5 py-2.5 px-4 rounded-xl bg-surface-card border border-outline text-sm font-semibold text-navy hover:bg-surface-subtle active:scale-[0.98] transition-all cursor-pointer disabled:opacity-50"
             >
@@ -254,14 +267,6 @@ export function LoginScreen() {
             >
               Create an account
             </button>
-            <span className="mx-2 text-outline-strong">·</span>
-            <button
-              type="button"
-              disabled={demoBusy} onClick={() => void enterDemoWorkspace('analyzer')}
-              className="font-semibold text-navy hover:text-primary hover:underline cursor-pointer"
-            >
-              {demoBusy ? 'Opening workspace…' : 'Try Demo Workspace'}
-            </button>{demoError && <span role="alert" className="block w-full text-sm text-red-600 py-2">{demoError}</span>}
           </p>
 
           <div className="mt-6 pt-4 border-t border-outline flex items-start gap-2 text-[11px] text-on-surface-muted">

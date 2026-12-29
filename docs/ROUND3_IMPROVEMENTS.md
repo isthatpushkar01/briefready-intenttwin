@@ -42,4 +42,4 @@ This document summarizes what was added or upgraded for **CodeWarriors India 202
 - Resolve Decision collects a specific answer and requires preview and confirmation. The clarification, requirement, current brief and graph save together. The original client message remains separate.
 - Judge simulation hides real response buttons. Sealed responses use the shared submission flags. An invitee joins via an atomic membership update without reading the private project first.
 
-These are code changes. See TESTING_REPORT.md for evidence and release gates. Match the three actual Round 2 commitments against the submitted form before final submission.
+These are code changes. See TESTING_REPORT.md for evidence and release gates. The team identified Scope Change Intelligence, Acceptance Criteria Generator and Dependency Mapping as the Round 2 commitments. See [the evidence matrix](POST_ROUND3.md) for implementation details and verification boundaries.

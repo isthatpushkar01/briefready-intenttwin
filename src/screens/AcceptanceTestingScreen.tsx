@@ -26,6 +26,7 @@ import {
   deleteTestCase,
   fetchAcceptanceCriteria,
   fetchTestCases,
+  saveProposals,
   saveAcceptanceCriterion,
   saveTestCase,
 } from '../lib/round3Repo';
@@ -223,15 +224,8 @@ export function AcceptanceTestingScreen() {
       if (!res.ok) throw await parseApiErrorResponse(res, 'Could not generate acceptance criteria.');
       const data = await res.json();
       const generated = Array.isArray(data.criteria) ? data.criteria : [];
-      let addedCount = 0;
-      for (const c of generated) {
-        const duplicate = criteria.some(
-          (ex) =>
-            ex.reqId === c.reqId &&
-            ex.thenText.trim().toLowerCase() === String(c.thenText || '').trim().toLowerCase()
-        );
-        if (duplicate) continue;
-        await saveAcceptanceCriterion({
+      const proposals: Omit<AcceptanceCriterionRecord, 'id' | 'createdAt' | 'updatedAt'>[] =
+        generated.map((c: AcceptanceCriterionRecord) => ({
           projectId: activeProject.id,
           ownerId: activeProject.ownerId,
           reqId: c.reqId,
@@ -245,11 +239,10 @@ export function AcceptanceTestingScreen() {
           assumptionsRequiringApproval: c.assumptionsRequiringApproval || '',
           source: 'ai',
           needsReview: false,
-        });
-        addedCount += 1;
-      }
+        }));
+      const addedCount = await saveProposals(criteria, proposals, activeProject.currentVersion || 1);
       await loadData();
-      showToast(`Generated ${addedCount} proposed acceptance criteria.`);
+      showToast(addedCount ? `Generated ${addedCount} proposed acceptance criteria.` : 'No new items. Matching suggestions are already saved.');
     } catch (err) {
       showToast(err instanceof Error ? err.message : 'Unable to generate criteria.', 'error');
     } finally {
@@ -318,13 +311,8 @@ export function AcceptanceTestingScreen() {
       if (!res.ok) throw await parseApiErrorResponse(res, 'Could not generate test cases.');
       const data = await res.json();
       const generated = Array.isArray(data.testCases) ? data.testCases : [];
-      let addedCount = 0;
-      for (const t of generated) {
-        const dup = testCases.some(
-          (ex) => ex.reqId === t.reqId && ex.title.trim().toLowerCase() === String(t.title).trim().toLowerCase()
-        );
-        if (dup) continue;
-        await saveTestCase({
+      const proposals: Omit<TestCaseRecord, 'id' | 'createdAt' | 'updatedAt'>[] =
+        generated.map((t: TestCaseRecord) => ({
           projectId: activeProject.id,
           ownerId: activeProject.ownerId,
           reqId: t.reqId,
@@ -341,12 +329,11 @@ export function AcceptanceTestingScreen() {
           testerNotes: '',
           needsReview: false,
           source: 'ai',
-        });
-        addedCount += 1;
-      }
+        }));
+      const addedCount = await saveProposals(testCases, proposals, activeProject.currentVersion || 1);
       await loadData();
       setTab('tests');
-      showToast(`Generated ${addedCount} proposed test cases (status: Not Run).`);
+      showToast(addedCount ? `Generated ${addedCount} proposed test cases (status: Not Run).` : 'No new items. Matching suggestions are already saved.');
     } catch (err) {
       showToast(err instanceof Error ? err.message : 'Unable to generate test cases.', 'error');
     } finally {
@@ -561,7 +548,7 @@ export function AcceptanceTestingScreen() {
                   <Plus className="w-3.5 h-3.5" /> Add Manual
                 </button>
                 <ActionButton
-                  disabled={genCriteriaBusy || confirmedReqs.length === 0}
+                  disabled={loading || genCriteriaBusy || confirmedReqs.length === 0}
                   onClick={() => void handleGenerateCriteria()}
                   className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-primary text-white text-xs font-semibold cursor-pointer disabled:opacity-50"
                 >
@@ -704,7 +691,7 @@ export function AcceptanceTestingScreen() {
                 </select>
               </div>
               <ActionButton
-                disabled={genTestsBusy || confirmedReqs.length === 0}
+                disabled={loading || genTestsBusy || confirmedReqs.length === 0}
                 onClick={() => void handleGenerateTests()}
                 className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-primary text-white text-xs font-semibold cursor-pointer disabled:opacity-50"
               >
