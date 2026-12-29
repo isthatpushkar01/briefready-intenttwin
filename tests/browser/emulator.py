@@ -2,7 +2,7 @@ from playwright.sync_api import sync_playwright
 import sys
 w=sync_playwright().start()
 b=w.chromium.launch(executable_path=__import__('os').environ.get('CHROMIUM_PATH'),args=['--no-sandbox','--disable-dev-shm-usage'])
-p=b.new_page(ignore_https_errors=True)
+p=b.new_page(ignore_https_errors=True,reduced_motion="reduce")
 p.set_default_timeout(11000)
 p.on("pageerror",lambda e: print('ERROR',str(e)[:160]))
 p.on("console",lambda e: print('console',e.text[:230]) if e.type=="error" else None)
@@ -124,10 +124,26 @@ click('Instant')
 p.wait_for_timeout(900)
 assert p.evaluate('''async()=>{const {auth}=await import('/src/lib/firebase.ts'),f=await import('/src/lib/firestoreRepo.ts');return (await f.fetchUserProjects(auth.currentUser.uid))[0].scenarios[0].devSubmitted}''')
 print('SEALED DEVELOPER RESPONSE OK')
-invite=p.evaluate('''async()=>{const {auth}=await import('/src/lib/firebase.ts'),f=await import('/src/lib/firestoreRepo.ts');
-const uid=auth.currentUser.uid; const project=(await f.fetchUserProjects(uid))[0];
-return await f.createInvitation(project.id,project.name,uid,'client','')}''')
-client=b.new_page(ignore_https_errors=True)
+p.context.grant_permissions(['clipboard-read','clipboard-write'])
+click('Invite Stakeholder')
+p.get_by_role('button',name='Create Invite Link',exact=True).dblclick()
+copy_link=p.get_by_role('button',name='Copy Link',exact=True)
+copy_link.first.wait_for()
+p.wait_for_timeout(700)
+assert copy_link.count()==1
+copy_link.click()
+p.wait_for_timeout(300)
+private_url=p.evaluate('navigator.clipboard.readText()')
+assert private_url.startswith(url+'#/invite?token=')
+invite=p.evaluate("""async token=>{
+ const {auth}=await import('/src/lib/firebase.ts'),f=await import('/src/lib/firestoreRepo.ts');
+ const project=(await f.fetchUserProjects(auth.currentUser.uid))[0];
+ const list=await f.fetchOwnerInvitations(auth.currentUser.uid,project.id);
+ if(list.length!==1||list[0].token!==token)throw Error('Expected one matching invite');
+ return {token,projectId:project.id};
+}""",private_url.split('token=')[1])
+print('INVITE DOUBLE CLICK / COPY / ONE SAVED ROW OK')
+client=b.new_page(ignore_https_errors=True,reduced_motion="reduce")
 client.goto(url)
 client.get_by_text('Try BriefReady',exact=True).first.click()
 client.get_by_text('Appointment booking',exact=True).first.wait_for(timeout=20000)

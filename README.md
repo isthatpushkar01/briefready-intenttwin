@@ -7,7 +7,7 @@ Built by **Team Fusion** for **CodeWarriors India 2026 (Round 3 Final Product)**
 - **Live Production URL:** https://briefready-intenttwin.vercel.app/
 - **Repository:** https://github.com/isthatpushkar01/briefready-intenttwin
 
-> **Post-event branch • 30 December 2026.** See the [commitment evidence and regression results](docs/POST_ROUND3.md). Production and this branch have different verification records.
+> **Release history • 30 December 2026.** The [Round 3 baseline](https://github.com/isthatpushkar01/briefready-intenttwin/tree/3dab0651890d051eb9666e89477de36acacea9cd) predates the [post-event updates and verification](docs/POST_ROUND3.md).
 
 ---
 
@@ -61,7 +61,7 @@ Clients often send vague requests (*"modern website, appointment booking, launch
 Clone [the repository](https://github.com/isthatpushkar01/briefready-intenttwin) and enter its root directory. Use a fresh checkout for the commands below. Keep an existing private .env intact. For your own Firebase project, supply matching client and server project/database IDs in .env.example’s documented variables, enable Anonymous Authentication and publish firestore.rules to the same database. The bundled web defaults point to the team project. Use the emulator instructions in [the test report](docs/TESTING_REPORT.md) for isolated testing. Never put GEMINI_API_KEY in a VITE_ variable.
 
 ```bash
-git clone --branch post-round3/judge-flow https://github.com/isthatpushkar01/briefready-intenttwin.git
+git clone https://github.com/isthatpushkar01/briefready-intenttwin.git
 cd briefready-intenttwin
 bun install --frozen-lockfile
 cp .env.example .env

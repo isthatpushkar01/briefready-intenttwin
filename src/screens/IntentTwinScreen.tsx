@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { motion } from 'framer-motion';
 import {
   Lock,
@@ -84,6 +84,10 @@ export function IntentTwinScreen() {
   const [inviteRole, setInviteRole] = useState<'client' | 'developer'>('client');
   const [inviteEmail, setInviteEmail] = useState('');
   const [creatingInvite, setCreatingInvite] = useState(false);
+  const [inviteLoadError, setInviteLoadError] = useState(false);
+  const [manualLink, setManualLink] = useState('');
+  const [inviteRetry, setInviteRetry] = useState(0);
+  const inviteContext = useRef(0);
 
   // Clearly labelled single-user Guided Judge Role Simulation (local only — never writes fake stakeholder submissions)
   const [simulationMode, setSimulationMode] = useState(false);
@@ -100,13 +104,24 @@ export function IntentTwinScreen() {
   }, [activeProject?.id, activeScenarioId]);
 
   useEffect(() => {
+    const context = ++inviteContext.current;
+    setManualLink('');
+    setInvitations([]);
+    setInviteLoadError(false);
     if (!showInvitePanel || !activeProject || !isOwner) return;
     setLoadingInvites(true);
     loadProjectInvitations(activeProject.id)
-      .then((list) => setInvitations(list))
-      .catch(() => setInvitations([]))
-      .finally(() => setLoadingInvites(false));
-  }, [showInvitePanel, activeProject?.id, isOwner, loadProjectInvitations]);
+      .then((list) => {
+        if (context === inviteContext.current) setInvitations(list);
+      })
+      .catch(() => {
+        if (context === inviteContext.current) setInviteLoadError(true);
+      })
+      .finally(() => {
+        if (context === inviteContext.current) setLoadingInvites(false);
+      });
+    return () => { inviteContext.current++; };
+  }, [showInvitePanel, activeProject?.id, isOwner, loadProjectInvitations, inviteRetry]);
 
   const summary = useMemo(() => {
     let matching = 0;
@@ -186,14 +201,18 @@ export function IntentTwinScreen() {
   };
 
   const handleCreateInvite = async () => {
-    if (!activeProject || creatingInvite) return;
+    if (!activeProject || creatingInvite || loadingInvites || inviteLoadError) return;
+    const context = inviteContext.current;
     setCreatingInvite(true);
     try {
       const inv = await createProjectInvite(activeProject.id, inviteRole, inviteEmail.trim());
-      setInvitations((prev) => [inv, ...prev]);
+      if (context !== inviteContext.current) return;
+      setInvitations((prev) => [inv, ...prev.filter(item => item.token !== inv.token)]);
       setInviteEmail('');
       const url = `${window.location.origin}${window.location.pathname}#/invite?token=${inv.token}`;
       const copied = await copyTextToClipboard(url);
+      if (context !== inviteContext.current) return;
+      setManualLink(copied ? '' : url);
       showToast(
         copied
           ? `Expiring ${inviteRole} invite link created and copied.`
@@ -209,7 +228,10 @@ export function IntentTwinScreen() {
 
   const handleCopyInvite = async (token: string) => {
     const url = `${window.location.origin}${window.location.pathname}#/invite?token=${token}`;
+    const context = inviteContext.current;
     const ok = await copyTextToClipboard(url);
+    if (context !== inviteContext.current) return;
+    setManualLink(ok ? '' : url);
     showToast(
       ok ? 'Invite link copied to clipboard.' : 'Unable to copy invite link. Copy it from the field manually.',
       ok ? 'success' : 'error'
@@ -219,6 +241,7 @@ export function IntentTwinScreen() {
   const handleRevokeInvite = async (token: string) => {
     try {
       await revokeProjectInvite(token);
+      setManualLink('');
       setInvitations((prev) => prev.map((i) => (i.token === token ? { ...i, status: 'revoked' } : i)));
     } catch (err) {
       showToast(err instanceof Error ? err.message : 'Unable to revoke invite.', 'error');
@@ -371,7 +394,7 @@ export function IntentTwinScreen() {
               />
               <button
                 type="button"
-                disabled={creatingInvite}
+                disabled={creatingInvite || loadingInvites || inviteLoadError}
                 onClick={() => void handleCreateInvite()}
                 className="sm:col-span-3 inline-flex items-center justify-center gap-1.5 px-4 py-2 rounded-xl bg-primary text-white text-xs font-semibold hover:bg-primary-dark cursor-pointer disabled:opacity-60"
               >
@@ -380,7 +403,22 @@ export function IntentTwinScreen() {
               </button>
             </div>
 
-            {loadingInvites ? (
+            {manualLink && (
+              <label className="text-xs text-on-surface-muted">
+                Copy this private invitation link and share it only with the intended stakeholder.
+                <input aria-label="Private invitation link" readOnly value={manualLink}
+                  onFocus={e => e.currentTarget.select()}
+                  className="mt-1 w-full rounded-lg border border-outline bg-surface p-2 text-navy" />
+              </label>
+            )}
+            {inviteLoadError ? (
+              <div role="alert" className="text-sm text-on-missing-bg">
+                Could not load invitations.{' '}
+                <button type="button" className="underline" onClick={() => setInviteRetry(n => n + 1)}>
+                  Retry
+                </button>
+              </div>
+            ) : loadingInvites ? (
               <div className="text-xs text-on-surface-muted flex items-center gap-2">
                 <Loader2 className="w-3.5 h-3.5 animate-spin" /> Loading invitations...
               </div>

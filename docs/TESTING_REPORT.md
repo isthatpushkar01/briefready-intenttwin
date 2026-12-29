@@ -1,5 +1,7 @@
 # BriefReady release audit · 29 December 2026
 
+For the later production rollout and retest on 30 December, see [Post-event verification](POST_ROUND3.md).
+
 ## Production retest after rules publication
 
 On 29 December 2026 a fresh anonymous Chromium session on the Vercel production URL completed the Glow Salon journey using the named Firestore database. These observations cover app commit `5dbe5b2`. Output counts are from one example and can vary by generation.
