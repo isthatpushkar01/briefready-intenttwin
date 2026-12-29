@@ -540,6 +540,7 @@ export interface ProjectVersionRecord {
 export type CriterionApprovalStatus = 'proposed' | 'approved' | 'rejected' | 'needs_review';
 
 export interface AcceptanceCriterionRecord {
+  title?: string;
   id: string;
   projectId: string;
   ownerId: string;

@@ -803,8 +803,7 @@ export function SettingsScreen() {
         <div className="p-6 rounded-2xl bg-surface-card border border-outline flex flex-col gap-4">
           <h2 className="font-display font-bold text-lg text-on-surface">Data Privacy &amp; Account Deletion</h2>
           <p className="text-sm text-on-surface-muted leading-relaxed">
-            Remove confidential personal details before submitting messages for AI analysis. Deleting your account
-            permanently removes your profile and all projects you own.
+            Remove confidential personal details before submitting messages for AI analysis. You can delete your account only when you no longer own any projects.
           </p>
 
           {!confirmDelete ? (
@@ -821,7 +820,7 @@ export function SettingsScreen() {
           ) : (
             <div className="p-4 rounded-xl bg-missing-bg border border-missing/30 flex flex-col gap-3">
               <span className="text-xs font-medium text-on-missing-bg">
-                Confirm permanent account deletion? All owned projects and records will be removed.
+                Permanently delete your account and profile? This cannot be undone.
               </span>
               {deleteError && (
                 <div className="text-xs text-missing font-semibold">{deleteError}</div>

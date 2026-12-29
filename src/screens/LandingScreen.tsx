@@ -88,7 +88,7 @@ const STORY_STEPS = [
 const HERO_WORDS = ['Turn', 'unclear', 'requests', 'into'];
 
 export function LandingScreen() {
-  const { navigate, requireAuthNavigate, enterDemoWorkspace, isAuthenticated, showToast } = useApp();
+  const { navigate, requireAuthNavigate, enterDemoWorkspace, demoBusy, demoError, isAuthenticated, showToast } = useApp();
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const [scrolled, setScrolled] = useState(false);
   const [demoLoading, setDemoLoading] = useState<'analyzer' | 'dashboard' | null>(null);
@@ -380,6 +380,7 @@ export function LandingScreen() {
                 transition={{ duration: 0.48, delay: 0.54, ease: EASE_OUT_EXPO }}
                 className="mt-8 flex flex-col sm:flex-row sm:flex-wrap items-stretch sm:items-center gap-3"
               >
+                {demoError && <span role="alert" className="block w-full text-sm text-red-600 py-2">{demoError}</span>}
                 <MagneticButton
                   onClick={() =>
                     isAuthenticated
@@ -389,7 +390,7 @@ export function LandingScreen() {
                   className="br-btn-liquid group w-full sm:w-auto inline-flex items-center justify-center gap-2 px-6 py-3.5 rounded-2xl bg-gradient-to-r from-navy via-primary-dark to-primary text-white text-sm font-semibold shadow-[var(--shadow-glow-teal)] whitespace-nowrap"
                 >
                   <span>
-                    {demoLoading === 'analyzer'
+                    {demoBusy && demoLoading === 'analyzer'
                       ? 'Opening Workspace...'
                       : isAuthenticated
                         ? 'Analyze a Request'

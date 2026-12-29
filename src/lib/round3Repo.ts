@@ -1,8 +1,12 @@
+import { assertGraph, checkVersion, proposal } from './releaseChecks';
 import {
   collection,
   deleteDoc,
   doc,
   getDocs,
+  getDocsFromServer,
+  where,
+  deleteField,
   limit,
   orderBy,
   query,
@@ -11,7 +15,8 @@ import {
   setDoc,
   Timestamp,
   updateDoc,
-  writeBatch,
+  type Transaction,
+  type DocumentSnapshot,
 } from 'firebase/firestore';
 import { db, handleFirestoreError, OperationType } from './firebase';
 import { generateSafeId } from './readiness';
@@ -81,7 +86,11 @@ export async function logProjectActivity(params: {
 export async function fetchProjectActivity(projectId: string): Promise<ActivityHistoryRecord[]> {
   try {
     const snap = await getDocs(
-      query(collection(db, 'projects', projectId, 'activity_history'), orderBy('createdAt', 'desc'), limit(50))
+      query(
+        collection(db, 'projects', projectId, 'activity_history'),
+        orderBy('createdAt', 'desc'),
+        limit(50),
+      ),
     );
     return snap.docs.map((d) => {
       const data = d.data();
@@ -107,7 +116,11 @@ export async function fetchProjectActivity(projectId: string): Promise<ActivityH
 export async function fetchScopeComparisons(projectId: string): Promise<ScopeComparisonRecord[]> {
   try {
     const snap = await getDocs(
-      query(collection(db, 'projects', projectId, 'scope_comparisons'), orderBy('updatedAt', 'desc'), limit(30))
+      query(
+        collection(db, 'projects', projectId, 'scope_comparisons'),
+        orderBy('updatedAt', 'desc'),
+        limit(30),
+      ),
     );
     return snap.docs.map((d) => {
       const data = d.data();
@@ -144,7 +157,8 @@ export async function saveScopeComparisonDraft(params: {
   const id = params.id || generateSafeId('scmp');
   const ref = doc(db, 'projects', params.projectId, 'scope_comparisons', id);
   try {
-    const sanitizedChanges = params.changes.slice(0, 60).map((c) => stripUndefined({ ...c }));
+    if (params.changes.length > 60) throw Error('Review at most 60 changes at once.');
+    const sanitizedChanges = params.changes.map((c) => stripUndefined({ ...c }));
     if (params.id) {
       await updateDoc(ref, {
         mode: params.mode,
@@ -178,7 +192,7 @@ export async function saveScopeComparisonDraft(params: {
 export async function fetchProjectVersions(projectId: string): Promise<ProjectVersionRecord[]> {
   try {
     const snap = await getDocs(
-      query(collection(db, 'projects', projectId, 'project_versions'), orderBy('version', 'desc'), limit(50))
+      query(collection(db, 'projects', projectId, 'project_versions'), orderBy('version', 'desc'), limit(50)),
     );
     return snap.docs.map((d) => {
       const data = d.data();
@@ -198,10 +212,20 @@ export async function fetchProjectVersions(projectId: string): Promise<ProjectVe
         unresolvedDecisions: Array.isArray(data.unresolvedDecisions)
           ? (data.unresolvedDecisions as ClarificationQuestion[])
           : [],
-        acceptedChanges: Array.isArray(data.acceptedChanges) ? (data.acceptedChanges as ScopeChangeItem[]) : [],
-        rejectedChanges: Array.isArray(data.rejectedChanges) ? (data.rejectedChanges as ScopeChangeItem[]) : [],
-        comparisonMode: data.comparisonMode === 'replacement' ? 'replacement' : data.comparisonMode === 'additional' ? 'additional' : undefined,
-        restoredFromVersion: typeof data.restoredFromVersion === 'number' ? data.restoredFromVersion : undefined,
+        acceptedChanges: Array.isArray(data.acceptedChanges)
+          ? (data.acceptedChanges as ScopeChangeItem[])
+          : [],
+        rejectedChanges: Array.isArray(data.rejectedChanges)
+          ? (data.rejectedChanges as ScopeChangeItem[])
+          : [],
+        comparisonMode:
+          data.comparisonMode === 'replacement'
+            ? 'replacement'
+            : data.comparisonMode === 'additional'
+              ? 'additional'
+              : undefined,
+        restoredFromVersion:
+          typeof data.restoredFromVersion === 'number' ? data.restoredFromVersion : undefined,
         createdAt: toMs(data.createdAt),
       };
     });
@@ -219,6 +243,14 @@ export async function commitApprovedProjectVersion(params: {
   projectId: string;
   ownerId: string;
   expectedBaseVersion: number;
+  base: RequirementItem[];
+  draft?: {
+    id: string;
+    changes: ScopeChangeItem[];
+    summary: string;
+    newRequestText: string;
+    mode: ScopeComparisonMode;
+  };
   authorUid: string;
   authorName: string;
   label: string;
@@ -232,177 +264,172 @@ export async function commitApprovedProjectVersion(params: {
   impactedReqIds: string[];
 }): Promise<{ versionId: string; versionNumber: number }> {
   const projectRef = doc(db, 'projects', params.projectId);
-  const versionId = generateSafeId('ver');
-
-  try {
-    const versionNumber = await runTransaction(db, async (tx) => {
-      const projSnap = await tx.get(projectRef);
-      if (!projSnap.exists()) throw new Error('Project not found.');
-      const currentVersion = Number(projSnap.data().currentVersion || 1);
-      if (currentVersion !== params.expectedBaseVersion) {
-        throw new Error(
-          `Version conflict detected: project is already at v${currentVersion}. Reload Scope Intelligence before approving.`
-        );
-      }
-      const nextVersion = currentVersion + 1;
-      const verRef = doc(db, 'projects', params.projectId, 'project_versions', versionId);
-
-      const cleanReqs = params.approvedRequirements.map((r) => stripUndefined({ ...r }));
-      const cleanClar = params.unresolvedDecisions.map((q) => stripUndefined({ ...q }));
-      const cleanAccepted = params.acceptedChanges.map((c) => stripUndefined({ ...c }));
-      const cleanRejected = params.rejectedChanges.map((c) => stripUndefined({ ...c }));
-
-      tx.set(
-        verRef,
-        stripUndefined({
-          id: versionId,
-          projectId: params.projectId,
-          ownerId: params.ownerId,
-          version: nextVersion,
-          previousVersionId: `v${currentVersion}`,
-          label: params.label.slice(0, 140),
-          changeSummary: params.changeSummary.slice(0, 1200),
-          authorUid: params.authorUid,
-          authorName: params.authorName.slice(0, 120),
-          approvedRequirements: cleanReqs,
-          unresolvedDecisions: cleanClar,
-          acceptedChanges: cleanAccepted,
-          rejectedChanges: cleanRejected,
-          comparisonMode: params.comparisonMode,
-          restoredFromVersion: params.restoredFromVersion,
-          createdAt: serverTimestamp(),
-        })
-      );
-
-      tx.update(projectRef, {
-        currentVersion: nextVersion,
-        updatedAt: serverTimestamp(),
-      });
-
-      return nextVersion;
-    });
-
-    // Replace/sync requirements subcollection cleanly so the entire app reflects the approved version
-    try {
-      const reqsSnap = await getDocs(
-        query(collection(db, 'projects', params.projectId, 'requirements'), limit(120))
-      );
-      const existingIds = new Set(reqsSnap.docs.map((d) => d.id));
-      const keepIds = new Set(params.approvedRequirements.map((r) => r.id));
-      const batch = writeBatch(db);
-
-      for (const d of reqsSnap.docs) {
-        if (!keepIds.has(d.id)) batch.delete(d.ref);
-      }
-
-      params.approvedRequirements.slice(0, 100).forEach((r, idx) => {
-        const ref = doc(db, 'projects', params.projectId, 'requirements', r.id);
-        const mutableFields: Record<string, unknown> = {
-          title: r.title.slice(0, 240),
-          classification: r.classification,
-          category: r.category,
-          quote: r.classification === 'missing' ? '' : (r.quote || '').slice(0, 2000),
-          evidenceContext: (r.evidenceContext || '').slice(0, 600),
-          explanation: (r.explanation || '').slice(0, 1500),
-          needsReview: Boolean(r.needsReview),
-          sortOrder: idx,
-          updatedAt: serverTimestamp(),
-        };
-        if (r.classification !== 'missing' && typeof r.sourceStart === 'number' && Number.isFinite(r.sourceStart) && r.sourceStart >= 0) {
-          mutableFields.sourceStart = Math.round(r.sourceStart);
-        }
-        if (r.classification !== 'missing' && typeof r.sourceEnd === 'number' && Number.isFinite(r.sourceEnd) && r.sourceEnd >= 0) {
-          mutableFields.sourceEnd = Math.round(r.sourceEnd);
-        }
-        if (r.origin === 'ai' || r.origin === 'user' || r.origin === 'clarification' || r.origin === 'scope-change') {
-          mutableFields.origin = r.origin;
-        }
-        if (typeof r.domainCategory === 'string' && r.domainCategory.trim()) {
-          mutableFields.domainCategory = r.domainCategory.slice(0, 80);
-        }
-
-        if (existingIds.has(r.id)) {
-          batch.update(ref, mutableFields);
-        } else {
-          batch.set(ref, {
-            id: r.id,
-            projectId: params.projectId,
-            ownerId: params.ownerId,
-            ...mutableFields,
-            createdAt: serverTimestamp(),
-          });
-        }
-      });
-
-      await batch.commit();
-    } catch {
-      throw new Error(
-        `Version v${versionNumber} snapshot was recorded, but syncing the active requirements failed. Please refresh Scope Intelligence and restore v${versionNumber} if items look outdated.`
-      );
-    }
-
-    // Cross-module traceability: mark linked acceptance criteria & test cases as Needs Review
-    if (params.impactedReqIds.length > 0) {
-      const impactedSet = new Set(params.impactedReqIds);
-      const [critSnap, testSnap] = await Promise.all([
-        getDocs(query(collection(db, 'projects', params.projectId, 'acceptance_criteria'), limit(150))),
-        getDocs(query(collection(db, 'projects', params.projectId, 'test_cases'), limit(150))),
-      ]);
-      const flagBatch = writeBatch(db);
-      let flagCount = 0;
-      critSnap.docs.forEach((d) => {
-        if (impactedSet.has(String(d.data().reqId || ''))) {
-          flagBatch.update(d.ref, {
-            needsReview: true,
-            approvalStatus: d.data().approvalStatus === 'approved' ? 'needs_review' : d.data().approvalStatus,
-            updatedAt: serverTimestamp(),
-          });
-          flagCount += 1;
-        }
-      });
-      testSnap.docs.forEach((d) => {
-        if (impactedSet.has(String(d.data().reqId || ''))) {
-          flagBatch.update(d.ref, {
-            needsReview: true,
-            status: d.data().status === 'Passed' ? 'Needs Review' : d.data().status,
-            updatedAt: serverTimestamp(),
-          });
-          flagCount += 1;
-        }
-      });
-      if (flagCount > 0) await flagBatch.commit();
-    }
-
-    await logProjectActivity({
+  const versionId = 'v' + (params.expectedBaseVersion + 1);
+  const list = (name: string) => getDocsFromServer(collection(projectRef, name));
+  const [rows, criteria, tests] = await Promise.all([
+    list('requirements'),
+    list('acceptance_criteria'),
+    list('test_cases'),
+  ]);
+  const impacted = new Set(params.impactedReqIds);
+  const restoring = params.restoredFromVersion !== undefined;
+  const linked = [...criteria.docs, ...tests.docs].filter((d) => restoring || impacted.has(d.data().reqId));
+  const docs = new Map(rows.docs.map((d) => [d.id, d]));
+  const next = params.approvedRequirements.map((item, i) => {
+    // Preserve evidence and metadata for untouched rows, even if the API normalizes them.
+    const original = params.base.find((r) => r.id === item.id);
+    const r = !restoring && original && !impacted.has(item.id) ? original : item;
+    return stripUndefined({
+      ...r,
       projectId: params.projectId,
       ownerId: params.ownerId,
-      actorUid: params.authorUid,
-      actorName: params.authorName,
-      action: params.restoredFromVersion
-        ? `Restored v${params.restoredFromVersion} as v${versionNumber}`
-        : `Approved scope version v${versionNumber}`,
-      details: params.changeSummary,
-      module: 'scope',
+      sortOrder: i,
+      needsReview: !!r.needsReview,
+      quote: r.classification === 'missing' ? '' : r.quote,
     });
+  });
+  if (linked.filter((d) => d.ref.parent.id === 'test_cases' && d.data().status !== 'Not Run').length > 15)
+    throw Error('Review affects too many previous executions for one secure transaction. No changes saved.');
+  const ids = new Set(params.approvedRequirements.map((r) => r.id));
+  const omitted = rows.docs.filter((d) => !ids.has(d.id));
+  if (next.length + omitted.length + linked.length * 2 + 4 > 450)
+    throw Error('Too many linked records for one approval. Nothing saved.');
+  const draft = params.draft;
+  const versionNumber = await runTransaction(db, async (tx) => {
+    const project = await tx.get(projectRef);
+    if (!project.exists() || project.data().ownerId !== params.ownerId) throw Error('Project unavailable.');
+    const current = Number(project.data().currentVersion || 1);
+    checkVersion(current, params.expectedBaseVersion, params.base, params.approvedRequirements, restoring);
+    const archive = doc(projectRef, 'project_versions', versionId);
+    const first = doc(projectRef, 'project_versions', 'v1');
+    const draftRef = draft && doc(projectRef, 'scope_comparisons', draft.id);
+    if ((await tx.get(archive)).exists()) throw Error('Version conflict. Reload.');
+    const baseline = current === 1 && !(await tx.get(first)).exists();
+    if (draftRef) {
+      const record = (await tx.get(draftRef)).data();
+      if (record?.status !== 'draft' || record.baseVersion !== current)
+        throw Error('Stale comparison. Compare again.');
+    }
+    const live = await Promise.all(rows.docs.map((d) => tx.get(d.ref)));
+    const review = await Promise.all(linked.map((d) => tx.get(d.ref)));
+    const additions = await Promise.all(
+      [...ids].filter((id) => !docs.has(id)).map((id) => tx.get(doc(projectRef, 'requirements', id))),
+    );
+    if (review.some((d, i) => !d.exists() || d.data().reqId !== linked[i].data().reqId))
+      throw Error('Version conflict. A linked test or criterion changed. Reload.');
+    if (
+      additions.some((d) => d.exists()) ||
+      live.length !== params.base.length ||
+      live.some((d) => {
+        const r = params.base.find((x) => x.id === d.id);
+        const data = d.data();
+        return !data || !r || Object.entries(r).some(([k, v]) => v !== undefined && data[k] !== v);
+      })
+    )
+      throw Error('Version conflict. Requirements changed. Reload before approving.');
+    const common = {
+      projectId: params.projectId,
+      ownerId: params.ownerId,
+      authorUid: params.authorUid,
+      authorName: params.authorName.slice(0, 120),
+      createdAt: serverTimestamp(),
+    };
+    if (baseline)
+      tx.set(first, {
+        ...common,
+        id: 'v1',
+        version: 1,
+        previousVersionId: '',
+        label: 'Original scope',
+        changeSummary: 'Before first approval',
+        approvedRequirements: params.base.map((r) => stripUndefined({ ...r })),
+        unresolvedDecisions: params.unresolvedDecisions.map((q) => stripUndefined({ ...q })),
+        acceptedChanges: [],
+        rejectedChanges: [],
+      });
+    tx.set(
+      archive,
+      stripUndefined({
+        ...common,
+        id: versionId,
+        version: current + 1,
+        previousVersionId: 'v' + current,
+        label: params.label,
+        changeSummary: params.changeSummary,
+        approvedRequirements: next,
+        // Keep manual edits since the last approval recoverable even on a restore.
+        beforeRestore: restoring ? params.base.map(r=>stripUndefined({...r})) : undefined,
+        unresolvedDecisions: params.unresolvedDecisions.map((q) => stripUndefined({ ...q })),
+        acceptedChanges: params.acceptedChanges.map((c) => stripUndefined({ ...c })),
+        rejectedChanges: params.rejectedChanges.map((c) => stripUndefined({ ...c })),
+        comparisonMode: params.comparisonMode,
+        restoredFromVersion: params.restoredFromVersion,
+      }),
+    );
+    if (draft && draftRef)
+      tx.update(draftRef, {
+        mode: draft.mode,
+        newRequestText: draft.newRequestText,
+        changes: draft.changes.map((c) => stripUndefined({ ...c })),
+        summary: draft.summary,
+        status: 'approved',
+        updatedAt: serverTimestamp(),
+      });
+    // Only an explicit restore can remove rows from the active view. Prior snapshots stay immutable.
+    if (restoring) omitted.forEach((d) => tx.delete(d.ref));
+    next.forEach((r, i) => {
+      const id = params.approvedRequirements[i].id;
+      const old = docs.get(id);
+      tx.set(doc(projectRef, 'requirements', id), {
+        ...r,
+        createdAt: old?.data().createdAt ?? serverTimestamp(),
+        updatedAt: serverTimestamp(),
+      });
+    });
+    for (const d of review) {
+      if (!d.exists()) throw Error('Linked record changed. Reload.');
+      if (d.ref.parent.id === 'test_cases') {
+        if (d.data().status !== 'Not Run') archiveTest(tx, d);
+        tx.update(d.ref, {
+          needsReview: true,
+          status: d.data().status === 'Not Run' ? 'Not Run' : 'Needs Review',
+          updatedAt: serverTimestamp(),
+        });
+      } else
+        tx.update(d.ref, {
+          needsReview: true,
+          approvalStatus: 'needs_review',
+          verificationStatus: 'unverified',
+          updatedAt: serverTimestamp(),
+        });
+    }
+    tx.update(projectRef, { currentVersion: current + 1, updatedAt: serverTimestamp() });
+    return current + 1;
+  });
 
-    return { versionId, versionNumber };
-  } catch (err) {
-    if (err instanceof Error && err.message.startsWith('Version v')) {
-      throw err;
-    }
-    if (err instanceof Error && err.message.startsWith('Version conflict')) {
-      throw err;
-    }
-    handleFirestoreError(err, OperationType.WRITE, `projects/${params.projectId}/project_versions`);
-  }
+  await logProjectActivity({
+    projectId: params.projectId,
+    ownerId: params.ownerId,
+    actorUid: params.authorUid,
+    actorName: params.authorName,
+    action: params.restoredFromVersion
+      ? `Restored v${params.restoredFromVersion} as v${versionNumber}`
+      : `Approved scope version v${versionNumber}`,
+    details: params.changeSummary,
+    module: 'scope',
+  });
+
+  return { versionId, versionNumber };
 }
 
-// ─── Acceptance Criteria ─────────────────────────────────────────────────────
+function archiveTest(tx: Transaction, d: DocumentSnapshot) {
+  tx.set(doc(collection(d.ref, 'history')), { ...d.data(), archivedAt: serverTimestamp() });
+}
 
 export async function fetchAcceptanceCriteria(projectId: string): Promise<AcceptanceCriterionRecord[]> {
   try {
     const snap = await getDocs(
-      query(collection(db, 'projects', projectId, 'acceptance_criteria'), orderBy('createdAt', 'asc'), limit(120))
+      query(collection(db, 'projects', projectId, 'acceptance_criteria'), orderBy('createdAt', 'asc')),
     );
     return snap.docs.map((d) => {
       const data = d.data();
@@ -412,12 +439,14 @@ export async function fetchAcceptanceCriteria(projectId: string): Promise<Accept
         ownerId: String(data.ownerId || ''),
         reqId: String(data.reqId || ''),
         reqTitle: String(data.reqTitle || ''),
+        title: String(data.title || data.reqTitle || ''),
         givenText: String(data.givenText || ''),
         whenText: String(data.whenText || ''),
         thenText: String(data.thenText || ''),
         evidenceQuote: String(data.evidenceQuote || ''),
         approvalStatus: (data.approvalStatus || 'proposed') as AcceptanceCriterionRecord['approvalStatus'],
-        verificationStatus: (data.verificationStatus || 'unverified') as AcceptanceCriterionRecord['verificationStatus'],
+        verificationStatus: (data.verificationStatus ||
+          'unverified') as AcceptanceCriterionRecord['verificationStatus'],
         assumptionsRequiringApproval: String(data.assumptionsRequiringApproval || ''),
         source: data.source === 'user' ? 'user' : 'ai',
         needsReview: Boolean(data.needsReview),
@@ -431,7 +460,7 @@ export async function fetchAcceptanceCriteria(projectId: string): Promise<Accept
 }
 
 export async function saveAcceptanceCriterion(
-  item: Omit<AcceptanceCriterionRecord, 'id' | 'createdAt' | 'updatedAt'> & { id?: string }
+  item: Omit<AcceptanceCriterionRecord, 'id' | 'createdAt' | 'updatedAt'> & { id?: string },
 ): Promise<string> {
   const id = item.id || generateSafeId('ac');
   const ref = doc(db, 'projects', item.projectId, 'acceptance_criteria', id);
@@ -439,6 +468,7 @@ export async function saveAcceptanceCriterion(
     const mutablePayload = {
       reqId: item.reqId,
       reqTitle: item.reqTitle.slice(0, 240),
+      title: item.title || item.reqTitle,
       givenText: item.givenText.slice(0, 800),
       whenText: item.whenText.slice(0, 800),
       thenText: item.thenText.slice(0, 800),
@@ -451,7 +481,49 @@ export async function saveAcceptanceCriterion(
       updatedAt: serverTimestamp(),
     };
     if (item.id) {
-      await updateDoc(ref, mutablePayload);
+      const linked = await getDocsFromServer(
+        query(collection(db, 'projects', item.projectId, 'test_cases'), where('criterionId', '==', id)),
+      );
+      if (linked.size > 220 || linked.docs.filter((d) => d.data().status !== 'Not Run').length > 15)
+        throw Error('Too many linked tests for a secure atomic edit. Nothing saved.');
+      await runTransaction(db, async (tx) => {
+        const before = (await tx.get(ref)).data();
+        if (!before || ('updatedAt' in item && toMs(before.updatedAt) !== item.updatedAt))
+          throw Error('Criterion changed. Reload.');
+        const changed = [
+          'title',
+          'reqId',
+          'givenText',
+          'whenText',
+          'thenText',
+          'assumptionsRequiringApproval',
+        ].some(
+          (k) =>
+            (k === 'title' ? before.title || before.reqTitle : before[k]) !==
+            mutablePayload[k as keyof typeof mutablePayload],
+        );
+        if (changed) {
+          Object.assign(mutablePayload, {
+            approvalStatus: 'proposed',
+            verificationStatus: 'unverified',
+            needsReview: true,
+          });
+          const tests = await Promise.all(linked.docs.map((d) => tx.get(d.ref)));
+          for (const d of tests) {
+            if (!d.exists() || d.data().criterionId !== id) throw Error('Test changed. Reload.');
+            const ran = d.data().status !== 'Not Run';
+            if (ran) archiveTest(tx, d);
+            tx.update(d.ref, {
+              reqId: item.reqId,
+              reqTitle: item.reqTitle,
+              needsReview: true,
+              status: ran ? 'Needs Review' : 'Not Run',
+              updatedAt: serverTimestamp(),
+            });
+          }
+        }
+        tx.update(ref, mutablePayload);
+      });
     } else {
       await setDoc(ref, {
         id,
@@ -480,7 +552,7 @@ export async function deleteAcceptanceCriterion(projectId: string, id: string): 
 export async function fetchTestCases(projectId: string): Promise<TestCaseRecord[]> {
   try {
     const snap = await getDocs(
-      query(collection(db, 'projects', projectId, 'test_cases'), orderBy('createdAt', 'asc'), limit(150))
+      query(collection(db, 'projects', projectId, 'test_cases'), orderBy('createdAt', 'asc')),
     );
     return snap.docs.map((d) => {
       const data = d.data();
@@ -496,7 +568,9 @@ export async function fetchTestCases(projectId: string): Promise<TestCaseRecord[
         steps: Array.isArray(data.steps) ? data.steps.map(String) : [],
         expectedResult: String(data.expectedResult || ''),
         actualResult: String(data.actualResult || ''),
-        priority: (data.priority === 'high' || data.priority === 'low' ? data.priority : 'medium') as TestCaseRecord['priority'],
+        priority: (data.priority === 'high' || data.priority === 'low'
+          ? data.priority
+          : 'medium') as TestCaseRecord['priority'],
         testType: (data.testType || 'functional') as TestCaseRecord['testType'],
         status: (data.status || 'Not Run') as TestExecutionStatus,
         testerNotes: String(data.testerNotes || ''),
@@ -512,7 +586,7 @@ export async function fetchTestCases(projectId: string): Promise<TestCaseRecord[
 }
 
 export async function saveTestCase(
-  item: Omit<TestCaseRecord, 'id' | 'createdAt' | 'updatedAt'> & { id?: string }
+  item: Omit<TestCaseRecord, 'id' | 'createdAt' | 'updatedAt'> & { id?: string },
 ): Promise<string> {
   const id = item.id || generateSafeId('tc');
   const ref = doc(db, 'projects', item.projectId, 'test_cases', id);
@@ -523,7 +597,7 @@ export async function saveTestCase(
       criterionId: item.criterionId,
       title: item.title.slice(0, 240),
       preconditions: item.preconditions.slice(0, 600),
-      steps: item.steps.slice(0, 10),
+      steps: item.steps,
       expectedResult: item.expectedResult.slice(0, 800),
       actualResult: item.actualResult.slice(0, 800),
       priority: item.priority,
@@ -535,7 +609,13 @@ export async function saveTestCase(
       updatedAt: serverTimestamp(),
     };
     if (item.id) {
-      await updateDoc(ref, mutablePayload);
+      await runTransaction(db, async (tx) => {
+        const old = await tx.get(ref);
+        if (!old.exists() || ('updatedAt' in item && toMs(old.data().updatedAt) !== item.updatedAt))
+          throw Error('Test changed. Reload.');
+        if (old.data().status !== 'Not Run') archiveTest(tx, old);
+        tx.update(ref, mutablePayload);
+      });
     } else {
       await setDoc(ref, {
         id,
@@ -567,8 +647,8 @@ export async function fetchDependencyGraph(projectId: string): Promise<{
 }> {
   try {
     const [nodeSnap, edgeSnap] = await Promise.all([
-      getDocs(query(collection(db, 'projects', projectId, 'dependency_nodes'), limit(150))),
-      getDocs(query(collection(db, 'projects', projectId, 'dependency_edges'), limit(250))),
+      getDocs(query(collection(db, 'projects', projectId, 'dependency_nodes'))),
+      getDocs(query(collection(db, 'projects', projectId, 'dependency_edges'))),
     ]);
     const nodes: DependencyNodeRecord[] = nodeSnap.docs.map((d) => {
       const data = d.data();
@@ -614,71 +694,150 @@ export async function saveDependencyGraph(
   projectId: string,
   ownerId: string,
   nodes: DependencyNodeRecord[],
-  edges: DependencyEdgeRecord[]
+  edges: DependencyEdgeRecord[],
+  decision?: { req: RequirementItem; answer: string; question: string; qid?: string; confirmed: true },
 ): Promise<void> {
   try {
     const [existingNodes, existingEdges] = await Promise.all([
-      getDocs(query(collection(db, 'projects', projectId, 'dependency_nodes'), limit(150))),
-      getDocs(query(collection(db, 'projects', projectId, 'dependency_edges'), limit(250))),
+      getDocs(query(collection(db, 'projects', projectId, 'dependency_nodes'))),
+      getDocs(query(collection(db, 'projects', projectId, 'dependency_edges'))),
     ]);
 
-    const keepNodeIds = new Set(nodes.slice(0, 120).map((n) => n.id));
-    const keepEdgeIds = new Set(edges.slice(0, 200).map((e) => e.id));
-    const batch = writeBatch(db);
-    let opCount = 0;
-
-    for (const d of existingNodes.docs) {
-      if (!keepNodeIds.has(d.id)) {
-        batch.delete(d.ref);
-        opCount += 1;
+    const keepNodeIds = new Set(nodes.map((n) => n.id));
+    const keepEdgeIds = new Set(edges.map((e) => e.id));
+    await runTransaction(db, async (batch) => {
+      const project = doc(db, 'projects', projectId);
+      if (decision) {
+        const { req, question, qid } = decision;
+        if (!decision.confirmed || !nodes.some((n) => n.refId === req.id && n.status === 'confirmed'))
+          throw Error('Confirm the proposed decision first.');
+        const { answer, text } = proposal(req.title, decision.answer);
+        const ref = doc(project, 'requirements', req.id);
+        const brief = doc(project, 'briefs', 'current');
+        const q = doc(project, 'clarifications', qid || generateSafeId('clar'));
+        const [before, b, prior] = await Promise.all([batch.get(ref), batch.get(brief), batch.get(q)]);
+        const old = before.data();
+        if (
+          !old ||
+          old.title !== req.title ||
+          old.classification !== req.classification ||
+          !['missing', 'unclear'].includes(old.classification) ||
+          prior.data()?.answered
+        )
+          throw Error('Decision changed. Reload before resolving.');
+        if (prior.exists() && prior.data().relatedReqId !== req.id) throw Error('Question changed. Reload.');
+        if (!question.trim() || question.length > 1200) throw Error('Invalid clarification question.');
+        const stamp = serverTimestamp();
+        const response = { answered: true, answer, answeredByUid: ownerId, updatedAt: stamp };
+        if (prior.exists()) batch.update(q, response);
+        else
+          batch.set(q, {
+            ...response,
+            id: q.id,
+            projectId,
+            ownerId,
+            relatedReqId: req.id,
+            relatedReq: req.title,
+            priority: 'high',
+            question,
+            reason: 'Dependency clarification',
+            selected: true,
+            sortOrder: old.sortOrder,
+            createdAt: stamp,
+          });
+        batch.update(ref, {
+          title: text,
+          classification: 'confirmed',
+          origin: 'clarification',
+          quote: answer,
+          evidenceContext: 'User clarification: ' + q.id,
+          explanation: question,
+          needsReview: false,
+          sourceStart: deleteField(),
+          sourceEnd: deleteField(),
+          updatedAt: stamp,
+        });
+        const sections = [...(b.data()?.sections || [])];
+        const entry = {
+          id: 'decision-' + q.id,
+          title: 'Confirmed decision',
+          body: text,
+          provenance: 'user',
+          evidence: answer,
+          isChecklist: false,
+        };
+        if (sections.length >= 30) throw Error('Brief has 30 sections. Combine sections before resolving.');
+        sections.push(entry);
+        const update = {
+          sections,
+          updatedByUid: ownerId,
+          updatedAt: stamp,
+          version: Number(b.data()?.version || 0) + 1,
+        };
+        if (b.exists()) batch.update(brief, update);
+        else
+          batch.set(brief, {
+            ...update,
+            id: 'current',
+            projectId,
+            ownerId,
+            createdAt: stamp,
+            title: 'Project brief',
+          });
+        batch.update(project, { updatedAt: stamp });
       }
-    }
-    for (const d of existingEdges.docs) {
-      if (!keepEdgeIds.has(d.id)) {
-        batch.delete(d.ref);
-        opCount += 1;
+      let opCount = 0;
+
+      for (const d of existingNodes.docs) {
+        if (!keepNodeIds.has(d.id)) {
+          batch.delete(d.ref);
+          opCount += 1;
+        }
       }
-    }
-    if (opCount > 450) {
-      throw new Error('Dependency graph exceeds single-batch safety limit. Remove unused nodes before saving.');
-    }
+      for (const d of existingEdges.docs) {
+        if (!keepEdgeIds.has(d.id)) {
+          batch.delete(d.ref);
+          opCount += 1;
+        }
+      }
+      assertGraph(nodes, edges, opCount + (decision ? 4 : 0));
 
-    for (const n of nodes.slice(0, 120)) {
-      batch.set(doc(db, 'projects', projectId, 'dependency_nodes', n.id), {
-        id: n.id,
-        projectId,
-        ownerId,
-        refId: n.refId,
-        label: n.label.slice(0, 140),
-        description: n.description.slice(0, 800),
-        nodeType: n.nodeType,
-        status: n.status,
-        quote: n.quote.slice(0, 1200),
-        clarificationQuestion: n.clarificationQuestion.slice(0, 600),
-        x: Math.round(n.x),
-        y: Math.round(n.y),
-        source: n.source,
-        updatedAt: serverTimestamp(),
-      });
-    }
+      for (const n of nodes) {
+        batch.set(doc(db, 'projects', projectId, 'dependency_nodes', n.id), {
+          id: n.id,
+          projectId,
+          ownerId,
+          refId: n.refId,
+          label: n.label.slice(0, 140),
+          description: n.description.slice(0, 800),
+          nodeType: n.nodeType,
+          status: n.status,
+          quote: n.quote.slice(0, 1200),
+          clarificationQuestion: n.clarificationQuestion.slice(0, 600),
+          x: Math.round(n.x),
+          y: Math.round(n.y),
+          source: n.source,
+          updatedAt: serverTimestamp(),
+        });
+      }
 
-    for (const e of edges.slice(0, 200)) {
-      batch.set(doc(db, 'projects', projectId, 'dependency_edges', e.id), {
-        id: e.id,
-        projectId,
-        ownerId,
-        sourceId: e.sourceId,
-        targetId: e.targetId,
-        edgeType: e.edgeType,
-        label: e.label.slice(0, 80),
-        origin: e.origin,
-        confirmed: Boolean(e.confirmed),
-        updatedAt: serverTimestamp(),
-      });
-    }
-
-    await batch.commit();
+      for (const e of edges) {
+        batch.set(doc(db, 'projects', projectId, 'dependency_edges', e.id), {
+          id: e.id,
+          projectId,
+          ownerId,
+          sourceId: e.sourceId,
+          targetId: e.targetId,
+          edgeType: e.edgeType,
+          label: e.label.slice(0, 80),
+          origin: e.origin,
+          confirmed: Boolean(e.confirmed),
+          updatedAt: serverTimestamp(),
+        });
+      }
+    });
   } catch (err) {
+    if (err instanceof Error && !('code' in err)) throw err;
     handleFirestoreError(err, OperationType.WRITE, `projects/${projectId}/dependency_nodes`);
   }
 }

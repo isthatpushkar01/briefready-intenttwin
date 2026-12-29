@@ -22,7 +22,7 @@ function isUnresolvedNode(node: DependencyNodeRecord): boolean {
     node.status === 'missing' ||
     node.status === 'unclear' ||
     node.status === 'blocked' ||
-    node.nodeType === 'missing_info'
+    (node.nodeType === 'missing_info' && node.status === 'proposed')
   );
 }
 

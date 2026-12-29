@@ -696,7 +696,7 @@ export function IntentTwinScreen() {
               </div>
             )}
 
-            {scenario.revealed ? (
+            {simulationMode ? null : scenario.revealed ? (
               /* Revealed Comparison Stage */
               <div className="flex flex-col gap-5">
                 <div className="grid md:grid-cols-12 gap-4 items-center">

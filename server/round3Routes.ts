@@ -70,7 +70,6 @@ function validateProjectIdParam(req: AuthenticatedRequest, res: Response): strin
 function sanitizeRequirements(raw: unknown): RequirementItem[] {
   if (!Array.isArray(raw)) return [];
   return raw
-    .slice(0, 80)
     .filter((r): r is Record<string, unknown> => Boolean(r && typeof r === 'object'))
     .map((r, idx) => ({
       id: typeof r.id === 'string' && VALID_ID_RE.test(r.id) ? r.id : `req-${idx + 1}`,
@@ -444,6 +443,9 @@ export function createRound3Router(deps: Round3RouterDeps) {
       const projectId = validateProjectIdParam(req, res);
       if (!projectId) return;
 
+      if(req.body?.changes?.length>60 || req.body?.baseRequirements?.length>120){
+        res.status(413).json({error:'Scope too large for a single approval.'}); return;
+      }
       const baseRequirements = sanitizeRequirements(req.body?.baseRequirements);
       const changes = Array.isArray(req.body?.changes)
         ? (req.body.changes as ScopeChangeItem[])

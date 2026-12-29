@@ -1,12 +1,8 @@
 # Known Limitations — BriefReady – IntentTwin
 
-1. **Firebase Console & Rules Deployment Required for Live Round 3 / Demo Persistence:**
-   - **Anonymous Sign-In** must be enabled in Firebase Console (`Authentication → Sign-in method → Anonymous`) before clicking **Try BriefReady** / **Open Demo Workspace** works in live production.
-   - Updated **`firestore.rules`** (hardened across all 7 Round 3 subcollections and optional requirement evidence metadata, aligned to `origin in ['ai', 'user', 'clarification', 'scope-change']`) must be deployed to Firebase (`ignite-crew-486019`) before authenticated cloud saves on those subcollections succeed.
-2. **Round 3 Backend Not Yet Deployed to Live Vercel Production:**
-   - Verified during final QA audit: `https://briefready-intenttwin.vercel.app/` serves HTTP 200 on `/`, `/api/health`, and `/api/voice/health`, while `POST /api/projects/test/scope/compare` returns HTTP 404 (`NOT_FOUND`). Push/deploy the updated repository to Vercel to activate Round 3 API endpoints live.
-3. **Interactive Browser QA Unavailable in Audit Container:**
-   - Playwright / Chromium / Chrome is not installed in the audit container, so interactive DOM workflows (clicks, modals, React Flow drag-and-drop, mobile viewport rendering, microphone/TTS playback, Google Sign-In popup, PDF print preview) require manual verification in a real browser. See `docs/TESTING_REPORT.md` for the full checklist.
+1. **Production verification.** The supplied Firebase screenshot shows Anonymous enabled. A live browser attempt signed in but hit a profile write denial. The earlier console rules omitted currentVersion, isDemo, evidence metadata and Round 3 collections. Publish the matching rules on the named database before retesting.
+2. **API availability.** Both health endpoints returned 200. Four protected POSTs returned 401 without credentials. These checks do not verify authenticated Gemini responses.
+3. **Boundaries.** Local Chromium tests use Firebase emulators and isolated fixtures. Gemini, real voice capture, cloud saves, PDF printing and Google OAuth still need live verification. Transactions reject excessive scope or graph writes rather than saving subsets. Current limits include 120 requirements, 60 changes, 30 brief sections and 450 planned graph operations. Atomic edits affecting more than 15 previously executed tests can be refused to respect rules access limits. Firestore document size and transaction limits still apply. Membership queries for linked documents occur before transaction reads, so concurrent new records from other devices may require a fresh review.
 4. **ESLint Scope:**
    - `eslint.config.js` targets `firestore.rules` only (`@firebase/eslint-plugin-security-rules`); TypeScript checking across `src/`, `server/`, `api/`, and `tests/` is performed with `tsc --noEmit` (`npm run lint`).
 5. **IntentTwin Guided Judge Simulation Is Local Preview Only:**
@@ -19,3 +15,5 @@
    - Voice playback defaults to Browser Speech Synthesis and transcription defaults to Gemini STT so no mandatory paid service is required.
 9. **In-Memory API Rate Limiting:**
    - Per-instance rate-limiting buckets inside `server/round3Routes.ts` reset on serverless cold starts; a distributed store (e.g., Upstash/Redis) would be recommended for high-traffic production scaling.
+
+10. **Deletion safeguards.** Projects with protected version or test history cannot be deleted in the client. Other project deletions use one batch with a 450-write limit. Account deletion is blocked while the user owns projects. Avoid concurrent edits during deletion.

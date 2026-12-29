@@ -30,7 +30,8 @@ Configure in Vercel → Settings → Environment Variables (never commit secrets
    - Open Firebase Console → Project `ignite-crew-486019` → **Authentication** → **Sign-in method** → enable **Anonymous** and save.
 2. **Deploy Updated `firestore.rules`**:
    - Round 3 adds owner/member-scoped rules for `scope_comparisons`, `project_versions` (immutable), `acceptance_criteria`, `test_cases`, `dependency_nodes`, `dependency_edges`, and `activity_history` (append-only).
-   - Deploy via Firebase CLI (`firebase deploy --only firestore:rules`) or paste the updated `firestore.rules` into the Firebase Console Rules tab and publish.
+   - Select database `ai-studio-2d300dd6-bdc9-442b-98a6-ac8ed1900bb9` in project `ignite-crew-486019`. Save a copy of the current rules, compare the diff, then publish the reviewed firestore.rules in this database’s Rules tab. Preserve any intervening console-only changes. Do not deploy to (default) or unrelated databases. The rules include test execution history.
+   - Deploying Git changes on Vercel does not publish Firebase rules. Verify that the production deployment uses the intended commit, Bun patch and Node 24. Use a fresh build if cached dependencies are stale. Keep Firebase project and database IDs identical across the browser and API.
 3. **Do NOT reset the database** — existing projects and user records remain intact and backward-compatible.
 
 ## Post-Deploy Verification
@@ -39,3 +40,5 @@ Configure in Vercel → Settings → Environment Variables (never commit secrets
 2. `GET https://briefready-intenttwin.vercel.app/api/voice/health` → expect HTTP 200 with `geminiConfigured: true` and `ttsDefaultProvider: "browser"`.
 3. Click **Try BriefReady** on the landing page to verify Anonymous Demo session creation.
 4. Analyze the **Appointment Booking** sample (*Glow Salon*) and run Scope Intelligence, Acceptance & Tests, and Dependency Map.
+
+5. Recheck unauthenticated POSTs to /api/projects/test/{scope/compare,acceptance/generate,tests/generate,dependencies/generate}. All four returned 401 during the audit. Use a new browser session and an isolated project to verify actual signed-in requests, persistence and exports. Never send tokens or credentials in screenshots.

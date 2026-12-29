@@ -1,3 +1,5 @@
+import { ReviewDialog, Entry } from '../components/ReviewDialog';
+import {editedCriterion} from '../lib/releaseChecks';
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import {
   ClipboardCheck,
@@ -56,6 +58,9 @@ function downloadCsv(filename: string, rows: string[][]) {
 export function AcceptanceTestingScreen() {
   const { activeProject, user, navigate, showToast } = useApp();
 
+  const [edit,setEdit]=useState<AcceptanceCriterionRecord|TestCaseRecord|null>(null);
+  const [editError,setEditError]=useState('');
+  const [busy,setBusy]=useState(false);
   const [tab, setTab] = useState<'criteria' | 'tests' | 'report'>('criteria');
   const [criteria, setCriteria] = useState<AcceptanceCriterionRecord[]>([]);
   const [testCases, setTestCases] = useState<TestCaseRecord[]>([]);
@@ -180,6 +185,28 @@ export function AcceptanceTestingScreen() {
 
   const confirmedReqs = activeProject.requirements.filter((r) => r.classification === 'confirmed');
 
+  const submitEdit=async (data:FormData)=>{
+    if(!edit || busy || edit.projectId!==activeProject.id) return;
+    setBusy(true);setEditError('');
+    const read=(key:string)=>String(data.get(key)??'').trim();
+    try{
+      if('givenText' in edit){
+        const req=confirmedReqs.find(r=>r.id===read('reqId'));
+        if(!req) throw Error('Choose a confirmed requirement.');
+        await saveAcceptanceCriterion(editedCriterion({...edit,reqId:req.id,reqTitle:req.title,evidenceQuote:req.quote,
+          title:read('title'),givenText:read('given'),whenText:read('when'),thenText:read('then'),
+          assumptionsRequiringApproval:read('explanation')}));
+      }else{
+        const steps=read('steps').split(/\r?\n/).map(s=>s.trim()).filter(Boolean);
+        if(!steps.length || !read('expected')) throw Error('Enter steps and expected results.');
+        const changed=JSON.stringify(steps)!==JSON.stringify(edit.steps)||read('expected')!==edit.expectedResult||read('pre')!==edit.preconditions;
+        await saveTestCase({...edit,steps,preconditions:read('pre'),expectedResult:read('expected'),testerNotes:read('notes'),
+          ...(changed && edit.status!=='Not Run'?{needsReview:true,status:'Needs Review' as const}:{})});
+        setNoteDrafts(old=>{const copy={...old};delete copy[edit.id];return copy});
+      }
+      setEdit(null);await loadData();showToast('Changes saved.');
+    }catch(e){setEditError(e instanceof Error?e.message:'Save failed. Retry.')}finally{setBusy(false)}
+  };
   const handleGenerateCriteria = async () => {
     if (genCriteriaBusy || !user?.uid) return;
     if (confirmedReqs.length === 0) {
@@ -269,9 +296,7 @@ export function AcceptanceTestingScreen() {
   ) => {
     try {
       await saveAcceptanceCriterion({ ...c, approvalStatus, needsReview: approvalStatus === 'needs_review' });
-      setCriteria((prev) =>
-        prev.map((x) => (x.id === c.id ? { ...x, approvalStatus, needsReview: approvalStatus === 'needs_review' } : x))
-      );
+      await loadData();
       showToast(`Criterion marked ${approvalStatus.replace('_', ' ')}.`);
     } catch (err) {
       showToast(err instanceof Error ? err.message : 'Unable to update criterion.', 'error');
@@ -333,9 +358,7 @@ export function AcceptanceTestingScreen() {
     const pendingNote = noteDrafts[tc.id] !== undefined ? noteDrafts[tc.id] : tc.testerNotes;
     try {
       await saveTestCase({ ...tc, status, testerNotes: pendingNote, needsReview: status === 'Needs Review' });
-      setTestCases((prev) =>
-        prev.map((x) => (x.id === tc.id ? { ...x, status, testerNotes: pendingNote, needsReview: status === 'Needs Review' } : x))
-      );
+      await loadData();
       setNoteDrafts((prev) => {
         if (!(tc.id in prev)) return prev;
         const copy = { ...prev };
@@ -350,7 +373,7 @@ export function AcceptanceTestingScreen() {
   const handleSaveNotes = async (tc: TestCaseRecord, testerNotes: string) => {
     try {
       await saveTestCase({ ...tc, testerNotes });
-      setTestCases((prev) => prev.map((x) => (x.id === tc.id ? { ...x, testerNotes } : x)));
+      await loadData();
       setNoteDrafts((prev) => {
         if (!(tc.id in prev)) return prev;
         const copy = { ...prev };
@@ -390,7 +413,7 @@ export function AcceptanceTestingScreen() {
       ...criteria.map((c) => [
         'Criterion',
         c.id,
-        c.reqTitle,
+        c.title || c.reqTitle,
         `GIVEN ${c.givenText} WHEN ${c.whenText} THEN ${c.thenText}`,
         c.approvalStatus,
         c.source,
@@ -589,7 +612,8 @@ export function AcceptanceTestingScreen() {
                     <div className="flex flex-wrap items-start justify-between gap-2">
                       <div>
                         <div className="flex flex-wrap items-center gap-2">
-                          <span className="text-xs font-bold text-primary">{c.reqTitle}</span>
+                          <span className="text-xs font-bold text-primary">{c.title || c.reqTitle}</span>
+                          <button className="font-semibold text-primary" onClick={()=>{setEditError('');setEdit(c)}}>Edit Criterion</button>
                           <span className="px-2 py-0.5 rounded-md bg-surface-subtle border border-outline text-[10px] font-bold uppercase text-on-surface-muted">
                             {c.approvalStatus.replace('_', ' ')}
                           </span>
@@ -716,6 +740,7 @@ export function AcceptanceTestingScreen() {
                           </span>
                         </div>
                         <h3 className="font-display font-bold text-sm text-navy">{tc.title}</h3>
+                        {tc.needsReview && <strong className="text-unclear text-xs">Needs Review</strong>}
                       </div>
 
                       <div className="flex flex-wrap items-center gap-1.5">
@@ -737,6 +762,7 @@ export function AcceptanceTestingScreen() {
                             {st}
                           </button>
                         ))}
+                        <button className="font-semibold text-primary text-xs" onClick={()=>{setEditError('');setEdit(tc)}}>Edit Test Case</button>
                         <button
                           type="button"
                           title="Reset to Not Run"
@@ -829,6 +855,25 @@ export function AcceptanceTestingScreen() {
           </div>
         )}
       </div>
+      {edit && edit.projectId===activeProject.id && <ReviewDialog title={'givenText' in edit?'Edit Criterion':'Edit Test Case'}
+        error={editError} busy={busy} action="Save changes" save={submitEdit} cancel={()=>setEdit(null)}>
+        {'givenText' in edit ? <>
+          <p>Changes require fresh approval and review of linked test results.</p>
+          <label>Requirement<select name="reqId" required defaultValue={edit.reqId} className="block w-full bg-surface-subtle p-2">
+            <option value="">Select a confirmed requirement</option>
+            {confirmedReqs.map(r=><option key={r.id} value={r.id}>{r.title}</option>)}</select></label>
+          <Entry name="title" label="Criterion title" value={edit.title||edit.reqTitle} max={240}/>
+          <Entry name="given" label="Given" value={edit.givenText} max={800}/>
+          <Entry name="when" label="When" value={edit.whenText} max={800}/>
+          <Entry name="then" label="Then" value={edit.thenText} max={800}/>
+          <Entry name="explanation" label="Supporting explanation / assumptions" value={edit.assumptionsRequiringApproval} max={600} optional/>
+        </>:<>
+          <Entry name="pre" label="Preconditions" value={edit.preconditions} max={600} optional/>
+          <Entry name="steps" label="Test steps (one per line)" value={edit.steps.join('\n')} max={8000}/>
+          <Entry name="expected" label="Expected result" value={edit.expectedResult} max={800}/>
+          <Entry name="notes" label="Reviewer notes" value={noteDrafts[edit.id]??edit.testerNotes} max={1000} optional/>
+        </>}
+      </ReviewDialog>}
     </WorkspaceLayout>
   );
 }

@@ -12,7 +12,7 @@ import {
 import { useApp } from '../context/AppContext';
 
 export function LoginScreen() {
-  const { navigate, loginWithEmail, loginWithGoogle, enterDemoWorkspace, intendedRoute } = useApp();
+  const { navigate, loginWithEmail, loginWithGoogle, enterDemoWorkspace, demoBusy, demoError, intendedRoute } = useApp();
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [showPwd, setShowPwd] = useState(false);
@@ -257,11 +257,11 @@ export function LoginScreen() {
             <span className="mx-2 text-outline-strong">·</span>
             <button
               type="button"
-              onClick={() => void enterDemoWorkspace('analyzer')}
+              disabled={demoBusy} onClick={() => void enterDemoWorkspace('analyzer')}
               className="font-semibold text-navy hover:text-primary hover:underline cursor-pointer"
             >
-              Try Demo Workspace
-            </button>
+              {demoBusy ? 'Opening workspace…' : 'Try Demo Workspace'}
+            </button>{demoError && <span role="alert" className="block w-full text-sm text-red-600 py-2">{demoError}</span>}
           </p>
 
           <div className="mt-6 pt-4 border-t border-outline flex items-start gap-2 text-[11px] text-on-surface-muted">

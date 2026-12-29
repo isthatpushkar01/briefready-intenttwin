@@ -1,6 +1,6 @@
 import { getApp, getApps, initializeApp } from 'firebase/app';
-import { getAuth, GoogleAuthProvider } from 'firebase/auth';
-import { getFirestore } from 'firebase/firestore';
+import { connectAuthEmulator, getAuth, GoogleAuthProvider } from 'firebase/auth';
+import { connectFirestoreEmulator, getFirestore } from 'firebase/firestore';
 import appletFirebaseConfig from '../../firebase-applet-config.json';
 import type { AppErrorCode } from '../types';
 
@@ -52,6 +52,10 @@ export const db =
     ? getFirestore(app, resolvedDatabaseId)
     : getFirestore(app);
 export const auth = getAuth(app);
+if(import.meta.env.DEV && resolvedConfig.projectId==='demo-briefready' && location.hostname==='127.0.0.1'){
+  connectAuthEmulator(auth,'http://127.0.0.1:9099');
+  connectFirestoreEmulator(db,'127.0.0.1',8088);
+}
 export const googleProvider = new GoogleAuthProvider();
 googleProvider.setCustomParameters({ prompt: 'select_account' });
 

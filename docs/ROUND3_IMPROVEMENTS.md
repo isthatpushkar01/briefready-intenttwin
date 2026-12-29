@@ -33,3 +33,13 @@ This document summarizes what was added or upgraded for **CodeWarriors India 202
 - Added clearly labelled **Guided Judge Simulation** mode to `IntentTwinScreen.tsx` without bypassing sealed Firestore rules.
 - Updated `DashboardScreen.tsx` to display **Confirmation Rate** with explicit formula description (`Confirmed / (Confirmed + Unclear + Missing)`) and quick links to all three Round 3 modules.
 - Added unit tests in `tests/round3.test.ts` covering all deterministic Round 3 engines.
+
+## Release corrections
+
+- Demo entry waits for profile creation. Requests share initialization and show retryable errors in place.
+- Version approval commits active rows, a snapshot, linked reviews and any saved comparison in one transaction. A first approval captures the baseline. Restoring creates a new version.
+- Edit Criterion resets approval. Linked executions are archived under test_cases/{id}/history and flagged for review. Edit Test Case preserves the recorded result.
+- Resolve Decision collects a specific answer and requires preview and confirmation. The clarification, requirement, current brief and graph save together. The original client message remains separate.
+- Judge simulation hides real response buttons. Sealed responses use the shared submission flags. An invitee joins via an atomic membership update without reading the private project first.
+
+These are code changes. See TESTING_REPORT.md for evidence and release gates. Match the three actual Round 2 commitments against the submitted form before final submission.

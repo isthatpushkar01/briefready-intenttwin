@@ -149,7 +149,7 @@ export function ScopeIntelligenceScreen() {
         setCompareVerB('');
       }
       if (isInitialForProject) {
-        const latestDraft = compList.find((c) => c.status === 'draft');
+        const latestDraft = compList.find((c) => c.status === 'draft' && c.baseVersion === (activeProject?.currentVersion || 1));
         if (latestDraft) {
           setDraftId(latestDraft.id);
           setMode(latestDraft.mode);
@@ -203,7 +203,7 @@ export function ScopeIntelligenceScreen() {
           setCompareVerA(verList[0].id);
           setCompareVerB(verList[0].id);
         }
-        const latestDraft = compList.find((c) => c.status === 'draft');
+        const latestDraft = compList.find((c) => c.status === 'draft' && c.baseVersion === (activeProject?.currentVersion || 1));
         if (latestDraft) {
           setDraftId(latestDraft.id);
           setMode(latestDraft.mode);
@@ -373,7 +373,7 @@ export function ScopeIntelligenceScreen() {
       const { versionNumber } = await commitApprovedProjectVersion({
         projectId: activeProject.id,
         ownerId: activeProject.ownerId,
-        expectedBaseVersion: currentVersion,
+        expectedBaseVersion: currentVersion, base: approvedReqs,
         authorUid: user.uid,
         authorName: user.name,
         label: `Version ${prepared.nextVersion} — ${mode === 'replacement' ? 'Replacement' : 'Scope Update'}`,
@@ -381,26 +381,13 @@ export function ScopeIntelligenceScreen() {
           summary ||
           `Approved ${prepared.acceptedChanges.length} scope change(s), rejected ${prepared.rejectedChanges.length}.`,
         approvedRequirements: prepared.approvedRequirements,
+        draft: draftId ? {id:draftId,mode,newRequestText,summary,changes} : undefined,
         unresolvedDecisions: activeProject.clarifications.filter((q) => !q.answered),
         acceptedChanges: prepared.acceptedChanges,
         rejectedChanges: prepared.rejectedChanges,
         comparisonMode: mode,
         impactedReqIds: prepared.impactedReqIds || [],
       });
-
-      if (draftId) {
-        await saveScopeComparisonDraft({
-          id: draftId,
-          projectId: activeProject.id,
-          ownerId: activeProject.ownerId,
-          baseVersion: currentVersion,
-          mode,
-          newRequestText,
-          summary,
-          changes,
-          status: 'approved',
-        }).catch(() => {});
-      }
 
       setConfirmApproveOpen(false);
       setDraftId(undefined);
@@ -421,12 +408,13 @@ export function ScopeIntelligenceScreen() {
 
   const handleRestoreVersion = async (ver: ProjectVersionRecord) => {
     if (restoringVerId || !user?.uid) return;
+    if (!window.confirm(`Restore the requirements from v${ver.version} as a new revision? This replaces the current requirements and marks linked tests for review. Previous snapshots remain available.`)) return;
     setRestoringVerId(ver.id);
     try {
       const { versionNumber } = await commitApprovedProjectVersion({
         projectId: activeProject.id,
         ownerId: activeProject.ownerId,
-        expectedBaseVersion: currentVersion,
+        expectedBaseVersion: currentVersion, base: approvedReqs,
         authorUid: user.uid,
         authorName: user.name,
         label: `Version ${currentVersion + 1} (Restored from v${ver.version})`,

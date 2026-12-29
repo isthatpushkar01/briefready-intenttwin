@@ -56,6 +56,12 @@ service cloud.firestore {
       return /databases/$(database)/documents/projects/$(projectId)/decisions/$(decisionId);
     }
 
+    function hasRoleApproval(pid,did,role,version) {
+      let approval = getAfter(/databases/$(database)/documents/projects/$(pid)/decisions/$(did)/approvals/$(role)).data;
+      return approval.approved == true && approval.approverUid == request.auth.uid
+        && approval.decisionVersion == version && approval.approvedAt == request.time;
+    }
+
     function isProjectOwner(projectId) {
       return isSignedIn() && exists(projectPath(projectId)) && get(projectPath(projectId)).data.ownerId == request.auth.uid;
     }
@@ -65,9 +71,10 @@ service cloud.firestore {
     }
 
     function isProjectMember(projectId) {
-      return isSignedIn() && (
-        exists(memberPath(projectId, request.auth.uid)) ||
-        (exists(projectPath(projectId)) && get(projectPath(projectId)).data.ownerId == request.auth.uid)
+      return isSignedIn() && exists(projectPath(projectId)) && (
+        get(projectPath(projectId)).data.ownerId == request.auth.uid ||
+        (request.auth.uid in get(projectPath(projectId)).data.memberUids &&
+          exists(memberPath(projectId, request.auth.uid)))
       );
     }
 
@@ -76,7 +83,7 @@ service cloud.firestore {
     }
 
     function canActAsStakeholderRole(projectId, role) {
-      return isSignedIn() && (
+      return isProjectMember(projectId) && (
         (exists(memberPath(projectId, request.auth.uid)) && (
           memberRole(projectId) == role ||
           (memberRole(projectId) == 'owner' && role == 'developer')
@@ -132,7 +139,7 @@ service cloud.firestore {
         && data.status in ['Conflict Detected', 'In Review', 'Brief Ready']
         && (!('analysisStatus' in data) || data.analysisStatus in ['draft', 'analyzing', 'completed', 'failed'])
         && (!('lastErrorCode' in data) || isValidStr(data.lastErrorCode, 0, 64))
-        && (!('currentVersion' in data) || (data.currentVersion is number && data.currentVersion >= 1))
+        && (!('currentVersion' in data) || (data.currentVersion is int && data.currentVersion >= 1))
         && (!('isDemo' in data) || data.isDemo is bool)
         && isBoundedStringList(data.memberUids, 20)
         && data.memberUids.size() >= 1
@@ -185,9 +192,12 @@ service cloud.firestore {
         && isValidStr(data.evidenceContext, 0, 600)
         && isValidStr(data.explanation, 0, 1500)
         && data.needsReview is bool
+        && (data.classification != 'confirmed' || data.quote.matches('(?s).*\\S.*') || data.get('origin','') == 'user'
+            || (data.get('origin','') == '' && data.evidenceContext == 'Manually added during requirement review.'))
         && data.sortOrder is number
         && (!('sourceStart' in data) || (data.sourceStart is number && data.sourceStart >= 0))
         && (!('sourceEnd' in data) || (data.sourceEnd is number && data.sourceEnd >= 0))
+        && (!('sourceStart' in data && 'sourceEnd' in data) || data.sourceEnd >= data.sourceStart)
         && (!('origin' in data) || data.origin in ['ai', 'user', 'clarification', 'scope-change'])
         && (!('domainCategory' in data) || isValidStr(data.domainCategory, 0, 80))
         && data.createdAt is timestamp
@@ -207,6 +217,7 @@ service cloud.firestore {
         && isValidStr(data.reason, 0, 1000)
         && isValidStr(data.answer, 0, 3000)
         && data.answered is bool
+        && (!data.answered || (isValidId(data.answeredByUid) && data.answer.matches('(?s).*\\S.*')))
         && isValidStr(data.answeredByUid, 0, 128)
         && data.selected is bool
         && data.sortOrder is number
@@ -452,7 +463,8 @@ service cloud.firestore {
         && incoming().createdAt == request.time
         && (
           incoming().userId == request.auth.uid ||
-          (incoming().projectId != '' && isProjectMember(incoming().projectId))
+          (isValidId(incoming().projectId) && isProjectMember(incoming().projectId)
+            && incoming().userId == get(projectPath(incoming().projectId)).data.ownerId)
         );
       allow update: if isValidId(notificationId)
         && isOwnerUid(existing().userId)
@@ -500,10 +512,22 @@ service cloud.firestore {
             && incoming().status == 'accepted'
             && incoming().acceptedByUid == request.auth.uid
             && (existing().invitedEmail == '' || (request.auth.token.email_verified == true && request.auth.token.email.lower() == existing().invitedEmail.lower()))
+            && !exists(memberPath(existing().projectId, request.auth.uid))
             && existsAfter(memberPath(existing().projectId, request.auth.uid))
+            && getAfter(memberPath(existing().projectId, request.auth.uid)).data.inviteToken == inviteToken
+            && getAfter(memberPath(existing().projectId, request.auth.uid)).data.role == existing().role
             && incoming().diff(existing()).affectedKeys().hasOnly(['status', 'acceptedByUid', 'updatedAt']))
         );
       allow delete: if isValidId(inviteToken) && isOwnerUid(existing().ownerId);
+    }
+
+    function validVersionAdvance(pid) {
+      let old = existing().get('currentVersion', 1);
+      let next = incoming().get('currentVersion', 1);
+      let id = 'v' + string(next);
+      let snapshot = /databases/$(database)/documents/projects/$(pid)/project_versions/$(id);
+      return next == old || (next == old + 1 && !exists(snapshot) &&
+        existsAfter(snapshot) && getAfter(snapshot).data.version == next);
     }
 
     // ─── Projects & Subcollections ───────────────────────────────────────────
@@ -517,6 +541,8 @@ service cloud.firestore {
         && isSignedIn()
         && isValidProject(incoming(), projectId)
         && incoming().ownerId == request.auth.uid
+        && incoming().get('currentVersion', 1) == 1
+        && getAfter(memberPath(projectId,request.auth.uid)).data.role == 'owner'
         && incoming().memberUids.size() == 1
         && incoming().memberUids[0] == request.auth.uid
         && incoming().createdAt == request.time
@@ -529,6 +555,7 @@ service cloud.firestore {
         && incoming().ownerId == existing().ownerId
         && incoming().createdAt == existing().createdAt
         && incoming().updatedAt == request.time
+        && validVersionAdvance(projectId)
         && (
           // Action: Owner updates project details or members
           (existing().ownerId == request.auth.uid
@@ -558,6 +585,7 @@ service cloud.firestore {
         allow create: if isValidId(projectId) && isValidId(memberUid)
           && isSignedIn()
           && isValidMember(incoming(), projectId, memberUid)
+          && memberUid in getAfter(projectPath(projectId)).data.memberUids
           && incoming().joinedAt == request.time
           && (
             // Owner bootstrapping self on project create
@@ -587,10 +615,12 @@ service cloud.firestore {
           && incoming().projectId == existing().projectId
           && incoming().joinedAt == existing().joinedAt
           && existing().role != 'owner'
+          && incoming().role != 'owner'
           && incoming().diff(existing()).affectedKeys().hasOnly(['role', 'displayName']);
         allow delete: if isValidId(projectId) && isValidId(memberUid)
           && (isProjectOwner(projectId) || isOwnerUid(memberUid))
-          && existing().role != 'owner';
+          && existing().role != 'owner'
+          && (isProjectOwner(projectId) || !(memberUid in getAfter(projectPath(projectId)).data.memberUids));
       }
 
       // Requirements
@@ -622,12 +652,15 @@ service cloud.firestore {
         allow create: if isValidId(projectId) && isValidId(qId)
           && (isProjectOwner(projectId) || isProjectOwnerAfter(projectId))
           && isValidClarification(incoming(), projectId, qId)
+          && (!incoming().answered || incoming().answeredByUid == request.auth.uid)
           && incoming().ownerId == request.auth.uid
           && incoming().createdAt == request.time
           && incoming().updatedAt == request.time;
         allow update: if isValidId(projectId) && isValidId(qId)
           && isSignedIn()
           && isValidClarification(incoming(), projectId, qId)
+          && (!incoming().diff(existing()).affectedKeys().hasAny(['answer','answered','answeredByUid']) ||
+              incoming().answeredByUid == request.auth.uid || (!incoming().answered && incoming().answeredByUid == ''))
           && incoming().id == existing().id
           && incoming().projectId == existing().projectId
           && incoming().ownerId == existing().ownerId
@@ -664,6 +697,8 @@ service cloud.firestore {
           && incoming().ownerId == existing().ownerId
           && incoming().createdAt == existing().createdAt
           && incoming().updatedAt == request.time
+          && (!incoming().clientSubmitted || existsAfter(/databases/$(database)/documents/projects/$(projectId)/scenarios/$(scenarioId)/responses/client))
+          && (!incoming().devSubmitted || existsAfter(/databases/$(database)/documents/projects/$(projectId)/scenarios/$(scenarioId)/responses/developer))
           && (
             // Owner resets or edits scenario
             (isProjectOwner(projectId)
@@ -730,6 +765,7 @@ service cloud.firestore {
           && incoming().status == 'pending'
           && incoming().clientApprovedBy == ''
           && incoming().devApprovedBy == ''
+          && incoming().clientApprovedVersion == 0 && incoming().devApprovedVersion == 0
           && incoming().createdAt == request.time
           && incoming().updatedAt == request.time;
         allow update: if isValidId(projectId) && isValidId(decisionId)
@@ -755,6 +791,7 @@ service cloud.firestore {
             (canActAsStakeholderRole(projectId, 'client')
               && incoming().version == existing().version
               && incoming().clientApprovedBy == request.auth.uid
+              && hasRoleApproval(projectId,decisionId,'client',existing().version)
               && incoming().clientApprovedVersion == existing().version
               && incoming().devApprovedBy != request.auth.uid
               && incoming().status == ((incoming().devApprovedVersion == existing().version && incoming().devApprovedBy != '') ? 'approved' : 'pending')
@@ -763,6 +800,7 @@ service cloud.firestore {
             (canActAsStakeholderRole(projectId, 'developer')
               && incoming().version == existing().version
               && incoming().devApprovedBy == request.auth.uid
+              && hasRoleApproval(projectId,decisionId,'developer',existing().version)
               && incoming().devApprovedVersion == existing().version
               && incoming().clientApprovedBy != request.auth.uid
               && incoming().status == ((incoming().clientApprovedVersion == existing().version && incoming().clientApprovedBy != '') ? 'approved' : 'pending')
@@ -780,6 +818,8 @@ service cloud.firestore {
             && role in ['client', 'developer']
             && canActAsStakeholderRole(projectId, role)
             && isValidDecisionApproval(incoming(), projectId, decisionId, role)
+            && incoming().approved == true
+            && getAfter(decisionPath(projectId, decisionId)).data[role == 'client' ? 'clientApprovedBy' : 'devApprovedBy'] == request.auth.uid
             && incoming().decisionVersion == get(decisionPath(projectId, decisionId)).data.version
             && incoming().approvedAt == request.time
             && (!exists(/databases/$(database)/documents/projects/$(projectId)/decisions/$(decisionId)/approvals/$(otherStakeholderRole(role)))
@@ -880,8 +920,9 @@ service cloud.firestore {
           && incoming().projectId == projectId
           && incoming().ownerId == request.auth.uid
           && incoming().id == compId
+          && incoming().baseVersion == get(projectPath(projectId)).data.get('currentVersion',1)
+          && incoming().status == 'draft'
           && incoming().mode in ['additional', 'replacement']
-          && incoming().status in ['draft', 'approved']
           && isValidStr(incoming().newRequestText, 1, 10000)
           && isValidStr(incoming().summary, 0, 1200)
           && isBoundedMapList(incoming().changes, 60)
@@ -889,6 +930,9 @@ service cloud.firestore {
           && incoming().updatedAt == request.time;
         allow update: if isValidId(projectId) && isValidId(compId)
           && isProjectOwner(projectId)
+          && existing().status == 'draft'
+          && existing().baseVersion == get(projectPath(projectId)).data.get('currentVersion',1)
+          && (incoming().status == 'draft' || getAfter(projectPath(projectId)).data.currentVersion == existing().baseVersion + 1)
           && incoming().id == existing().id
           && incoming().projectId == existing().projectId
           && incoming().ownerId == existing().ownerId
@@ -913,8 +957,11 @@ service cloud.firestore {
           && incoming().ownerId == request.auth.uid
           && incoming().id == versionId
           && incoming().authorUid == request.auth.uid
-          && incoming().version is number
-          && incoming().version >= 1
+          && incoming().version is int
+          && versionId == 'v' + string(incoming().version)
+          && getAfter(projectPath(projectId)).data.currentVersion == get(projectPath(projectId)).data.get('currentVersion',1) + 1
+          && (incoming().version == getAfter(projectPath(projectId)).data.currentVersion ||
+              (incoming().version == 1 && getAfter(projectPath(projectId)).data.currentVersion == 2))
           && isValidStr(incoming().label, 1, 140)
           && isValidStr(incoming().changeSummary, 0, 1200)
           && isBoundedMapList(incoming().approvedRequirements, 120)
@@ -923,7 +970,7 @@ service cloud.firestore {
           && isBoundedMapList(incoming().rejectedChanges, 60)
           && incoming().createdAt == request.time;
         allow update: if false;
-        allow delete: if isValidId(projectId) && isValidId(versionId) && isProjectOwner(projectId);
+        allow delete: if false;
       }
 
       // ─── Round 3: Acceptance Criteria ──────────────────────────────────────
@@ -937,6 +984,12 @@ service cloud.firestore {
           && incoming().ownerId == request.auth.uid
           && isValidStr(incoming().reqId, 1, 128)
           && isValidStr(incoming().reqTitle, 1, 240)
+          && (!('title' in incoming()) || isValidStr(incoming().title, 1, 240))
+          && incoming().needsReview is bool
+          && isValidId(incoming().reqId)
+          && isValidStr(incoming().evidenceQuote,0,1000)
+          && isValidStr(incoming().assumptionsRequiringApproval,0,600)
+          && incoming().source in ['ai','user']
           && isValidStr(incoming().givenText, 1, 800)
           && isValidStr(incoming().whenText, 1, 800)
           && isValidStr(incoming().thenText, 1, 800)
@@ -952,18 +1005,36 @@ service cloud.firestore {
           && incoming().ownerId == existing().ownerId
           && incoming().createdAt == existing().createdAt
           && isValidStr(incoming().reqTitle, 1, 240)
+          && (!('title' in incoming()) || isValidStr(incoming().title, 1, 240))
+          && incoming().needsReview is bool
+          && isValidId(incoming().reqId)
+          && isValidStr(incoming().evidenceQuote,0,1000)
+          && isValidStr(incoming().assumptionsRequiringApproval,0,600)
+          && incoming().source in ['ai','user']
           && isValidStr(incoming().givenText, 1, 800)
           && isValidStr(incoming().whenText, 1, 800)
           && isValidStr(incoming().thenText, 1, 800)
           && incoming().approvalStatus in ['proposed', 'approved', 'rejected', 'needs_review']
           && incoming().verificationStatus in ['unverified', 'verified', 'failed']
           && incoming().updatedAt == request.time
-          && incoming().diff(existing()).affectedKeys().hasOnly(['reqId', 'reqTitle', 'givenText', 'whenText', 'thenText', 'evidenceQuote', 'approvalStatus', 'verificationStatus', 'assumptionsRequiringApproval', 'source', 'needsReview', 'updatedAt']);
+          && (!incoming().diff(existing()).affectedKeys().hasAny(['reqId','givenText','whenText','thenText','assumptionsRequiringApproval','evidenceQuote'])
+              || (incoming().approvalStatus == 'proposed' && incoming().verificationStatus == 'unverified' && incoming().needsReview))
+          && (incoming().get('title',incoming().reqTitle) == existing().get('title',existing().reqTitle)
+              || (incoming().approvalStatus == 'proposed' && incoming().verificationStatus == 'unverified' && incoming().needsReview))
+          && incoming().diff(existing()).affectedKeys().hasOnly(['title', 'reqId', 'reqTitle', 'givenText', 'whenText', 'thenText', 'evidenceQuote', 'approvalStatus', 'verificationStatus', 'assumptionsRequiringApproval', 'source', 'needsReview', 'updatedAt']);
         allow delete: if isValidId(projectId) && isValidId(criterionId) && isProjectOwner(projectId);
       }
 
       // ─── Round 3: Test Cases ───────────────────────────────────────────────
       match /test_cases/{testId} {
+        match /history/{entryId} {
+          allow read: if isProjectMember(projectId);
+          allow create: if isProjectMember(projectId) && incoming().id == testId
+            && getAfter(/databases/$(database)/documents/projects/$(projectId)/test_cases/$(testId)).data.updatedAt == request.time
+            && incoming().projectId == projectId && incoming().archivedAt == request.time
+            && incoming().diff(get(/databases/$(database)/documents/projects/$(projectId)/test_cases/$(testId)).data).affectedKeys().hasOnly(['archivedAt']);
+          allow update, delete: if false;
+        }
         allow get: if isValidId(projectId) && isValidId(testId) && isProjectMember(projectId);
         allow list: if isValidId(projectId) && isProjectMember(projectId);
         allow create: if isValidId(projectId) && isValidId(testId)
@@ -974,6 +1045,16 @@ service cloud.firestore {
           && isValidStr(incoming().reqId, 1, 128)
           && isValidStr(incoming().title, 1, 240)
           && incoming().priority in ['high', 'medium', 'low']
+          && incoming().needsReview is bool
+          && isValidId(incoming().reqId)
+          && isValidStr(incoming().reqTitle,1,240)
+          && isValidStr(incoming().criterionId,0,128)
+          && isValidStr(incoming().preconditions,0,600)
+          && isValidStr(incoming().expectedResult,0,800)
+          && isValidStr(incoming().actualResult,0,800)
+          && isValidStr(incoming().testerNotes,0,1000)
+          && incoming().source in ['ai','user']
+          && isBoundedStringList(incoming().steps,100)
           && incoming().status in ['Not Run', 'Passed', 'Failed', 'Blocked', 'Needs Review']
           && incoming().source in ['ai', 'user']
           && incoming().createdAt == request.time
@@ -983,6 +1064,16 @@ service cloud.firestore {
           && incoming().projectId == existing().projectId
           && incoming().ownerId == existing().ownerId
           && incoming().createdAt == existing().createdAt
+          && incoming().needsReview is bool
+          && isValidId(incoming().reqId)
+          && isValidStr(incoming().reqTitle,1,240)
+          && isValidStr(incoming().criterionId,0,128)
+          && isValidStr(incoming().preconditions,0,600)
+          && isValidStr(incoming().expectedResult,0,800)
+          && isValidStr(incoming().actualResult,0,800)
+          && isValidStr(incoming().testerNotes,0,1000)
+          && incoming().source in ['ai','user']
+          && isBoundedStringList(incoming().steps,100)
           && incoming().status in ['Not Run', 'Passed', 'Failed', 'Blocked', 'Needs Review']
           && incoming().updatedAt == request.time
           && (
@@ -1011,6 +1102,9 @@ service cloud.firestore {
           && isValidStr(incoming().description, 0, 800)
           && incoming().nodeType in ['project', 'requirement', 'deliverable', 'decision', 'missing_info', 'integration', 'test_case']
           && incoming().status in ['confirmed', 'unclear', 'missing', 'blocked', 'proposed', 'excluded']
+          && incoming().source in ['project','deterministic','ai-suggested','user']
+          && isValidStr(incoming().quote,0,1200)
+          && isValidStr(incoming().clarificationQuestion,0,600)
           && incoming().x is number
           && incoming().y is number
           && incoming().updatedAt == request.time;
@@ -1028,6 +1122,8 @@ service cloud.firestore {
           && isValidStr(incoming().sourceId, 1, 128)
           && isValidStr(incoming().targetId, 1, 128)
           && incoming().sourceId != incoming().targetId
+          && isValidStr(incoming().label,0,80)
+          && isValidId(incoming().sourceId) && isValidId(incoming().targetId)
           && incoming().edgeType in ['requires', 'depends_on', 'affects', 'conflicts_with', 'blocks']
           && incoming().origin in ['deterministic', 'ai-suggested', 'user']
           && incoming().confirmed is bool
@@ -1044,6 +1140,8 @@ service cloud.firestore {
           && incoming().id == activityId
           && incoming().projectId == projectId
           && incoming().actorUid == request.auth.uid
+          && incoming().ownerId == get(projectPath(projectId)).data.ownerId
+          && isValidStr(incoming().actorName,1,120)
           && isValidStr(incoming().action, 1, 160)
           && isValidStr(incoming().details, 0, 600)
           && incoming().module in ['analyzer', 'requirements', 'clarification', 'intenttwin', 'scope', 'testing', 'dependency', 'brief', 'demo']

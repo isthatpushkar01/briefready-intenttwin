@@ -1,86 +1,91 @@
-# Final Release QA Audit Report — BriefReady – IntentTwin
+# BriefReady release audit · 29 December 2026
 
-Audit conducted strictly on the current executable repository and reachable endpoints. **No readiness percentage is claimed.** Source-inspected UI flows are explicitly marked **Unexecuted** because headless browser testing (Playwright / Chromium / Chrome) is unavailable in this environment.
+## Decision
 
-## Summary Counts
+Hold the production sign-off. This report covers a local release candidate and a separate check of the existing Vercel site. Verify the named database rules and the production commit together before sign-off.
 
-| Status | Count |
-| --- | ---: |
-| **Passed** | **33** |
-| **Failed** | **0** |
-| **Blocked** | **3** |
-| **Unexecuted** | **10** |
-| **Total** | **46** |
+## Live observations before this release
 
-## QA Results Table
+At https://briefready-intenttwin.vercel.app both GET /api/health and GET /api/voice/health returned HTTP 200. Each unauthenticated POST below returned HTTP 401 with an empty JSON object as the request body.
 
-| # | Module | Test Case | Expected Behaviour | Actual Behaviour | Status | Issue Found | Fix Applied | Retest Status |
-| --- | --- | --- | --- | --- | --- | --- | --- | --- |
-| 1 | Dependencies / Patch | `bun install --frozen-lockfile` & `jwks-rsa@4.1.0` patch verification | Frozen install succeeds and `import('jose')` patch is active | Checked 508 installs cleanly; `import('jose')` found in `utils.js` & `integrations/passport.js` | **Passed** | — | — | — |
-| 2 | Firestore Rules | `npx --no-install eslint firestore.rules` | Zero security rule lint errors | Exited 0 with no warnings or errors | **Passed** | Missing optional req metadata fields, missing timestamp/size/enum guards on 7 Round 3 subcollections, `'initial'/'manual'` enum mismatch | Hardened all 7 subcollections, added `sourceStart`/`sourceEnd`/`origin`/`domainCategory` allowlists, aligned `origin` to `['ai','user','clarification','scope-change']` | **Passed** |
-| 3 | TypeScript | `npm run lint` (`tsc --noEmit`) | Zero TS errors across app/server/tests | Exited 0 with no errors after fix | **Passed** | TS2322 & TS2367 from `'initial'/'manual'` origin mismatch and untyped spread in `sanitizeRequirements` | Aligned `origin` to `'ai' \| 'user' \| 'clarification' \| 'scope-change'` across `round3Routes.ts`, `AppContext.tsx`, `firestoreRepo.ts`, `round3Repo.ts`, and `firestore.rules`; narrowed cast in `sanitizeRequirements` | **Passed** |
-| 4 | Build | `npm run build` (`vite build`) | Production bundle compiles cleanly | Build succeeded | **Passed** | — | — | — |
-| 5 | Serverless Bundle | `esbuild api/index.ts --bundle --platform=node --format=esm --packages=external` | Vercel API entry bundles cleanly | Built 116.7 KB ESM bundle; temp file removed | **Passed** | — | — | — |
-| 6 | Evidence Validator | Unit: verbatim quotes, offsets, missing-quote stripping, hallucinated quote downgrade | Exact offsets computed; missing quotes empty; unsupported quotes downgraded | Passed (`tests/round3.test.ts`) | **Passed** | — | — | — |
-| 7 | Evidence Validator | Unit: negation → `excluded` reclassification & missed exclusion scan | Negated confirmed item reclassified to `excluded` | Passed (`tests/round3.test.ts`) | **Passed** | — | — | — |
-| 8 | Evidence Validator | Unit: duplicate removal & topic contradiction flagging | Duplicates removed; conflicts flagged `needsReview` | Passed (`tests/round3.test.ts`) | **Passed** | — | — | — |
-| 9 | Evidence Validator | Unit: empty input, blank title, invalid enum/category, future possibility | Blank titles dropped; invalid enums defaulted; future possibilities downgraded | Passed (`tests/qa-regression.test.ts`) | **Passed** | — | — | — |
-| 10 | Scope Engine | Unit: additional mode preserves unmentioned items & flags deposit reversal | Booking preserved; excluded-payment reversal flagged High conflict | Passed (`tests/round3.test.ts`) | **Passed** | — | — | — |
-| 11 | Scope Engine | Unit: replacement mode removal & explicit drop in additional mode | Omitted items removed in replacement; explicit drop removed in additional | Passed (`tests/round3.test.ts`) | **Passed** | — | — | — |
-| 12 | Scope Engine | Unit: blank instruction safety & excluded items ignored on replacement | No crash on blank text; excluded items preserved | Passed (`tests/qa-regression.test.ts`) | **Passed** | — | — | — |
-| 13 | Metrics Engine | Unit: `computeTestingProgress` zero denominators & exact ratios | `null` when empty; 50%/50%/50% on fixture | Passed (`tests/round3.test.ts`) | **Passed** | — | — | — |
-| 14 | Metrics Engine | Unit: non-confirmed reqs excluded from denominator | `totalConfirmedRequirements === 0`, all ratios `null` | Passed (`tests/qa-regression.test.ts`) | **Passed** | — | — | — |
-| 15 | Dependency Graph | Unit: direct/indirect blockers, cycles, AI edge isolation, layout | AI edge isolated in `possibleBlockers`; cycle detected; unique coords | Passed (`tests/round3.test.ts`) | **Passed** | — | — | — |
-| 16 | Dependency Graph | Unit: `buildDeterministicDependencyGraph` Glow Salon fixture | 6 nodes; skips excluded payment; links missing confirmation rule | Passed (`tests/qa-regression.test.ts`) | **Passed** | — | — | — |
-| 17 | Dependency Graph | Unit: self-loop edge handling | Terminates cleanly with 1 cycle | Passed (`tests/qa-regression.test.ts`) | **Passed** | — | — | — |
-| 18 | CSV Export | Unit: formula-injection prefix neutralization | Leading `=`, `+`, `-`, `@` prefixed with `'`; quotes escaped | Passed (`tests/qa-regression.test.ts`) | **Passed** | Unsanitized CSV output in `AcceptanceTestingScreen.tsx` | Prefixed formula triggers with `'` in `csvCell()` | **Passed** |
-| 19 | Local Server | `GET /api/health` & `GET /api/voice/health` on port 3000 | HTTP 200; Firebase, Firestore, Gemini, Auth, AppURL configured; ElevenLabs optional | HTTP 200 on both (`runtime: "node"`, `elevenLabsConfigured: false`) | **Passed** | — | — | — |
-| 20 | Vercel Cold Start | `GET /api/health` (`VERCEL=1`, `api/index.ts`) | HTTP 200, `ok: true` | HTTP 200 | **Passed** | — | — | — |
-| 21 | Vercel Cold Start | `GET /api/voice/health` (`VERCEL=1`, `api/index.ts`) | HTTP 200 | HTTP 200 | **Passed** | — | — | — |
-| 22 | API Errors | `GET /api/does-not-exist` (`VERCEL=1`) | HTTP 404 JSON | HTTP 404 | **Passed** | — | — | — |
-| 23 | API Errors | `POST /api/analyze` malformed JSON body | HTTP 400 JSON | HTTP 400 | **Passed** | — | — | — |
-| 24 | API Auth | Unauthenticated `POST /api/analyze` & 6 Round 3 `POST` routes | HTTP 401 `AUTH_REQUIRED` on all 7 endpoints | HTTP 401 `AUTH_REQUIRED` on all 7 | **Passed** | — | — | — |
-| 25 | Round 3 API | `POST /api/projects/bad%20id!/scope/compare` | HTTP 400 invalid project ID | HTTP 400 | **Passed** | — | — | — |
-| 26 | Round 3 API | `POST /api/projects/p1/scope/compare` (`"hi"`) | HTTP 400 too short | HTTP 400 | **Passed** | — | — | — |
-| 27 | Round 3 API | `POST /api/projects/p1/scope/compare` (>8000 chars) | HTTP 413 payload too large | HTTP 413 | **Passed** | — | — | — |
-| 28 | Round 3 API | `POST /api/projects/p1/scope/approve` with `[null, "bad", valid]` | HTTP 200 without crash | HTTP 200 | **Passed** | Unfiltered non-object items in `changes` | Filtered non-object items & capped array in `server/round3Routes.ts` | **Passed** |
-| 29 | Round 3 API | `POST /api/projects/p1/acceptance/generate` with no confirmed reqs | HTTP 400 | HTTP 400 | **Passed** | — | — | — |
-| 30 | Round 3 API | `POST /api/projects/p1/acceptance/generate` with null Gemini client | HTTP 503 (no fabricated output) | HTTP 503 | **Passed** | — | — | — |
-| 31 | Round 3 API | `POST /api/projects/p1/tests/generate` with `criteria: [null, valid]` | Non-500 without `TypeError` | HTTP 503 (no Gemini in mocked test; no crash) | **Passed** | `criteria: [null]` threw `TypeError` | Filtered null/non-object criteria in `server/round3Routes.ts` | **Passed** |
-| 32 | Round 3 API | `POST /api/projects/p1/dependencies/analyze` with `nodes: [null]`, `edges: [null]` | HTTP 200 without `TypeError` | HTTP 200 | **Passed** | Null node/edge crashed `analyzeDependencyGraph` | Filtered valid node/edge objects with bounds in `server/round3Routes.ts` | **Passed** |
-| 33 | Live Vercel | `GET /`, `/api/health`, `/api/voice/health` on `briefready-intenttwin.vercel.app` | HTTP 200 healthy runtime | HTTP 200 on all 3 (`runtime: "vercel"`, ElevenLabs `false`) | **Passed** | — | — | — |
-| 34 | Live Vercel | `POST /api/projects/test/scope/compare` on production URL | Deployed Round 3 route responds (401/400) | Returned HTTP 404 (`NOT_FOUND`) — Round 3 backend not deployed yet | **Blocked** | Audit did not push/deploy changes | Deploy updated repo to Vercel to activate Round 3 APIs | Not Retested |
-| 35 | Firebase Auth | Anonymous Auth live demo session (`Try BriefReady`) | Creates isolated anonymous workspace | Cannot run without enabling Anonymous Auth in Firebase Console | **Blocked** | Cloud Console provider setting required | Documented in `docs/KNOWN_LIMITATIONS.md` | Not Retested |
-| 36 | Firestore Rules | Live cloud writes to 7 Round 3 subcollections | Rules enforce schema & ownership in prod DB | Local rules pass ESLint; not yet deployed to `ignite-crew-486019` | **Blocked** | Rules deploy deferred per audit constraints | Deploy `firestore.rules` before live Round 3 testing | Not Retested |
-| 37 | UI — Demo Workspace | `Try BriefReady`, `Start New Demo`, `Upgrade with Google`, reload isolation | Clean isolated workspace, no stale draft leaks | Source fixed (`AppContext.tsx`, `firestoreRepo.ts`); no browser tool | **Unexecuted** | No Playwright/Chromium available | Needs manual browser test | — |
-| 38 | UI — Analyzer | Glow Salon analysis, evidence drawer, requirement CRUD, project switch | Accurate quotes/offsets, no stale expanded state | Source fixed (`RequirementAnalysisScreen.tsx`); no browser tool | **Unexecuted** | No Playwright/Chromium available | Needs manual browser test | — |
-| 39 | UI — Clarifications | Answer drafts, edits, delete confirm, modal, project switch | No cross-project `q-0` draft leak | Source fixed (`ClarificationCenterScreen.tsx`); no browser tool | **Unexecuted** | No Playwright/Chromium available | Needs manual browser test | — |
-| 40 | UI — IntentTwin | Blind stakeholder review & Judge Simulation toggle | Conflicts revealed; simulation clearly labelled | Not runtime-verified in browser | **Unexecuted** | No Playwright/Chromium available | Needs manual browser test | — |
-| 41 | UI — Scope Intelligence | Compare, partial approve, version conflict, version diff, export, restore | Structured diffs, retryable errors, no stale project state | Source fixed (`ScopeIntelligenceScreen.tsx`, `round3Repo.ts`); no browser tool | **Unexecuted** | No Playwright/Chromium available | Needs manual browser test | — |
-| 42 | UI — Acceptance & Tests | Generate criteria/tests, notes flush on status click, delete errors, CSV, print | Live metrics, safe CSV, clear errors | Source fixed (`AcceptanceTestingScreen.tsx`); no browser tool | **Unexecuted** | No Playwright/Chromium available | Needs manual browser test | — |
-| 43 | UI — Dependency Map | Drag nodes, connect/confirm/delete edges, auto-layout, double-click resolve guard | Unsaved badge, empty export disabled, mobile list view | Source fixed (`DependencyMapScreen.tsx`); no browser tool | **Unexecuted** | No Playwright/Chromium available | Needs manual browser test | — |
-| 44 | UI — Clara Voice | Mic recording, audio upload, Gemini STT, Browser TTS, chat recovery | Real voice/text loop with fallback | Not runtime-verified (no mic/browser) | **Unexecuted** | No Playwright/Chromium available | Needs manual browser test | — |
-| 45 | UI — Brief & Export | Edit brief sections, copy buttons, Markdown/PDF export, delete cascade | Clean export & full subcollection cleanup | Source fixed (`deleteProjectTree` covers all 8 missing subcollections); no browser tool | **Unexecuted** | No Playwright/Chromium available | Needs manual browser test | — |
-| 46 | UI — Auth & Mobile | Google popup, theme toggle, 375px/768px/1280px viewports, modals, double-click | Responsive, accessible, zero clipping | Not runtime-verified in browser | **Unexecuted** | No Playwright/Chromium available | Needs manual browser test | — |
+- /api/projects/test/scope/compare
+- /api/projects/test/acceptance/generate
+- /api/projects/test/tests/generate
+- /api/projects/test/dependencies/generate
 
-## Additional Code Fixes Completed During Audit
+These checks confirm routing and authentication enforcement only. A fresh production Chromium visit signed in anonymously and logged a denied profile create. An earlier demo retry reached the analyzer, where saving the salon project failed with FIRESTORE_WRITE_DENIED. The supplied console rules exclude currentVersion and isDemo from the project allowlist and omit Round 3 subcollection permissions. Concurrent create attempts could also violate immutable profile timestamps. No production rules or Vercel changes were made during this audit.
 
-- **`src/lib/firestoreRepo.ts`**: Hydrated `currentVersion` and `isDemo`; persisted/hydrated optional `sourceStart`, `sourceEnd`, `origin`, and `domainCategory`; added 8 missing subcollections to `deleteProjectTree()`.
-- **`src/lib/round3Repo.ts`**: Added Firestore `limit(...)` bounds to all Round 3 queries; omitted immutable fields (`id`, `projectId`, `ownerId`) from `update()`/`batch.update()`; wrapped post-transaction requirement sync with clear recovery messaging; guarded `saveDependencyGraph()` against >450 batch operations.
-- **`src/context/AppContext.tsx`**: Cleared pending draft refs on `startNewDemoSession()` and `logoutUser()`; persisted `isDemo` on draft/full project creation; preserved requirement evidence metadata on analysis save.
-- **`src/screens/ScopeIntelligenceScreen.tsx`**: Added full state reset with `cancelled` guard on project switch, retryable `loadError` banner, and structured Added / Removed / Changed / Unchanged diff view in **Compare Two Versions**.
-- **`src/screens/AcceptanceTestingScreen.tsx`**: Reset state on project switch, added retryable `loadError` banner, controlled `noteDrafts` flushed on status click, wrapped deletes in `try/catch`, synced manual criterion requirement `<select>`, and neutralized CSV formula injection.
-- **`src/screens/DependencyMapScreen.tsx`**: Reset state on project switch, added retryable `loadError` banner, tracked `hasUnsavedChanges`, guarded decision resolution against double-clicks, and disabled Export when the map is empty.
-- **`src/screens/ClarificationCenterScreen.tsx` & `RequirementAnalysisScreen.tsx`**: Reset local drafts/modals/expanded state when switching projects.
+## Local commands
 
-## Re-run Verification Commands
+| Check | Result |
+| --- | --- |
+| bun install --frozen-lockfile | Passed, 508 existing installations checked |
+| npm run lint | TypeScript passed |
+| npm run build | Vite passed with non-blocking bundle size and directive warnings |
+| npm test | 23 passed, 0 failed, including 10 release regression tests |
+| npx --no-install eslint firestore.rules | Passed |
+| node tests/security/firestore.mjs | Firestore emulator passed 6 allowed and 17 denied cases |
+
+## Browser and Firestore tests
+
+Playwright ran Chromium against a local app with Firebase Auth and Firestore emulators. The test exercises both UI actions and direct calls to application repositories. Fixed test inputs are confined to the emulator. No fake AI endpoint is used.
+
+| Journey | Evidence |
+| --- | --- |
+| Demo | Interrupted auth showed a persistent retry message. Retrying and delayed double-click entry reached the analyzer. |
+| Salon | Empty input was rejected. The sample populated the form. A real submit saved a local emulator draft, then reached the authenticated API and returned 503 GEMINI_CONFIGURATION_ERROR because the local secret was absent. The draft and retry control remained visible. |
+| Versions | Two concurrent approvals against the same base produced one winner. The deletion guard refused to erase a versioned project and all four requirements remained. v1 was retained, v2 included the addition and restoration created v3. The losing request can log an expected conflict. |
+| Acceptance | The UI edited a previously approved criterion. Repository reads verified reapproval was required and the linked executed test retained its actual result with Needs Review. A fresh read verified the revised test step, Passed status and reapproved criterion. |
+| Dependency decisions | Saved graph counts round-tripped. Blank input was rejected. An explicit answer was previewed and confirmed. Reload preserved the answer, original request, brief and graph. |
+| IntentTwin | Conflicting choices in Judge Simulation were separate from a real sealed developer response. A second isolated emulator user accepted an invite, could not see that answer before responding, and saw both answers after submitting. |
+| Brief | Editing a section persisted after reload. Clipboard and downloaded text contained the edit. |
+| Scope | The built-in deterministic comparison ran without a Gemini key. Save Draft, Accept, and Confirm created v4. |
+
+## Reproduce locally
+
+1. Use Node 24, Bun and the README install steps. For isolated testing use a disposable checkout without production secrets. Install the Firebase CLI, Java 21, Python Playwright and Chromium. Run `python -m playwright install chromium` if needed.
+2. Run `firebase emulators:start --config firebase.emulators.json --project demo-briefready --only auth,firestore` from the repo root. Verify that the checked-in firestore.rules file loads.
+3. In a second terminal run the following command. Open only the loopback address 127.0.0.1. Leave GEMINI_API_KEY unset for this deterministic test.
 
 ```bash
-bun install --frozen-lockfile
-npx --no-install eslint firestore.rules
-npm run lint
-npm run build
-node --no-experimental-require-module --test tests/*.test.ts
+VITE_FIREBASE_PROJECT_ID=demo-briefready FIREBASE_PROJECT_ID=demo-briefready \
+VITE_FIREBASE_DATABASE_ID='(default)' FIRESTORE_DATABASE_ID='(default)' \
+FIREBASE_AUTH_EMULATOR_HOST=127.0.0.1:9099 node --import tsx server.ts
 ```
 
-*Note: `eslint.config.js` is configured exclusively for `firestore.rules` security linting; JS/TS static checking is performed via `tsc --noEmit` (`npm run lint`).*
+4. Run `node tests/security/firestore.mjs` and then `python tests/browser/emulator.py`. Set CHROMIUM_PATH if using a local Chromium binary. The audit launched the Auth CLI and Firestore emulator JAR separately on the same ports. The combined CLI launcher is provided for convenience.
+
+## Still required after deployment
+
+Run the actual salon request from a clean browser, check that every confirmed quote occurs in the input and online payment remains excluded. Verify generated criteria, test cases, semantic scope comparison, voice, AI suggestions, PDF print output, Google sign-in and real cloud persistence after refresh. Repeat with an independent reviewer session. Do not mark these as production passes until observed.
+
+## Changed files
+
+- README.md
+- docs/DEPLOYMENT.md
+- docs/KNOWN_LIMITATIONS.md
+- docs/ROUND3_IMPROVEMENTS.md
+- docs/TESTING_REPORT.md
+- firebase.emulators.json
+- firestore.rules
+- package.json
+- server/round3Routes.ts
+- src/components/ReviewDialog.tsx
+- src/context/AppContext.tsx
+- src/lib/dependencyGraph.ts
+- src/lib/firebase.ts
+- src/lib/firestoreRepo.ts
+- src/lib/releaseChecks.ts
+- src/lib/round3Repo.ts
+- src/screens/AcceptanceTestingScreen.tsx
+- src/screens/DependencyMapScreen.tsx
+- src/screens/IntentTwinScreen.tsx
+- src/screens/LandingScreen.tsx
+- src/screens/LoginScreen.tsx
+- src/screens/ScopeIntelligenceScreen.tsx
+- src/screens/SignUpScreen.tsx
+- src/screens/SettingsScreen.tsx
+- src/types.ts
+- tests/security/firestore.mjs
+- tests/browser/emulator.py
+- tests/release.test.ts

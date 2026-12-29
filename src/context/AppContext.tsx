@@ -1,3 +1,4 @@
+import { demoMessage } from '../lib/releaseChecks';
 import {
   createContext,
   useCallback,
@@ -28,7 +29,7 @@ import {
   verifyPasswordResetCode,
 } from 'firebase/auth';
 import type { User } from 'firebase/auth';
-import { deleteDoc, doc } from 'firebase/firestore';
+import { collection, deleteDoc, doc, getDocs, limit, query, where } from 'firebase/firestore';
 import {
   auth,
   classifyAppError,
@@ -243,6 +244,8 @@ interface AppContextValue {
   intendedRoute: string | null;
 
   // Auth & Profile
+  demoBusy: boolean;
+  demoError: string;
   authReady: boolean;
   firebaseUser: User | null;
   user: UserProfile | null;
@@ -477,6 +480,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
     setProjectsError(null);
     try {
       const list = await fetchUserProjects(uid);
+      if (auth.currentUser?.uid !== uid) return;
       setProjects(list);
       setActiveProjectId((prev) => {
         if (prev && list.some((p) => p.id === prev)) return prev;
@@ -511,6 +515,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
         email: fbUser.email || demoFallbackEmail,
         role: fbUser.isAnonymous ? 'Freelancer' : undefined,
       });
+      if (auth.currentUser?.uid !== fbUser.uid) return;
       if (stored.themePreference === 'dark' || stored.themePreference === 'light') {
         setTheme(stored.themePreference);
       }
@@ -534,14 +539,29 @@ export function AppProvider({ children }: { children: ReactNode }) {
     [setTheme]
   );
 
+  const [demoBusy,setDemoBusy] = useState(false);
+  const [demoError,setDemoError] = useState('');
+  const demoLock = useRef(false);
+  const pending = useRef(new Map<string,Promise<void>>());
+  const initializeSession = useCallback((account:User) => {
+    const prior = pending.current.get(account.uid);
+    if (prior) return prior;
+    const job = (async ()=>{
+      await hydrateUserProfile(account);
+      if (auth.currentUser?.uid !== account.uid) throw Error('Session changed');
+      await Promise.all([reloadProjects(), reloadNotifications()]);
+    })().finally(()=>pending.current.delete(account.uid));
+    pending.current.set(account.uid,job);
+    return job;
+  },[hydrateUserProfile,reloadProjects,reloadNotifications]);
+
   // Firebase Auth listener
   useEffect(() => {
     const unsub = onAuthStateChanged(auth, async (fbUser) => {
       setFirebaseUser(fbUser);
       if (fbUser) {
         try {
-          await hydrateUserProfile(fbUser);
-          await Promise.all([reloadProjects(), reloadNotifications()]);
+          await initializeSession(fbUser);
         } catch (err) {
           showToast(parseFriendlyError(err, 'Could not load your account profile.'), 'error');
         }
@@ -562,7 +582,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
       setAuthReady(true);
     });
     return () => unsub();
-  }, [hydrateUserProfile, reloadProjects, reloadNotifications, showToast]);
+  }, [initializeSession, showToast]);
 
   // Enforce protected routes once auth readiness resolves
   useEffect(() => {
@@ -651,33 +671,25 @@ export function AppProvider({ children }: { children: ReactNode }) {
 
   const enterDemoWorkspace = useCallback(
     async (targetRoute: RouteId = 'analyzer') => {
-      if (auth.currentUser) {
-        navigate(targetRoute);
-        return;
-      }
+      if (demoLock.current) return;
+      demoLock.current=true;
+      setDemoError('');
+      setDemoBusy(true);
       try {
-        const cred = await signInAnonymously(auth);
-        await hydrateUserProfile(cred.user);
-        await Promise.all([reloadProjects(), reloadNotifications()]);
-        showToast('Isolated demo workspace ready. Your projects stay private to this session.');
+        await auth.authStateReady();
+        const account = auth.currentUser ?? (await signInAnonymously(auth)).user;
+        await initializeSession(account);
+        if (auth.currentUser?.uid !== account.uid) throw Error('Session changed');
+        setFirebaseUser(account);
         navigate(targetRoute);
-      } catch (err: unknown) {
-        const rawCode =
-          typeof err === 'object' && err !== null && 'code' in err
-            ? String((err as { code?: unknown }).code || '')
-            : '';
-        if (rawCode === 'auth/admin-restricted-operation' || rawCode === 'auth/operation-not-allowed') {
-          showToast(
-            'Anonymous demo sign-in is disabled in Firebase Console. Enable Authentication → Sign-in method → Anonymous, or sign in with Google/Email.',
-            'error'
-          );
-          navigate('login');
-          return;
-        }
-        showToast(mapFirebaseAuthError(err), 'error');
+      } catch (err) {
+        setDemoError(demoMessage(err));
+      } finally {
+        demoLock.current=false;
+        setDemoBusy(false);
       }
     },
-    [hydrateUserProfile, reloadProjects, reloadNotifications, showToast, navigate]
+    [initializeSession, navigate]
   );
 
   const startNewDemoSession = useCallback(async () => {
@@ -702,13 +714,13 @@ export function AppProvider({ children }: { children: ReactNode }) {
         cachedResult: null,
       });
       const cred = await signInAnonymously(auth);
-      await hydrateUserProfile(cred.user);
+      await initializeSession(cred.user);
       showToast('Started a fresh isolated demo workspace.', 'info');
       navigate('analyzer');
     } catch (err) {
       showToast(mapFirebaseAuthError(err), 'error');
     }
-  }, [abortInFlightAnalysis, hydrateUserProfile, showToast, navigate]);
+  }, [abortInFlightAnalysis, initializeSession, showToast, navigate]);
 
   const upgradeDemoWithGoogle = useCallback(async () => {
     const current = auth.currentUser;
@@ -868,18 +880,18 @@ export function AppProvider({ children }: { children: ReactNode }) {
           const cred = EmailAuthProvider.credential(fbUser.email, currentPassword);
           await reauthenticateWithCredential(fbUser, cred);
         }
-        // Delete owned projects
-        const owned = projects.filter((p) => p.ownerId === fbUser.uid);
-        for (const p of owned) {
-          await deleteProjectTree(p.id);
+        // Never cascade through multiple projects from a stale, paginated UI list.
+        const owned = await getDocs(query(collection(db, 'projects'), where('ownerId', '==', fbUser.uid), limit(1)));
+        if (!owned.empty) {
+          throw new Error('You still own projects. Account deletion is unavailable while those records exist.');
         }
-        await deleteDoc(doc(db, 'profiles', fbUser.uid)).catch(() => {});
+        await deleteDoc(doc(db, 'profiles', fbUser.uid));
         await deleteUser(fbUser);
         setUser(null);
         setProjects([]);
         setNotifications([]);
         navigate('landing');
-        showToast('Your account and owned project records have been deleted.', 'info');
+        showToast('Your account has been deleted.', 'info');
       } catch (err) {
         throw new Error(mapFirebaseAuthError(err));
       }
@@ -1436,6 +1448,9 @@ export function AppProvider({ children }: { children: ReactNode }) {
       if (!activeProject) return;
       const target = activeProject.requirements.find((r) => r.id === reqId);
       if (!target) return;
+      if(classification==='confirmed' && target.classification!=='confirmed' && (target.classification==='unclear' || target.classification==='missing' || !target.quote?.trim())){
+        showToast('Resolve this decision with an answer in Dependency Map first.','error');return;
+      }
       const updated = { ...target, classification };
       await upsertRequirement(activeProject.id, activeProject.ownerId, updated, false);
       setProjects((prev) =>
@@ -1974,7 +1989,8 @@ export function AppProvider({ children }: { children: ReactNode }) {
     authReady,
     firebaseUser,
     user,
-    isAuthenticated: Boolean(firebaseUser),
+    demoBusy, demoError,
+    isAuthenticated: Boolean(firebaseUser && user?.uid === firebaseUser.uid),
     isDemoSession: Boolean(firebaseUser?.isAnonymous),
     enterDemoWorkspace,
     startNewDemoSession,

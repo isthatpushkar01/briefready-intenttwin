@@ -1,4 +1,5 @@
 import {
+  runTransaction, arrayUnion,
   collection,
   deleteDoc,
   doc,
@@ -14,7 +15,7 @@ import {
   where,
   writeBatch,
 } from 'firebase/firestore';
-import { db, handleFirestoreError, OperationType } from './firebase';
+import { db, handleFirestoreError, OperationType, parseFriendlyError } from './firebase';
 import { formatRelativeTime, generateInviteToken, generateSafeId } from './readiness';
 import type {
   AnalysisStatus,
@@ -180,12 +181,16 @@ export async function createOrEnsureProfile(input: {
 
   const path = `profiles/${input.uid}`;
   try {
-    await setDoc(doc(db, 'profiles', input.uid), {
-      ...profile,
-      createdAt: serverTimestamp(),
-      updatedAt: serverTimestamp(),
+    const ref = doc(db, 'profiles', input.uid);
+    const created = await runTransaction(db, async tx => {
+      if ((await tx.get(ref)).exists()) return false;
+      tx.set(ref, {...profile, createdAt:serverTimestamp(), updatedAt:serverTimestamp()});
+      return true;
     });
-    return profile;
+    if (created) return profile;
+    const loaded = await getUserProfile(input.uid);
+    if (!loaded) throw Error('Profile unavailable. Retry.');
+    return loaded;
   } catch (err) {
     handleFirestoreError(err, OperationType.CREATE, path);
   }
@@ -361,7 +366,7 @@ export async function hydrateProject(
   const [membersSnap, reqSnap, clarSnap, scenSnap, decSnap, briefSnap, delivSnap] =
     await Promise.all([
       getDocs(query(collection(db, 'projects', projectId, 'members'), limit(25))),
-      getDocs(query(collection(db, 'projects', projectId, 'requirements'), limit(100))),
+      getDocs(query(collection(db, 'projects', projectId, 'requirements'))),
       getDocs(query(collection(db, 'projects', projectId, 'clarifications'), limit(100))),
       getDocs(query(collection(db, 'projects', projectId, 'scenarios'), limit(30))),
       getDocs(query(collection(db, 'projects', projectId, 'decisions'), limit(30))),
@@ -491,6 +496,7 @@ export async function hydrateProject(
               ? ['developer']
               : [];
         for (const role of myRoles) {
+          if (!(role === 'client' ? clientSubmitted : devSubmitted)) continue;
           try {
             const ownResp = await getDoc(
               doc(db, 'projects', projectId, 'scenarios', d.id, 'responses', role)
@@ -709,7 +715,7 @@ export async function saveProjectAnalysisResults(
 
   try {
     const [reqSnap, clarSnap, scenSnap, delivSnap, briefSnap] = await Promise.all([
-      getDocs(query(collection(db, 'projects', projectId, 'requirements'), limit(100))),
+      getDocs(query(collection(db, 'projects', projectId, 'requirements'))),
       getDocs(query(collection(db, 'projects', projectId, 'clarifications'), limit(100))),
       getDocs(query(collection(db, 'projects', projectId, 'scenarios'), limit(30))),
       getDocs(query(collection(db, 'projects', projectId, 'deliverables'), limit(100))),
@@ -741,7 +747,8 @@ export async function saveProjectAnalysisResults(
   });
 
   const targetReqIds = new Set<string>();
-  draft.requirements.slice(0, 60).forEach((r, idx) => {
+  if (draft.requirements.length > 120) throw Error('Maximum 120 requirements per project. Nothing saved.');
+  draft.requirements.forEach((r, idx) => {
     const reqId = `req-${idx}`;
     targetReqIds.add(reqId);
     const classification = safeClassification(r.classification);
@@ -986,7 +993,8 @@ export async function createFullProject(
     joinedAt: serverTimestamp(),
   });
 
-  draft.requirements.slice(0, 60).forEach((r, idx) => {
+  if (draft.requirements.length > 120) throw Error('Maximum 120 requirements per project. Nothing saved.');
+  draft.requirements.forEach((r, idx) => {
     const reqId = `req-${idx}`;
     const classification = safeClassification(r.classification);
     const payload: Record<string, unknown> = {
@@ -1132,49 +1140,47 @@ export async function updateProjectFields(
 }
 
 export async function deleteProjectTree(projectId: string): Promise<void> {
-  try {
-    const subcollections = [
-      'requirements',
-      'clarifications',
-      'scenarios',
-      'decisions',
-      'briefs',
-      'brief_versions',
-      'deliverables',
-      'audio_summaries',
-      'scope_comparisons',
-      'project_versions',
-      'acceptance_criteria',
-      'test_cases',
-      'dependency_nodes',
-      'dependency_edges',
-      'activity_history',
-      'members',
-    ];
-    for (const sub of subcollections) {
-      const snap = await getDocs(query(collection(db, 'projects', projectId, sub), limit(100)));
-      for (const d of snap.docs) {
-        if (sub === 'scenarios') {
-          const respSnap = await getDocs(
-            query(collection(db, 'projects', projectId, 'scenarios', d.id, 'responses'), limit(5))
-          );
-          await Promise.all(respSnap.docs.map((rd) => deleteDoc(rd.ref)));
+  const project = doc(db, 'projects', projectId);
+  // A later permission denial must never leave a project partially erased.
+  const versions = await getDocs(query(collection(project, 'project_versions'), limit(1)));
+  if (!versions.empty) {
+    throw new Error('Version history protects this project from deletion. No changes were made.');
+  }
+  const children = [
+    'requirements', 'clarifications', 'scenarios', 'decisions', 'briefs',
+    'brief_versions', 'deliverables', 'audio_summaries', 'scope_comparisons',
+    'acceptance_criteria', 'test_cases', 'dependency_nodes', 'dependency_edges',
+    'activity_history', 'members',
+  ];
+  const batch = writeBatch(db);
+  let remaining = 449; // Reserve one write for the project itself.
+  const tooLarge = () => new Error('This project is too large to delete in one step. No changes were made.');
+  for (const name of children) {
+    const rows = await getDocs(query(collection(project, name), limit(remaining + 1)));
+    for (const row of rows.docs) {
+      if (name === 'members' && row.data().role === 'owner') continue;
+      if (--remaining < 0) throw tooLarge();
+      const nested = name === 'test_cases' ? 'history'
+        : name === 'scenarios' ? 'responses'
+        : name === 'decisions' ? 'approvals' : null;
+      if (nested) {
+        const records = await getDocs(query(collection(row.ref, nested), limit(nested === 'history' ? 1 : remaining + 1)));
+        if (nested === 'history' && !records.empty) {
+          throw new Error('Test history protects this project from deletion. No changes were made.');
         }
-        if (sub === 'decisions') {
-          const appSnap = await getDocs(
-            query(collection(db, 'projects', projectId, 'decisions', d.id, 'approvals'), limit(5))
-          );
-          await Promise.all(appSnap.docs.map((ad) => deleteDoc(ad.ref)));
+        for (const record of records.docs) {
+          if (--remaining < 0) throw tooLarge();
+          batch.delete(record.ref);
         }
-        if (sub === 'members' && d.data().role === 'owner') {
-          continue; // Owner member kept until project delete
-        }
-        await deleteDoc(d.ref);
       }
+      batch.delete(row.ref);
     }
-    await deleteDoc(doc(db, 'projects', projectId));
-  } catch (err) {
-    handleFirestoreError(err, OperationType.DELETE, `projects/${projectId}`);
+  }
+  batch.delete(project);
+  try {
+    await batch.commit();
+  } catch (error) {
+    throw new Error('Could not delete this project. ' + parseFriendlyError(error, 'Please try again.'));
   }
 }
 
@@ -1375,36 +1381,20 @@ export async function submitBlindResponse(
   const respRef = doc(db, 'projects', projectId, 'scenarios', scenarioId, 'responses', role);
   const scenRef = doc(db, 'projects', projectId, 'scenarios', scenarioId);
   try {
-    const existing = await getDoc(respRef);
-    const batch = writeBatch(db);
-    if (existing.exists()) {
-      batch.update(respRef, {
-        optionId: clampStr(optionId, 128),
-        note: clampStr(note, 1000),
-        updatedAt: serverTimestamp(),
-      });
-    } else {
-      batch.set(respRef, {
-        id: role,
-        projectId,
-        scenarioId,
-        role,
-        authorUid,
-        optionId: clampStr(optionId, 128),
-        note: clampStr(note, 1000),
-        submittedAt: serverTimestamp(),
-        updatedAt: serverTimestamp(),
-      });
-    }
-    const clientSubmitted = role === 'client' ? true : otherAlreadySubmitted;
-    const devSubmitted = role === 'developer' ? true : otherAlreadySubmitted;
-    batch.update(scenRef, {
-      clientSubmitted,
-      devSubmitted,
-      revealed: clientSubmitted && devSubmitted,
-      updatedAt: serverTimestamp(),
+    await runTransaction(db,async tx=>{
+      const scenario=(await tx.get(scenRef)).data();
+      if(!scenario || !scenario.options.some((o:{id:string})=>o.id===optionId))
+        throw Error('Scenario or option no longer available.');
+      const already=role==='client'?scenario.clientSubmitted:scenario.devSubmitted;
+      const values={optionId:clampStr(optionId,128),note:clampStr(note,1000),updatedAt:serverTimestamp()};
+      // Reading a missing sealed response is intentionally denied. Read only the shared scenario flags.
+      if(already) tx.update(respRef,values);
+      else tx.set(respRef,{...values,id:role,projectId,scenarioId,role,authorUid,submittedAt:serverTimestamp()});
+      const clientSubmitted=role==='client'||scenario.clientSubmitted;
+      const devSubmitted=role==='developer'||scenario.devSubmitted;
+      tx.update(scenRef,{clientSubmitted,devSubmitted,revealed:clientSubmitted&&devSubmitted,updatedAt:serverTimestamp()});
     });
-    await batch.commit();
+
   } catch (err) {
     handleFirestoreError(err, OperationType.WRITE, `projects/${projectId}/scenarios/${scenarioId}/responses/${role}`);
   }
@@ -1529,17 +1519,10 @@ export async function acceptInvitation(
   const memberRef = doc(db, 'projects', invite.projectId, 'members', uid);
   const invRef = doc(db, 'invitations', invite.token);
   try {
-    const projSnap = await getDoc(projRef);
-    const existingUids: string[] = projSnap.exists()
-      ? ((projSnap.data().memberUids as string[]) || [])
-      : [];
+    // Invitees cannot read the project before joining. Verify membership and
+    // invitation consumption together in Security Rules, without pre-reading it.
     const batch = writeBatch(db);
-    if (!existingUids.includes(uid)) {
-      batch.update(projRef, {
-        memberUids: [...existingUids, uid],
-        updatedAt: serverTimestamp(),
-      });
-    }
+    batch.update(projRef, {memberUids: arrayUnion(uid),updatedAt:serverTimestamp()});
     batch.set(memberRef, {
       uid,
       projectId: invite.projectId,

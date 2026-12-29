@@ -1,3 +1,5 @@
+import {ReviewDialog} from '../components/ReviewDialog';
+import {proposal} from '../lib/releaseChecks';
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import {
   Background,
@@ -57,7 +59,7 @@ export function DependencyMapScreen() {
   const {
     activeProject,
     navigate,
-    updateRequirementClassification,
+    reloadProjects,
     showToast,
   } = useApp();
 
@@ -68,6 +70,10 @@ export function DependencyMapScreen() {
   const [generating, setGenerating] = useState(false);
   const [saving, setSaving] = useState(false);
   const [hasUnsavedChanges, setHasUnsavedChanges] = useState(false);
+  const [decisionId,setDecisionId]=useState('');
+  const [answer,setAnswer]=useState('');
+  const [preview,setPreview]=useState('');
+  const [problem,setProblem]=useState('');
   const [resolvingNodeId, setResolvingNodeId] = useState<string | null>(null);
 
   const [viewMode, setViewMode] = useState<'canvas' | 'list'>(() =>
@@ -145,6 +151,7 @@ export function DependencyMapScreen() {
       return {
         id: n.id,
         position: { x: n.x, y: n.y },
+        measured: {width:220,height:80},
         data: {
           label: (
             <div className="text-left leading-tight">
@@ -227,9 +234,9 @@ export function DependencyMapScreen() {
       });
       if (!res.ok) throw await parseApiErrorResponse(res, 'Could not generate dependency map.');
       const data = await res.json();
+      await saveDependencyGraph(activeProject.id, activeProject.ownerId, data.nodes || [], data.edges || []);
       setNodes(data.nodes || []);
       setEdges(data.edges || []);
-      await saveDependencyGraph(activeProject.id, activeProject.ownerId, data.nodes || [], data.edges || []);
       setHasUnsavedChanges(false);
       showToast(
         `Dependency map generated (${(data.nodes || []).length} nodes, ${data.aiSuggestionsCount || 0} AI-suggested edges).`
@@ -263,21 +270,17 @@ export function DependencyMapScreen() {
   };
 
   const handleNodesChange: OnNodesChange = (changes) => {
-    let moved = false;
-    setNodes((prev) => {
-      const rfNodes: Node[] = prev.map((n) => ({ id: n.id, position: { x: n.x, y: n.y }, data: {} }));
-      const nextRf = changes.applyTo(rfNodes);
-      const posMap = new Map(nextRf.map((n) => [n.id, n.position]));
-      return prev.map((n) => {
-        const pos = posMap.get(n.id);
-        if (pos && (Math.round(pos.x) !== Math.round(n.x) || Math.round(pos.y) !== Math.round(n.y))) {
-          moved = true;
-          return { ...n, x: pos.x, y: pos.y };
-        }
-        return n;
-      });
-    });
-    if (moved) setHasUnsavedChanges(true);
+    const next = changes.applyTo(flowNodes);
+    const byId = new Map(next.map(n=>[n.id,n.position]));
+    if(!nodes.some(n=>{
+      const pos=byId.get(n.id);
+      return pos && (Math.round(pos.x)!==Math.round(n.x)||Math.round(pos.y)!==Math.round(n.y));
+    })) return;
+    setNodes(prev=>prev.map(n=>{
+      const pos=byId.get(n.id);
+      return pos?{...n,x:pos.x,y:pos.y}:n;
+    }));
+    setHasUnsavedChanges(true);
   };
 
   const handleConnect = (conn: Connection) => {
@@ -313,21 +316,27 @@ export function DependencyMapScreen() {
     showToast('Dependency removed — click Save Layout to persist.', 'info');
   };
 
-  const handleResolveNodeDecision = async (node: DependencyNodeRecord) => {
-    if (!node.refId || resolvingNodeId) return;
-    setResolvingNodeId(node.id);
-    try {
-      await updateRequirementClassification(node.refId, 'confirmed');
-      const nextNodes = nodes.map((n) => (n.id === node.id ? { ...n, status: 'confirmed' as const } : n));
-      setNodes(nextNodes);
-      await saveDependencyGraph(activeProject.id, activeProject.ownerId, nextNodes, edges);
-      setHasUnsavedChanges(false);
-      showToast(`Resolved "${node.label}" as confirmed and recalculated blockers.`);
-    } catch (err) {
-      showToast(err instanceof Error ? err.message : 'Unable to resolve decision.', 'error');
-    } finally {
-      setResolvingNodeId(null);
-    }
+  const decision=nodes.find(n=>n.id===decisionId);
+  const req=activeProject.requirements.find(r=>r.id===decision?.refId);
+  const questionRecord=activeProject.clarifications.find(q=>q.relatedReqId===req?.id && !q.answered);
+  const question=questionRecord?.question || (/payment gateway/i.test(req?.title||'')?'Which payment gateway should the project use?':
+    decision?.clarificationQuestion || 'What should the project deliver for '+req?.title+'?');
+  const resolve=async()=>{
+    if(!decision||!req||resolvingNodeId) return;
+    try{
+      setProblem('');
+      const proposed=proposal(req.title,answer);
+      if(preview!==proposed.text){setPreview(proposed.text);return}
+      setResolvingNodeId(decision.id);
+      const next=nodes.map(n=>n.refId===req.id?{...n,status:'confirmed' as const,label:preview.slice(0,140),
+        description:preview,quote:proposed.answer,clarificationQuestion:''}:n);
+      await saveDependencyGraph(activeProject.id,activeProject.ownerId,next,edges,
+        {req,answer:proposed.answer,question,qid:questionRecord?.id,confirmed:true});
+      setNodes(next);setHasUnsavedChanges(false);setDecisionId('');
+      await reloadProjects();
+      showToast('Decision recorded. Brief and blockers updated.');
+    }catch(e){setProblem(e instanceof Error?e.message:'Unable to save the decision.')}
+    finally{setResolvingNodeId(null)}
   };
 
   const handleExportJson = () => {
@@ -605,7 +614,11 @@ export function DependencyMapScreen() {
                   selectedNode.nodeType !== 'project' && (
                     <ActionButton
                       disabled={resolvingNodeId === selectedNode.id}
-                      onClick={() => void handleResolveNodeDecision(selectedNode)}
+                      onClick={() => {
+                        const r=activeProject.requirements.find(x=>x.id===selectedNode.refId);
+                        if(!r||!['unclear','missing'].includes(r.classification)){showToast('Refresh the map to load the latest requirement.','error');return}
+                        setAnswer('');setPreview('');setProblem('');setDecisionId(selectedNode.id)
+                      }}
                       className="inline-flex items-center justify-center gap-1.5 px-3 py-2 rounded-xl bg-confirmed text-white text-xs font-semibold cursor-pointer disabled:opacity-60"
                     >
                       {resolvingNodeId === selectedNode.id ? (
@@ -613,7 +626,7 @@ export function DependencyMapScreen() {
                       ) : (
                         <CheckCircle2 className="w-3.5 h-3.5" />
                       )}
-                      {resolvingNodeId === selectedNode.id ? 'Updating...' : 'Resolve Decision as Confirmed'}
+                      {resolvingNodeId === selectedNode.id ? 'Updating...' : 'Resolve Decision'}
                     </ActionButton>
                   )}
 
@@ -688,6 +701,15 @@ export function DependencyMapScreen() {
           </div>
         )}
       </div>
+      {decision && req && <ReviewDialog title="Resolve Decision" busy={!!resolvingNodeId} error={problem}
+        action={preview?'Confirm decision':'Review answer'} cancel={()=>setDecisionId('')} save={resolve}>
+        <strong>{req.title}</strong>
+        <blockquote>{req.quote || 'No original quote for this decision.'}</blockquote>
+        <details><summary>Original client request</summary>{activeProject.clientMessage}</details>
+        <label>{question}<textarea value={answer} required maxLength={1000} onChange={e=>{setAnswer(e.target.value);setPreview('');setProblem('')}}
+          className="mt-2 block w-full p-3 border rounded-xl bg-surface-subtle" /></label>
+        {preview && <p aria-live="polite">Proposed requirement (user clarification) — {preview}</p>}
+      </ReviewDialog>}
     </WorkspaceLayout>
   );
 }

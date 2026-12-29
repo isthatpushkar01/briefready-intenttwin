@@ -55,11 +55,15 @@ Clients often send vague requests (*"modern website, appointment booking, launch
 - [Bun](https://bun.sh/) (required to apply `patches/jwks-rsa@4.1.0.patch` via `bun install`)
 
 ### Install & Run
+
+Clone [the repository](https://github.com/isthatpushkar01/briefready-intenttwin) and enter its root directory. Use a fresh checkout for the commands below. Keep an existing private .env intact. For your own Firebase project, supply matching client and server project/database IDs in .env.example’s documented variables, enable Anonymous Authentication and publish firestore.rules to the same database. The bundled web defaults point to the team project. Use the emulator instructions in [the test report](docs/TESTING_REPORT.md) for isolated testing. Never put GEMINI_API_KEY in a VITE_ variable.
+
 ```bash
-bun install
+bun install --frozen-lockfile
 cp .env.example .env
 # Populate Firebase web values and server-side GEMINI_API_KEY
 npm run dev
+# Open http://localhost:3000
 ```
 
 ### Verification Commands
@@ -74,10 +78,10 @@ npm run lint
 npm run build
 
 # Unit & QA regression tests (Node built-in test runner)
-node --no-experimental-require-module --test tests/*.test.ts
+npm test
 ```
 
-> **QA Status:** See [docs/TESTING_REPORT.md](docs/TESTING_REPORT.md) for the latest release audit results (including live Vercel deployment status and manual browser checks). Before testing live demo or Round 3 cloud saves, enable **Anonymous Sign-In** in Firebase Console and deploy the updated `firestore.rules`.
+> **QA Status:** See [docs/TESTING_REPORT.md](docs/TESTING_REPORT.md) for the latest release audit results (including live Vercel deployment status and manual browser checks). Check anonymous entry, draft persistence, and generation in a private session after each release. The app deployment and named Firestore database rules require separate verification.
 
 ---
 
