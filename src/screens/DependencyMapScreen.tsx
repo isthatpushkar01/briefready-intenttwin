@@ -219,6 +219,17 @@ export function DependencyMapScreen() {
     );
   }
 
+  const mappedRequirements = new Map(
+    nodes.filter(n => n.nodeType !== 'project' && n.source === 'project').map(n => [n.refId, n]),
+  );
+  const staleMap = !loading && nodes.length > 0 && (
+    mappedRequirements.size !== activeProject.requirements.length ||
+    activeProject.requirements.some(r => {
+      const n = mappedRequirements.get(r.id);
+      return !n || n.label !== r.title.slice(0, 120) || n.status !== r.classification;
+    })
+  );
+
   const handleGenerate = async () => {
     if (generating) return;
     setGenerating(true);
@@ -434,6 +445,13 @@ export function DependencyMapScreen() {
             </ActionButton>
           </div>
         </div>
+
+        {staleMap && (
+          <p role="status" className="rounded-xl border border-unclear/40 bg-unclear-bg p-3 text-sm text-on-unclear-bg">
+            This saved map differs from the current requirements. Blocker counts reflect the saved map.
+            Export it before using Regenerate Map to replace its layout and links.
+          </p>
+        )}
 
         {/* Summary Strip */}
         <div className="grid grid-cols-2 lg:grid-cols-4 gap-3">

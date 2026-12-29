@@ -229,6 +229,16 @@ export function EditableBriefScreen() {
     }
   };
 
+  // Scope revisions are separate from saved editorial snapshots. Render the
+  // active requirements at export time without rewriting the user's prose.
+  const scopeVersion = activeProject.currentVersion || 1;
+  const scopeLines = scopeVersion > 1
+    ? activeProject.requirements.map((r) =>
+        '[' + r.classification.toUpperCase() + (r.needsReview ? ' · REVIEW' : '') + '] ' + r.title)
+    : [];
+  const scopeHeading = 'Current scope · v' + scopeVersion;
+  const scopeNote = 'Use this list if earlier brief sections differ. Only confirmed items are in scope.';
+
   const buildPlainText = () => {
     const header = `${draftTitle}\nPrepared with BriefReady – IntentTwin (Team Fusion) · ${activeProject.type}\nClient: ${activeProject.senderName}\n\n`;
     const body = draftSections
@@ -240,7 +250,10 @@ export function EditableBriefScreen() {
         return `${s.title} (${prov})\n${s.body}${checklist}\nSource: ${s.evidence}`;
       })
       .join('\n\n---\n\n');
-    return header + body;
+    const scope = scopeLines.length
+      ? [scopeHeading, scopeNote, ...scopeLines, '', '---', ''].join('\n') + '\n'
+      : '';
+    return header + scope + body;
   };
 
   const handleCopyBrief = async () => {
@@ -609,6 +622,18 @@ export function EditableBriefScreen() {
                 Client: {activeProject.senderName} · {activeProject.type} · Version {activeProject.briefVersion || 1}
               </p>
             </header>
+
+            {scopeLines.length > 0 && (
+              <div className="mb-6 rounded-2xl border border-outline bg-surface-subtle p-4">
+                <h2 className="text-base font-bold text-navy">{scopeHeading}</h2>
+                <p className="mt-1 text-xs text-on-surface-muted">{scopeNote}</p>
+                <ul className="mt-3 space-y-1.5 text-sm break-words">
+                  {scopeLines.map((line, index) => (
+                    <li key={activeProject.requirements[index].id}>{line}</li>
+                  ))}
+                </ul>
+              </div>
+            )}
 
             <div className="flex flex-col divide-y divide-outline">
               {draftSections.map((sec, idx) => {

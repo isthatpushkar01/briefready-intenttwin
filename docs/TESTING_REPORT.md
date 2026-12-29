@@ -1,8 +1,19 @@
 # BriefReady release audit · 29 December 2026
 
-## Decision
+## Production retest after rules publication
 
-Hold the production sign-off. This report covers a local release candidate and a separate check of the existing Vercel site. Verify the named database rules and the production commit together before sign-off.
+On 29 December 2026 a fresh anonymous Chromium session on the Vercel production URL completed the Glow Salon journey using the named Firestore database. These observations cover app commit `5dbe5b2`. Output counts are from one example and can vary by generation.
+
+| Journey | Observed result |
+| --- | --- |
+| Demo and analysis | Signed in without a password. Draft and analysis saved to cloud. All 11 requirement titles returned after refresh. |
+| Evidence | Six confirmed, two unclear, two missing, one excluded. All nine nonempty quotes and their offsets matched the original. Online payments remained excluded. |
+| Acceptance | Six proposed criteria. Edited one demo criterion and marked it approved. The revised title persisted. |
+| Tests | Sixteen generated cases, all initially Not Run. No generated case was reported as executed. |
+| Dependencies | Twelve saved nodes, five blocked requirements and two missing prerequisites. The map reopened with twelve nodes. |
+| Scope | Gemini detected an online deposit conflict. Saved a draft, accepted the FAQ page and rejected the deposit. History retained v1 and v2 after reload. The active list had the FAQ and preserved the payment exclusion. |
+| IntentTwin | Two different choices in Judge Simulation produced a simulated conflict. Two real participants were tested separately on emulators. |
+| Export | Clipboard and TXT were identical and preserved the exclusion. They omitted the approved FAQ in the original build. This revision includes the active scope in the brief and exports, and warns when a saved map differs from current requirements. |
 
 ## Live observations before this release
 
@@ -57,7 +68,7 @@ FIREBASE_AUTH_EMULATOR_HOST=127.0.0.1:9099 node --import tsx server.ts
 
 ## Still required after deployment
 
-Run the actual salon request from a clean browser, check that every confirmed quote occurs in the input and online payment remains excluded. Verify generated criteria, test cases, semantic scope comparison, voice, AI suggestions, PDF print output, Google sign-in and real cloud persistence after refresh. Repeat with an independent reviewer session. Do not mark these as production passes until observed.
+Recheck current-scope output and the saved map warning on the new deployment. Test device microphone capture, playback, transcription, Google OAuth, PDF output and an independent two-user collaboration session on production. AI calls and Firestore operations can take time, especially on a slow connection.
 
 ## Changed files
 
@@ -79,6 +90,7 @@ Run the actual salon request from a clean browser, check that every confirmed qu
 - src/lib/round3Repo.ts
 - src/screens/AcceptanceTestingScreen.tsx
 - src/screens/DependencyMapScreen.tsx
+- src/screens/EditableBriefScreen.tsx
 - src/screens/IntentTwinScreen.tsx
 - src/screens/LandingScreen.tsx
 - src/screens/LoginScreen.tsx
